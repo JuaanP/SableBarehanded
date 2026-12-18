@@ -18,7 +18,7 @@ public class ServerConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
-    public int configVersion = 13;
+    public int configVersion = 14;
 
     public double maxForce = 90.0;
     public double minDistance = 1.5;
@@ -27,6 +27,8 @@ public class ServerConfig {
     public boolean creativeSuperStrength = true;
     public boolean spectatorSuperStrength = true;
     public double strengthLevelMultiplier = 1.5;
+    public boolean enableHealthHungerStrengthScaling = false;
+    public double minHealthHungerStrengthFactor = 0.25;
 
     public boolean preventPropSurfing = true;
     public boolean preventGrabbingWhilePassenger = false;
@@ -222,12 +224,21 @@ public class ServerConfig {
                         loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                     }
                     if (loaded.configVersion < INSTANCE.configVersion) {
-                        LOGGER.warn("Sable Barehanded server config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
-                                loaded.configVersion, INSTANCE.configVersion, FILE.getName());
+                        if (loaded.configVersion == 13) {
+                            loaded.enableHealthHungerStrengthScaling = false;
+                            loaded.minHealthHungerStrengthFactor = 0.25;
+                            loaded.configVersion = INSTANCE.configVersion;
+                            INSTANCE = loaded;
+                            save();
+                            LOGGER.info("Sable Barehanded server config migrated v13 -> v{}", INSTANCE.configVersion);
+                        } else {
+                            LOGGER.warn("Sable Barehanded server config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
+                                    loaded.configVersion, INSTANCE.configVersion, FILE.getName());
 
-                        Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
+                            Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
 
-                        save();
+                            save();
+                        }
                     } else {
                         INSTANCE = loaded;
                     }

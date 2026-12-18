@@ -26,15 +26,14 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
     public boolean fireBlockBreakEvent(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (player.level() == level) {
+            return player.gameMode.destroyBlock(pos);
+        }
         BlockState state = level.getBlockState(pos);
         BlockEntity be = level.getBlockEntity(pos);
         boolean allowed = PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, player, pos, state, be);
         if (allowed) {
-            if (player.level() == level) {
-                player.gameMode.destroyBlock(pos);
-            } else {
-                level.destroyBlock(pos, true, player);
-            }
+            level.destroyBlock(pos, true, player);
             PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(level, player, pos, state, be);
         }
         return allowed;

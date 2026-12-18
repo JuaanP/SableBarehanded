@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "修饰键 (支点/优先级)",
   "key.barehanded.disassemble": "拆卸子层级结构",
   "key.barehanded.place_toggle": "切换物理放置",
-  "key.barehanded.grab": "切换抓取子层级结构",
+  "key.barehanded.grab": "切换抓取 / 拆离方块",
   "key.barehanded.pull": "拉近物体",
   "key.barehanded.push": "推远物体",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "结构过大无法拆卸 (上限: %s)",
   "message.barehanded.disassemble.cannot_place_here": "无法在此处放置",
   "config.barehanded.option.preventMovementWhileRotating": "旋转时锁定玩家移动",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "若启用，在旋转抓取物体时锁定玩家的移动输入。"
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "若启用，在旋转抓取物体时锁定玩家的移动输入。",
+  "config.barehanded.option.enableClientAssembly": "启用客户端组装",
+  "config.barehanded.option.enableClientAssembly.tooltip": "允许此客户端从世界或子层级结构中拉出并组装方块。",
+  "config.barehanded.option.enableClientDisassembly": "启用客户端拆卸",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "允许此客户端通过按键或撞击拆卸或合并手持的子层级结构。",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "力量随生命值与饥饿值缩放",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "当玩家生命值或饥饿值较低时，降低抓取力度和投掷距离。",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "生命/饥饿最低力量系数",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "在生命值和饥饿值极低时应用的最低力量倍率。"
 }

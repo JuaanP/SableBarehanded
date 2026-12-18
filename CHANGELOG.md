@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.7]
+
+### Added
+- **Grab Keybind Block Detaching:** Pressing the Grab keybind (`G` by default) while looking at a world block can now detach/assemble it without holding Shift (and `ALT + G` rips a single block off a sub-level).
+- **Client Assembly & Disassembly Toggles:** Added `enableClientAssembly` and `enableClientDisassembly` client configuration options (both enabled by default), synced to the server so players can independently disable assembling or disassembling.
+- **Health & Hunger Strength Scaling:** Added opt-in server configuration options `enableHealthHungerStrengthScaling` (disabled by default) and `minHealthHungerStrengthFactor` (`0.25`) to scale grab strength down when health or hunger is low.
+
+### Changed
+- **Whitelist Mode on Assembled Objects:** When `useWhitelistMode` is enabled, already-assembled sub-levels are now also validated against `#barehanded:grabbable` before they can be grabbed.
+- **Disassembly Priority (`Q` vs `ALT + Q`):** Pressing `Q` now attempts world-grid disassembly first and silently falls back to sub-level merging only when world placement fails (e.g., mid-air), while `ALT + Q` explicitly targets sub-level merging.
+- **Sable 2.0.6 Update:** Updated development and compatibility testing to Sable `2.0.6` (maintaining `>=2.0.0` compatibility on both Fabric and NeoForge).
+
+### Fixed
+- **Broken `#c:logs` Tag & Disappearing Logs:** Made `#c:logs` optional in `#barehanded:tree_logs` to prevent missing-tag warnings, excluded stripped logs and standalone/non-tree logs from tree-mod interception, and prevented double-firing block break events.
+- **Multiblock Physics Placement:** Fixed doors, beds, tall plants, and other double-block items only placing one half during Physics Placement; newly physics-placed chests now detach cleanly as single chests without stealing adjacent world chests.
+- **Crawl Forcing with Self-Collision Disabled:** Fixed grabbed sub-levels overhead forcing the grabber into crawling/sneaking poses when `ignoreCollisionsGrabSelf` is enabled, and mirrored the self-collision ignore distance check on the client.
+- **Post-Impact Disassembly Ticking:** Fixed an issue where `GrabPhysicsController` continued ticking, rebuilding constraints, and applying encumbrance on a sub-level that had already been disassembled by impact earlier in the same tick (incorporating fixes from PR #22).
+- **Grab Toggle & Failed Placement Cleanup:** Fixed `grabToggleActive` getting stuck when pressing `G` on air or rejected grabs, and ensured failed physics placements clear the client grabbing animation immediately.
+
+### Compatibility
+- **First Person Model:** Added compatibility with *First Person Model* so disabling custom first-person arms (`hideFirstPersonArms`) lets First Person Model render its 3D body and arms in the grab pose, while properly honoring `hideHandsWhileGrabbing` and `hideThirdPersonArms`.
+- **Simulated:** Added optional compatibility with *Simulated* to prevent flight glitches when simultaneously grabbing a Simulated handle with both mouse buttons.
+
 ## [1.6.6]
 
 ### Changed

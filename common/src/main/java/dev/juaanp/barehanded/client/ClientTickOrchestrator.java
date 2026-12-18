@@ -1,5 +1,6 @@
 package dev.juaanp.barehanded.client;
 
+import dev.juaanp.barehanded.compat.SimulatedCompatHelper;
 import dev.juaanp.barehanded.config.ClientConfig;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.mixin.accesor.MultiPlayerGameModeAccessor;
@@ -96,7 +97,7 @@ public class ClientTickOrchestrator {
                 Services.NETWORK.sendStopGrabbingRequest();
                 ClientGrabSession.forceResetAndNotify();
             }
-            ClientAssemblyTracker.reset();
+            ClientAssemblyTracker.cancel();
             ClientInputTracker.suppressMiningUntilRelease = false;
             ClientInputTracker.suppressUseUntilRelease = false;
             return;
@@ -148,10 +149,19 @@ public class ClientTickOrchestrator {
 
         boolean isGrabbingState = ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || ClientAssemblyTracker.isActive();
 
+        if (isGrabbingState) {
+            SimulatedCompatHelper.stopClientHoldInteraction();
+        }
+
         ClientInputTracker.tickDebounce(eitherDown, bothDown, grabKeyPressed);
 
         boolean isTryingToGrab = bothDown || ClientInputTracker.grabToggleActive;
         boolean isMaintainingGrab = eitherDown || ClientInputTracker.grabToggleActive;
+
+        if (isTryingToGrab && !isGrabbingState && SimulatedCompatHelper.isClientHoldInteractionActive()) {
+            ClientInputTracker.grabToggleActive = false;
+            isTryingToGrab = false;
+        }
 
         if (isTryingToGrab && !isGrabbingState && mc.player.getMainHandItem().isEmpty() && ClientInputTracker.canInitiateGrab()) {
             if (!ClientAssemblyTracker.isActive()) {
@@ -174,18 +184,19 @@ public class ClientTickOrchestrator {
                     }
 
                     boolean isSubLevel = Sable.HELPER.getContaining(mc.level, hitPos) != null;
+                    boolean viaGrabKey = ClientInputTracker.grabToggleActive && !bothDown;
 
                     if (isSubLevel) {
-                        if (isSneaking && isAltDown && ServerConfig.INSTANCE.enableRipOffBlocks) {
-                            ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown);
+                        if (ClientConfig.INSTANCE.enableClientAssembly && (isSneaking || viaGrabKey) && isAltDown && ServerConfig.INSTANCE.enableRipOffBlocks) {
+                            ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown, viaGrabKey);
                         } else {
                             Services.NETWORK.sendRequestGrab(currentPos);
                             ClientGrabSession.startWaiting();
                             if (mc.gameMode != null) mc.gameMode.stopDestroyBlock();
                             ClientAssemblyTracker.reset();
                         }
-                    } else if (isSneaking && ServerConfig.INSTANCE.enableBarehandedAssembly && distanceToHit <= ServerConfig.INSTANCE.barehandedAssemblyMaxDistance && !isIgnored && !preventDueToMining) {
-                        ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown);
+                    } else if (ClientConfig.INSTANCE.enableClientAssembly && (isSneaking || viaGrabKey) && ServerConfig.INSTANCE.enableBarehandedAssembly && distanceToHit <= ServerConfig.INSTANCE.barehandedAssemblyMaxDistance && !isIgnored && !preventDueToMining) {
+                        ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown, viaGrabKey);
                     }
                 }
             }
@@ -193,7 +204,7 @@ public class ClientTickOrchestrator {
             if (isMaintainingGrab) {
                 ClientAssemblyTracker.tickCharge(mc, isSneaking);
             } else {
-                ClientAssemblyTracker.reset();
+                ClientAssemblyTracker.cancel();
             }
         } else if (!isMaintainingGrab && (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync)) {
             Services.NETWORK.sendStopGrabbingRequest();
@@ -202,6 +213,11 @@ public class ClientTickOrchestrator {
         } else if (ClientGrabSession.isHoldingGrab && !mc.player.getMainHandItem().isEmpty()) {
             Services.NETWORK.sendStopGrabbingRequest();
             ClientGrabSession.forceResetAndNotify();
+            ClientInputTracker.grabToggleActive = false;
+        }
+
+        if (ClientInputTracker.grabToggleActive && !ClientGrabSession.isHoldingGrab
+                && !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive()) {
             ClientInputTracker.grabToggleActive = false;
         }
 
@@ -214,7 +230,7 @@ public class ClientTickOrchestrator {
             ClientInputTracker.pendingPitch = 0.0;
         }
 
-        boolean isDisassembleKeyDown = isActionDown(KeyBindings.DISASSEMBLE_KEY);
+        boolean isDisassembleKeyDown = ClientConfig.INSTANCE.enableClientDisassembly && isActionDown(KeyBindings.DISASSEMBLE_KEY);
         if (ClientGrabSession.isHoldingGrab && isDisassembleKeyDown && !wasDisassembleKeyDown) {
             Services.NETWORK.sendDisassembleRequest(isAltDown);
         }

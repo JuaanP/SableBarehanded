@@ -125,6 +125,9 @@ public class BarehandedNeoForge {
         registrar.playToServer(AdjustDistancePacket.TYPE, AdjustDistancePacket.CODEC, (payload, context) ->
                 context.enqueueWork(() -> ServerPayloadHandler.handleAdjustDistance((ServerPlayer) context.player(), payload)));
 
+        registrar.playToServer(ClientPreferencesC2SPacket.TYPE, ClientPreferencesC2SPacket.CODEC, (payload, context) ->
+                context.enqueueWork(() -> ServerPayloadHandler.handleClientPreferences((ServerPlayer) context.player(), payload)));
+
         registrar.playToClient(StartGrabbingAnimationPacket.TYPE, StartGrabbingAnimationPacket.CODEC, (payload, context) ->
                 context.enqueueWork(() -> ClientPayloadHandler.handleStartGrabbingAnimation(payload)));
 

@@ -5,6 +5,8 @@ import dev.juaanp.barehanded.client.ClientGrabSession;
 import dev.juaanp.barehanded.client.ClientInputTracker;
 import dev.juaanp.barehanded.client.ClientTickOrchestrator;
 import dev.juaanp.barehanded.client.KeyBindings;
+import dev.juaanp.barehanded.compat.SimulatedCompatHelper;
+import dev.juaanp.barehanded.config.ClientConfig;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.physics.GrabPhysicsController;
 import dev.juaanp.barehanded.platform.Services;
@@ -38,6 +40,10 @@ public class ClientInteractionHandler {
             return true;
         }
 
+        if (SimulatedCompatHelper.isClientHoldInteractionActive()) {
+            return false;
+        }
+
         boolean attackDown = ClientTickOrchestrator.isActionDown(mc.options.keyAttack);
         boolean useDown = ClientTickOrchestrator.isActionDown(mc.options.keyUse);
         boolean bothDown = attackDown && useDown;
@@ -69,7 +75,9 @@ public class ClientInteractionHandler {
         boolean isAltDown = ClientTickOrchestrator.isActionDown(KeyBindings.PIVOT_KEY);
 
         if (subLevel != null) {
-            if (mc.player.isShiftKeyDown() && isAltDown && ServerConfig.INSTANCE.enableRipOffBlocks) {
+            if (ClientConfig.INSTANCE.enableClientAssembly
+                    && (mc.player.isShiftKeyDown() || ClientInputTracker.grabToggleActive)
+                    && isAltDown && ServerConfig.INSTANCE.enableRipOffBlocks) {
                 Vector3d localCenter = new Vector3d(blockHit.getBlockPos().getX() + 0.5, blockHit.getBlockPos().getY() + 0.5, blockHit.getBlockPos().getZ() + 0.5);
                 Vector3d globalCenter = subLevel.logicalPose().transformPosition(localCenter);
                 double distanceToHitCenter = mc.player.getEyePosition().distanceTo(new Vec3(globalCenter.x, globalCenter.y, globalCenter.z));
@@ -80,8 +88,8 @@ public class ClientInteractionHandler {
             }
         }
 
-        if (!ServerConfig.INSTANCE.enableBarehandedAssembly) return false;
-        if (!mc.player.isShiftKeyDown()) return false;
+        if (!ClientConfig.INSTANCE.enableClientAssembly || !ServerConfig.INSTANCE.enableBarehandedAssembly) return false;
+        if (!mc.player.isShiftKeyDown() && !ClientInputTracker.grabToggleActive) return false;
 
         double distanceToHitCenter = mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(blockHit.getBlockPos()));
         return distanceToHitCenter <= ServerConfig.INSTANCE.barehandedAssemblyMaxDistance;

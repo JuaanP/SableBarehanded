@@ -32,6 +32,7 @@ public class BarehandedFabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(AssemblyStateC2SPacket.TYPE, AssemblyStateC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(AdjustDistancePacket.TYPE, AdjustDistancePacket.CODEC);
         PayloadTypeRegistry.playC2S().register(AltStateC2SPacket.TYPE, AltStateC2SPacket.CODEC);
+        PayloadTypeRegistry.playC2S().register(ClientPreferencesC2SPacket.TYPE, ClientPreferencesC2SPacket.CODEC);
 
         PayloadTypeRegistry.playS2C().register(StartGrabbingAnimationPacket.TYPE, StartGrabbingAnimationPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(StopGrabbingAnimationPacket.TYPE, StopGrabbingAnimationPacket.CODEC);
@@ -78,6 +79,10 @@ public class BarehandedFabric implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(AltStateC2SPacket.TYPE, (payload, context) -> {
             context.server().execute(() -> ServerPayloadHandler.handleAltState(payload, context.player()));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ClientPreferencesC2SPacket.TYPE, (payload, context) -> {
+            context.server().execute(() -> ServerPayloadHandler.handleClientPreferences(context.player(), payload));
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {

@@ -9,9 +9,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.List;
+
 public class KeybindDisassembleHandler {
     public static void attemptDisassemble(ServerPlayer player, ServerSubLevel subLevel, boolean isAltDown) {
-        if (!ServerConfig.INSTANCE.enableKeybindDisassemble) return;
+        if (!ServerConfig.INSTANCE.enableKeybindDisassemble || !ServerGrabManager.isClientDisassemblyEnabled(player)) return;
 
         var ragdollCompat = RagdollCompatService.get();
         if (ragdollCompat != null && ragdollCompat.isAnyRagdollSubLevel(subLevel)) {
@@ -34,47 +36,55 @@ public class KeybindDisassembleHandler {
         }
 
         ServerLevel level = (ServerLevel) player.level();
-
-        ServerSubLevel targetShip = DisassembleHandler.findTargetSubLevel(level, subLevel);
-
-        if (targetShip != null) {
-            boolean success = DisassembleHandler.disassembleIntoSubLevel(level, subLevel, targetShip, player);
-            if (success) {
-                ServerGrabManager.stopGrabbing(player.getUUID());
-            }
-            return;
-        }
+        double rotTol = ServerConfig.INSTANCE.keybindRotationTolerance;
+        double posTol = ServerConfig.INSTANCE.keybindPositionTolerance;
+        List<ServerSubLevel> targetShips = DisassembleHandler.findTargetSubLevels(level, subLevel);
 
         if (isAltDown) {
-            if (ServerConfig.INSTANCE.showDisassembleMessages) {
-                player.displayClientMessage(Component.translatable("message.barehanded.disassemble.merge_failed_no_support_alt").withStyle(ChatFormatting.RED), true);
+            for (ServerSubLevel targetShip : targetShips) {
+                if (DisassembleHandler.disassembleIntoSubLevel(level, subLevel, targetShip, player, rotTol, posTol, false)) {
+                    ServerGrabManager.stopGrabbing(player.getUUID());
+                    return;
+                }
+            }
+            if (targetShips.isEmpty()) {
+                if (ServerConfig.INSTANCE.showDisassembleMessages) {
+                    player.displayClientMessage(Component.translatable("message.barehanded.disassemble.merge_failed_no_support_alt").withStyle(ChatFormatting.RED), true);
+                }
+            } else {
+                DisassembleHandler.disassembleIntoSubLevel(level, subLevel, targetShips.get(0), player, rotTol, posTol, true);
             }
             return;
         }
 
-        if (!DisassembleHandler.isAlignedToGrid(subLevel,
-                ServerConfig.INSTANCE.keybindRotationTolerance,
-                ServerConfig.INSTANCE.keybindPositionTolerance)) {
-            return;
+        boolean alignedToWorld = DisassembleHandler.isAlignedToGrid(subLevel, rotTol, posTol);
+        if (alignedToWorld) {
+            DisassembleHandler.PlacementResult placement = DisassembleHandler.computePlacementAtCurrentPosition(subLevel);
+            BlockState placedBlockState = DisassembleHandler.getFirstBlockState(subLevel);
+
+            boolean success = DisassembleHandler.disassemble(
+                    level, subLevel,
+                    placement.plotAnchor(), placement.disassemblyGoal(), placement.rotation(),
+                    null, null, placedBlockState
+            );
+
+            if (success) {
+                ServerGrabManager.stopGrabbing(player.getUUID());
+                return;
+            }
         }
 
-        DisassembleHandler.PlacementResult placement = DisassembleHandler.computePlacementAtCurrentPosition(subLevel);
-        BlockState placedBlockState = DisassembleHandler.getFirstBlockState(subLevel);
-
-        boolean success = DisassembleHandler.disassemble(
-                level, subLevel,
-                placement.plotAnchor(), placement.disassemblyGoal(), placement.rotation(),
-                null, null, placedBlockState
-        );
-
-        if (success) {
-            ServerGrabManager.stopGrabbing(player.getUUID());
-        } else {
-            if (ServerConfig.INSTANCE.showDisassembleMessages) {
-                player.displayClientMessage(
-                        Component.translatable("message.barehanded.disassemble.cannot_place_here")
-                                .withStyle(ChatFormatting.RED), true);
+        for (ServerSubLevel targetShip : targetShips) {
+            if (DisassembleHandler.disassembleIntoSubLevel(level, subLevel, targetShip, player, rotTol, posTol, false)) {
+                ServerGrabManager.stopGrabbing(player.getUUID());
+                return;
             }
+        }
+
+        if (alignedToWorld && ServerConfig.INSTANCE.showDisassembleMessages) {
+            player.displayClientMessage(
+                    Component.translatable("message.barehanded.disassemble.cannot_place_here")
+                            .withStyle(ChatFormatting.RED), true);
         }
     }
 }

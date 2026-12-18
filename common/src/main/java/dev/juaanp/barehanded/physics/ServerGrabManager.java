@@ -21,6 +21,7 @@ public class ServerGrabManager {
     private static final ResourceLocation MOVEMENT_PENALTY_ID = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "grab_movement_penalty");
     private static final Map<UUID, GrabSession> ACTIVE_GRABS = new HashMap<>();
     private static final Set<UUID> PENDING_PHYSICS_PLACEMENTS = new HashSet<>();
+    private static final Map<UUID, Boolean> CLIENT_DISASSEMBLY_ENABLED = new HashMap<>();
 
     public static Map<UUID, GrabSession> getActiveGrabs() {
         return ACTIVE_GRABS;
@@ -36,6 +37,14 @@ public class ServerGrabManager {
 
     public static boolean hasPendingPhysicsPlacement(Player player) {
         return PENDING_PHYSICS_PLACEMENTS.contains(player.getUUID());
+    }
+
+    public static void setClientDisassemblyEnabled(Player player, boolean enabled) {
+        CLIENT_DISASSEMBLY_ENABLED.put(player.getUUID(), enabled);
+    }
+
+    public static boolean isClientDisassemblyEnabled(Player player) {
+        return CLIENT_DISASSEMBLY_ENABLED.getOrDefault(player.getUUID(), true);
     }
 
     public static boolean canPlayerGrab(Player player) {
@@ -74,7 +83,9 @@ public class ServerGrabManager {
 
     public static void stopGrabbing(UUID playerId) {
         GrabSession session = ACTIVE_GRABS.remove(playerId);
+        GrabPhysicsController.cleanupPlayer(playerId);
         if (session != null) {
+            ImpactDisassembleHandler.cleanup(session.subLevel.getUniqueId());
             if (session.constraintHandle != null && !session.subLevel.isRemoved()) {
                 session.pipeline.wakeUp(session.subLevel);
                 session.constraintHandle.remove();
@@ -106,6 +117,7 @@ public class ServerGrabManager {
     public static void onPlayerLoggedOut(Player player) {
         stopGrabbing(player.getUUID());
         clearPendingPhysicsPlacement(player);
+        CLIENT_DISASSEMBLY_ENABLED.remove(player.getUUID());
     }
 
     public static void onPlayerDeath(Player player) {

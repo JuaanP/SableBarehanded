@@ -29,17 +29,26 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 public class DisassembleHandler {
 
     public record PlacementResult(BlockPos plotAnchor, BlockPos disassemblyGoal, Rotation rotation) {}
 
-    public static ServerSubLevel findTargetSubLevel(ServerLevel level, ServerSubLevel source) {
+    public static List<ServerSubLevel> findTargetSubLevels(ServerLevel level, ServerSubLevel source) {
+        List<ServerSubLevel> candidates = new ArrayList<>();
         SubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container == null) return null;
+        if (container == null) return candidates;
 
         double margin = 1.0;
         BoundingBox3dc sourceBounds = source.boundingBox();
-        if (sourceBounds == null) return null;
+        if (sourceBounds == null) return candidates;
+
+        double sourceCenterX = (sourceBounds.minX() + sourceBounds.maxX()) * 0.5;
+        double sourceCenterY = (sourceBounds.minY() + sourceBounds.maxY()) * 0.5;
+        double sourceCenterZ = (sourceBounds.minZ() + sourceBounds.maxZ()) * 0.5;
 
         for (SubLevel sl : container.getAllSubLevels()) {
             if (sl == source || sl.isRemoved() || !(sl instanceof ServerSubLevel target)) continue;
@@ -50,18 +59,42 @@ public class DisassembleHandler {
             if (sourceBounds.minX() <= targetBounds.maxX() + margin && sourceBounds.maxX() >= targetBounds.minX() - margin &&
                     sourceBounds.minY() <= targetBounds.maxY() + margin && sourceBounds.maxY() >= targetBounds.minY() - margin &&
                     sourceBounds.minZ() <= targetBounds.maxZ() + margin && sourceBounds.maxZ() >= targetBounds.minZ() - margin) {
-
-                return target;
+                candidates.add(target);
             }
         }
-        return null;
+
+        candidates.sort(Comparator.comparingDouble(target -> {
+            BoundingBox3dc tb = target.boundingBox();
+            if (tb == null) return Double.MAX_VALUE;
+            double dx = ((tb.minX() + tb.maxX()) * 0.5) - sourceCenterX;
+            double dy = ((tb.minY() + tb.maxY()) * 0.5) - sourceCenterY;
+            double dz = ((tb.minZ() + tb.maxZ()) * 0.5) - sourceCenterZ;
+            return dx * dx + dy * dy + dz * dz;
+        }));
+        return candidates;
+    }
+
+    public static ServerSubLevel findTargetSubLevel(ServerLevel level, ServerSubLevel source) {
+        List<ServerSubLevel> targets = findTargetSubLevels(level, source);
+        return targets.isEmpty() ? null : targets.get(0);
     }
 
     public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubLevel source, ServerSubLevel target, ServerPlayer player) {
+        return disassembleIntoSubLevel(
+                worldLevel, source, target, player,
+                ServerConfig.INSTANCE.impactRotationTolerance,
+                ServerConfig.INSTANCE.impactPositionTolerance,
+                true
+        );
+    }
+
+    public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubLevel source, ServerSubLevel target,
+                                                 ServerPlayer player, double rotationTolerance, double positionTolerance,
+                                                 boolean showErrorMessages) {
 
         var ragdollCompat = RagdollCompatService.get();
         if (ragdollCompat != null && (ragdollCompat.isAnyRagdollSubLevel(source) || ragdollCompat.isAnyRagdollSubLevel(target))) {
-            if (ServerConfig.INSTANCE.showDisassembleMessages) {
+            if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
                 player.displayClientMessage(
                         net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.cannot_merge_ragdolls")
                                 .withStyle(net.minecraft.ChatFormatting.RED), true);
@@ -75,8 +108,8 @@ public class DisassembleHandler {
         BlockState placedBlockState = ((ServerLevel) source.getLevel()).getBlockState(sourceAnchor);
 
         Rotation relativeRot = getRelativeRotation(source, target);
-        if (!isRelativelyAligned(source, target, ServerConfig.INSTANCE.impactRotationTolerance, ServerConfig.INSTANCE.impactPositionTolerance)) {
-            if (ServerConfig.INSTANCE.showDisassembleMessages) {
+        if (!isRelativelyAligned(source, target, rotationTolerance, positionTolerance)) {
+            if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_alignment").withStyle(net.minecraft.ChatFormatting.RED), true);
             }
             return false;
@@ -117,7 +150,7 @@ public class DisassembleHandler {
             BlockPos tp = transform.apply(p);
             BlockState targetState = plotLevel.getBlockState(tp);
             if (!targetState.isAir() && !targetState.canBeReplaced()) {
-                if (ServerConfig.INSTANCE.showDisassembleMessages) {
+                if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
                     player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
                 }
                 return false;
@@ -139,7 +172,7 @@ public class DisassembleHandler {
         }
 
         if (!hasSupport) {
-            if (ServerConfig.INSTANCE.showDisassembleMessages) {
+            if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_no_support").withStyle(net.minecraft.ChatFormatting.RED), true);
             }
             return false;

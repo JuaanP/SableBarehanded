@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "Modifikationstaste (Drehpunkt/Priorität)",
   "key.barehanded.disassemble": "Teilebene zerlegen",
   "key.barehanded.place_toggle": "Physikalische Platzierung umschalten",
-  "key.barehanded.grab": "Teilebenen-Greifen umschalten",
+  "key.barehanded.grab": "Greifen / Block lösen umschalten",
   "key.barehanded.pull": "Objekt näher heranziehen",
   "key.barehanded.push": "Objekt weiter wegschieben",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "Struktur zu groß zum Zerlegen (Limit: %s)",
   "message.barehanded.disassemble.cannot_place_here": "Kann hier nicht platziert werden",
   "config.barehanded.option.preventMovementWhileRotating": "Bewegung beim Drehen sperren",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Sperrt die Bewegungseingaben des Spielers während des Drehens eines Objekts."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Sperrt die Bewegungseingaben des Spielers während des Drehens eines Objekts.",
+  "config.barehanded.option.enableClientAssembly": "Client-Montage aktivieren",
+  "config.barehanded.option.enableClientAssembly.tooltip": "Erlaubt diesem Client, Blöcke aus der Welt oder Sub-Leveln herauszuziehen.",
+  "config.barehanded.option.enableClientDisassembly": "Client-Demontage aktivieren",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "Erlaubt diesem Client, gehaltene Sub-Level per Taste oder Aufprall zu demontieren oder zu verschmelzen.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "Stärke mit Gesundheit & Hunger skalieren",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "Verringert Greif- und Wurfkraft, wenn Gesundheit oder Hunger des Spielers niedrig sind.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "Minimaler Stärke-Faktor (Gesundheit/Hunger)",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "Minimaler Stärkemultiplikator bei kritisch niedriger Gesundheit und geringem Hunger."
 }

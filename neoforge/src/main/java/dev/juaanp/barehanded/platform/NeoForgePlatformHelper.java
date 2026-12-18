@@ -26,15 +26,14 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public boolean fireBlockBreakEvent(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (player.level() == level) {
+            return player.gameMode.destroyBlock(pos);
+        }
         BlockState state = level.getBlockState(pos);
         BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, player);
         NeoForge.EVENT_BUS.post(event);
         if (!event.isCanceled()) {
-            if (player.level() == level) {
-                player.gameMode.destroyBlock(pos);
-            } else {
-                level.destroyBlock(pos, true, player);
-            }
+            level.destroyBlock(pos, true, player);
             return true;
         }
         return false;

@@ -83,6 +83,7 @@ public class MixinItemInHandRenderer {
         }
 
         if (t <= 0.0F || player.isInvisible()) return;
+        if (ClientConfig.INSTANCE.hideFirstPersonArms && !ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
 
         float ease = barehanded$calculateSmoothStep(t);
         float vanillaT = Mth.clamp(t * VANILLA_HIDE_MULTIPLIER, 0.0F, 1.0F);

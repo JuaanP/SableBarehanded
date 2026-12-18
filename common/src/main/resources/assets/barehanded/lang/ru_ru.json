@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "Клавиша-модификатор (Ось/Приоритет)",
   "key.barehanded.disassemble": "Разобрать подуровень",
   "key.barehanded.place_toggle": "Переключить физическую установку",
-  "key.barehanded.grab": "Переключить захват подуровня",
+  "key.barehanded.grab": "Переключить захват / Отсоединить блок",
   "key.barehanded.pull": "Притянуть объект ближе",
   "key.barehanded.push": "Оттолкнуть объект дальше",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "Структура слишком велика для разборки (Лимит: %s)",
   "message.barehanded.disassemble.cannot_place_here": "Нельзя установить здесь",
   "config.barehanded.option.preventMovementWhileRotating": "Блокировать движение при вращении",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Блокирует ввод движения игрока во время вращения захваченного объекта."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Блокирует ввод движения игрока во время вращения захваченного объекта.",
+  "config.barehanded.option.enableClientAssembly": "Включить сборку на клиенте",
+  "config.barehanded.option.enableClientAssembly.tooltip": "Позволяет этому клиенту вырывать и собирать блоки из мира или подуровней.",
+  "config.barehanded.option.enableClientDisassembly": "Включить разборку на клиенте",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "Позволяет этому клиенту разбирать или объединять удерживаемые подуровни клавишей или ударом.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "Зависимость силы от здоровья и голода",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "Снижает силу захвата и броска при низком уровне здоровья или сытости игрока.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "Мин. множитель силы от здоровья/голода",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "Минимальный множитель силы при критически низком здоровье и голоде."
 }

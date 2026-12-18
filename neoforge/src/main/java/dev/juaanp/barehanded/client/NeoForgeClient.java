@@ -3,6 +3,7 @@ package dev.juaanp.barehanded.client;
 import dev.juaanp.barehanded.Constants;
 import dev.juaanp.barehanded.config.ClientConfig;
 import dev.juaanp.barehanded.config.ServerConfig;
+import dev.juaanp.barehanded.platform.Services;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -48,6 +49,11 @@ public class NeoForgeClient {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         ClientHudRenderer.renderOverlay(event.getGuiGraphics());
+    }
+
+    @SubscribeEvent
+    public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        Services.NETWORK.sendClientPreferences(ClientConfig.INSTANCE.enableClientDisassembly);
     }
 
     @SubscribeEvent

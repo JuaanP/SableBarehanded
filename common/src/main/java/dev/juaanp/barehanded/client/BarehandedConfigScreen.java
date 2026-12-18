@@ -24,6 +24,9 @@ public class BarehandedConfigScreen {
             ClientConfig.save();
 
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.player != null && mc.getConnection() != null) {
+                dev.juaanp.barehanded.platform.Services.NETWORK.sendClientPreferences(ClientConfig.INSTANCE.enableClientDisassembly);
+            }
             if (mc.player != null && (mc.hasSingleplayerServer() || mc.player.hasPermissions(2))) {
                 String json = new com.google.gson.Gson().toJson(ServerConfig.INSTANCE);
                 dev.juaanp.barehanded.platform.Services.NETWORK.sendUpdateServerConfig(json);
@@ -67,6 +70,8 @@ public class BarehandedConfigScreen {
         addBoolean(grab, eb, "creativeSuperStrength", ServerConfig.INSTANCE.creativeSuperStrength, SERVER_DEFAULTS.creativeSuperStrength, v -> ServerConfig.INSTANCE.creativeSuperStrength = v);
         addBoolean(grab, eb, "spectatorSuperStrength", ServerConfig.INSTANCE.spectatorSuperStrength, SERVER_DEFAULTS.spectatorSuperStrength, v -> ServerConfig.INSTANCE.spectatorSuperStrength = v);
         addDouble(grab, eb, "strengthLevelMultiplier", 0.0, 100.0, ServerConfig.INSTANCE.strengthLevelMultiplier, SERVER_DEFAULTS.strengthLevelMultiplier, v -> ServerConfig.INSTANCE.strengthLevelMultiplier = v);
+        addBoolean(grab, eb, "enableHealthHungerStrengthScaling", ServerConfig.INSTANCE.enableHealthHungerStrengthScaling, SERVER_DEFAULTS.enableHealthHungerStrengthScaling, v -> ServerConfig.INSTANCE.enableHealthHungerStrengthScaling = v);
+        addDouble(grab, eb, "minHealthHungerStrengthFactor", 0.05, 1.0, ServerConfig.INSTANCE.minHealthHungerStrengthFactor, SERVER_DEFAULTS.minHealthHungerStrengthFactor, v -> ServerConfig.INSTANCE.minHealthHungerStrengthFactor = v);
         addBoolean(grab, eb, "preventPropSurfing", ServerConfig.INSTANCE.preventPropSurfing, SERVER_DEFAULTS.preventPropSurfing, v -> ServerConfig.INSTANCE.preventPropSurfing = v);
         addBoolean(grab, eb, "preventGrabbingWhilePassenger", ServerConfig.INSTANCE.preventGrabbingWhilePassenger, SERVER_DEFAULTS.preventGrabbingWhilePassenger, v -> ServerConfig.INSTANCE.preventGrabbingWhilePassenger = v);
         addBoolean(grab, eb, "allowSpectatorGrabbing", ServerConfig.INSTANCE.allowSpectatorGrabbing, SERVER_DEFAULTS.allowSpectatorGrabbing, v -> ServerConfig.INSTANCE.allowSpectatorGrabbing = v);
@@ -342,6 +347,8 @@ public class BarehandedConfigScreen {
     private static void buildAssemblyClient(ConfigCategory client, ConfigEntryBuilder eb) {
         SubCategoryBuilder asm = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.assembly_client"));
 
+        addBoolean(asm, eb, "enableClientAssembly", ClientConfig.INSTANCE.enableClientAssembly, CLIENT_DEFAULTS.enableClientAssembly, v -> ClientConfig.INSTANCE.enableClientAssembly = v);
+        addBoolean(asm, eb, "enableClientDisassembly", ClientConfig.INSTANCE.enableClientDisassembly, CLIENT_DEFAULTS.enableClientDisassembly, v -> ClientConfig.INSTANCE.enableClientDisassembly = v);
         addDouble(asm, eb, "assemblyShakeMultiplier", 0.0, 0.2, ClientConfig.INSTANCE.assemblyShakeMultiplier, CLIENT_DEFAULTS.assemblyShakeMultiplier, v -> ClientConfig.INSTANCE.assemblyShakeMultiplier = v);
         addBoolean(asm, eb, "preventAssemblyWhenMining", ClientConfig.INSTANCE.preventAssemblyWhenMining, CLIENT_DEFAULTS.preventAssemblyWhenMining, v -> ClientConfig.INSTANCE.preventAssemblyWhenMining = v);
         addDouble(asm, eb, "barehandedAssemblyMiningThreshold", 0.01, 1.0, ClientConfig.INSTANCE.barehandedAssemblyMiningThreshold, CLIENT_DEFAULTS.barehandedAssemblyMiningThreshold, v -> ClientConfig.INSTANCE.barehandedAssemblyMiningThreshold = v);

@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "Tecla modificadora (Pivote/Prioridad)",
   "key.barehanded.disassemble": "Desensamblar subnivel",
   "key.barehanded.place_toggle": "Alternar colocación física",
-  "key.barehanded.grab": "Alternar agarre de subnivel",
+  "key.barehanded.grab": "Alternar agarre / Desprender bloque",
   "key.barehanded.pull": "Acercar objeto",
   "key.barehanded.push": "Alejar objeto",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "Estructura demasiado grande para desensamblar (Límite: %s)",
   "message.barehanded.disassemble.cannot_place_here": "No se puede colocar aquí",
   "config.barehanded.option.preventMovementWhileRotating": "Bloquear movimiento al rotar",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Si es verdadero, bloquea las entradas de movimiento del jugador mientras rota un objeto agarrado."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Si es verdadero, bloquea las entradas de movimiento del jugador mientras rota un objeto agarrado.",
+  "config.barehanded.option.enableClientAssembly": "Habilitar ensamblaje del cliente",
+  "config.barehanded.option.enableClientAssembly.tooltip": "Permite a este cliente arrancar y ensamblar bloques del mundo o de subniveles.",
+  "config.barehanded.option.enableClientDisassembly": "Habilitar desensamblaje del cliente",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "Permite a este cliente desensamblar o fusionar subniveles mediante tecla o impacto.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "Escalar fuerza con salud y hambre",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "Reduce la fuerza de agarre y lanzamiento cuando la salud o el hambre del jugador son bajos.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "Factor mínimo de fuerza por salud/hambre",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "Multiplicador mínimo de fuerza aplicado cuando la salud y el hambre están críticamente bajos."
 }

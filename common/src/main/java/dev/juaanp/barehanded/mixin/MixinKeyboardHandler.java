@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.juaanp.barehanded.client.ClientAssemblyTracker;
 import dev.juaanp.barehanded.client.ClientGrabSession;
 import dev.juaanp.barehanded.client.KeyBindings;
+import dev.juaanp.barehanded.config.ClientConfig;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -22,12 +23,18 @@ public class MixinKeyboardHandler {
         boolean isGrabbing = ClientGrabSession.isHoldingGrab || ClientAssemblyTracker.isActive();
         if (!isGrabbing) return;
 
-        KeyMapping[] ourKeys = {
-                KeyBindings.ROTATE_KEY,
-                KeyBindings.PIVOT_KEY,
-                KeyBindings.DISASSEMBLE_KEY,
-                KeyBindings.PLACE_TOGGLE_KEY
-        };
+        KeyMapping[] ourKeys = ClientConfig.INSTANCE.enableClientDisassembly
+                ? new KeyMapping[]{
+                        KeyBindings.ROTATE_KEY,
+                        KeyBindings.PIVOT_KEY,
+                        KeyBindings.DISASSEMBLE_KEY,
+                        KeyBindings.PLACE_TOGGLE_KEY
+                }
+                : new KeyMapping[]{
+                        KeyBindings.ROTATE_KEY,
+                        KeyBindings.PIVOT_KEY,
+                        KeyBindings.PLACE_TOGGLE_KEY
+                };
 
         for (KeyMapping ourKey : ourKeys) {
             InputConstants.Key boundKey = InputConstants.getKey(ourKey.saveString());

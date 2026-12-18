@@ -15,9 +15,14 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Queue;
+import java.util.Set;
 
 public class TreeModCompatHelper {
 
@@ -45,8 +50,11 @@ public class TreeModCompatHelper {
     );
 
     private static final TagKey<Block> C_LOGS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "logs"));
+    private static final TagKey<Block> C_STRIPPED_LOGS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "stripped_logs"));
     private static final TagKey<Block> NEOFORGE_LOGS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("neoforge", "logs"));
     private static final TagKey<Block> FORGE_LOGS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("forge", "logs"));
+    private static final Set<String> LOG_PATH_TOKENS = Set.of("log", "logs", "stem", "stems", "branch", "trunk", "chopped");
+    private static final int MAX_TREE_CHECK_LOGS = 32;
 
     private static Boolean anyTreeModDetected = null;
 
@@ -68,16 +76,26 @@ public class TreeModCompatHelper {
     public static boolean isLogBlock(BlockState state) {
         if (state == null || state.isAir()) return false;
 
+        if (state.is(C_STRIPPED_LOGS)) {
+            return false;
+        }
+
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (id != null && id.getPath().toLowerCase().contains("stripped")) {
+            return false;
+        }
+
         if (state.is(BlockTags.LOGS) || state.is(Constants.Tags.TREE_LOGS)
                 || state.is(C_LOGS) || state.is(NEOFORGE_LOGS) || state.is(FORGE_LOGS)) {
             return true;
         }
 
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (id != null) {
             String path = id.getPath().toLowerCase();
-            if (path.contains("log") || path.contains("stem") || path.contains("branch") || path.contains("trunk") || path.contains("chopped")) {
-                return true;
+            for (String token : path.split("[_/.-]")) {
+                if (LOG_PATH_TOKENS.contains(token)) {
+                    return true;
+                }
             }
             String namespace = id.getNamespace().toLowerCase();
             if (TREE_MOD_IDS.contains(namespace)) {
@@ -86,6 +104,61 @@ public class TreeModCompatHelper {
         }
 
         return false;
+    }
+
+    public static boolean isPartOfNaturalTree(Level level, BlockPos startPos) {
+        BlockState startState = level.getBlockState(startPos);
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(startState.getBlock());
+        if (id != null && TREE_MOD_IDS.contains(id.getNamespace().toLowerCase())) {
+            return true;
+        }
+
+        Set<BlockPos> visited = new HashSet<>();
+        Queue<BlockPos> queue = new ArrayDeque<>();
+        visited.add(startPos);
+        queue.add(startPos);
+
+        while (!queue.isEmpty()) {
+            BlockPos current = queue.poll();
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        BlockPos neighbor = current.offset(dx, dy, dz);
+                        BlockState neighborState = level.getBlockState(neighbor);
+                        if (neighborState.is(BlockTags.LEAVES)) {
+                            if (!neighborState.hasProperty(LeavesBlock.PERSISTENT) || !neighborState.getValue(LeavesBlock.PERSISTENT)) {
+                                return true;
+                            }
+                        } else if (dy >= 0 && visited.size() < MAX_TREE_CHECK_LOGS && !visited.contains(neighbor) && isLogBlock(neighborState)) {
+                            visited.add(neighbor);
+                            queue.add(neighbor);
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public static ServerConfig.TreeAssemblyMode getEffectiveAction(Player player, Level level, BlockPos pos, BlockState state) {
+        if (!isLogBlock(state)) {
+            return ServerConfig.TreeAssemblyMode.NONE;
+        }
+        ServerConfig.TreeAssemblyMode mode = ServerConfig.INSTANCE.treeAssemblyMode;
+        if (mode == ServerConfig.TreeAssemblyMode.NONE || mode == ServerConfig.TreeAssemblyMode.BLOCK) {
+            return mode;
+        }
+        if (mode == ServerConfig.TreeAssemblyMode.BREAK) {
+            return (player != null && player.isCreative())
+                    ? ServerConfig.TreeAssemblyMode.NONE
+                    : ServerConfig.TreeAssemblyMode.BREAK;
+        }
+        if (isAnyTreeModLoaded() && (player == null || !player.isCreative()) && isPartOfNaturalTree(level, pos)) {
+            return ServerConfig.TreeAssemblyMode.BREAK;
+        }
+        return ServerConfig.TreeAssemblyMode.NONE;
     }
 
     public static ServerConfig.TreeAssemblyMode getEffectiveMode() {

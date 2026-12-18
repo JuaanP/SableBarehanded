@@ -114,4 +114,9 @@ public class FabricNetworkHelper implements INetworkHelper {
     public void sendAdjustDistance(double amount) {
         ClientPlayNetworking.send(new AdjustDistancePacket(amount));
     }
+
+    @Override
+    public void sendClientPreferences(boolean enableDisassembly) {
+        ClientPlayNetworking.send(new ClientPreferencesC2SPacket(enableDisassembly));
+    }
 }

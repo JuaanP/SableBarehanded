@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "संशोधक कुंजी (धुरी/प्राथमिकता)",
   "key.barehanded.disassemble": "उप-स्तर को अलग करें",
   "key.barehanded.place_toggle": "भौतिकी प्लेसमेंट स्विच करें",
-  "key.barehanded.grab": "उप-स्तर पकड़ टॉगल करें",
+  "key.barehanded.grab": "पकड़ टॉगल करें / ब्लॉक अलग करें",
   "key.barehanded.pull": "वस्तु को करीब खींचें",
   "key.barehanded.push": "वस्तु को दूर धकेलें",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "संरचना अलग करने के लिए बहुत बड़ी है (सीमा: %s)",
   "message.barehanded.disassemble.cannot_place_here": "यहाँ नहीं रखा जा सकता",
   "config.barehanded.option.preventMovementWhileRotating": "घुमाते समय चाल ब्लॉक करें",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "यदि सत्य है, तो वस्तु घुमाते समय खिलाड़ी के मूवमेंट इनपुट को रोकता है।"
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "यदि सत्य है, तो वस्तु घुमाते समय खिलाड़ी के मूवमेंट इनपुट को रोकता है।",
+  "config.barehanded.option.enableClientAssembly": "क्लाइंट असेंबली सक्षम करें",
+  "config.barehanded.option.enableClientAssembly.tooltip": "इस क्लाइंट को दुनिया या सब-लेवल से ब्लॉक खींचकर अलग करने की अनुमति देता है।",
+  "config.barehanded.option.enableClientDisassembly": "क्लाइंट डिसअसेंबली सक्षम करें",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "इस क्लाइंट को कुंजी या टक्कर से पकड़े गए सब-लेवल को अलग करने या मर्ज करने की अनुमति देता है।",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "स्वास्थ्य और भूख के साथ ताकत स्केल करें",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "खिलाड़ी का स्वास्थ्य या भूख कम होने पर पकड़ने और फेंकने की ताकत कम करता है।",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "न्यूनतम स्वास्थ्य और भूख ताकत गुणक",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "स्वास्थ्य और भूख अत्यंत कम होने पर लागू न्यूनतम ताकत गुणक।"
 }

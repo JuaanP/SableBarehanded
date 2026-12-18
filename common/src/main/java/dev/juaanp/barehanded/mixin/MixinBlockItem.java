@@ -1,8 +1,11 @@
 package dev.juaanp.barehanded.mixin;
 
 import dev.juaanp.barehanded.config.ServerConfig;
+import dev.juaanp.barehanded.physics.DisassembleHandler;
 import dev.juaanp.barehanded.physics.GrabActionHandler;
 import dev.juaanp.barehanded.physics.ServerGrabManager;
+import dev.juaanp.barehanded.util.AssemblyBehaviorHelper;
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -37,18 +40,19 @@ public class MixinBlockItem {
             ServerLevel level = (ServerLevel) context.getLevel();
             BlockPos targetPos = context.getClickedPos();
 
-            if (dev.ryanhcode.sable.Sable.HELPER.getContaining(level, targetPos) != null) {
+            if (Sable.HELPER.getContaining(level, targetPos) != null || level.getBlockState(targetPos).isAir()) {
                 return;
             }
 
             List<BlockPos> blocks = new ArrayList<>();
-            blocks.add(targetPos);
+            for (BlockPos p : AssemblyBehaviorHelper.getPlacedMultiblockBlocks(level, targetPos)) {
+                if (Sable.HELPER.getContaining(level, p) == null && !level.getBlockState(p).isAir()) {
+                    blocks.add(p);
+                }
+            }
+            if (blocks.isEmpty()) return;
 
-            BoundingBox3i bounds = new BoundingBox3i(
-                    targetPos.getX(), targetPos.getY(), targetPos.getZ(),
-                    targetPos.getX(), targetPos.getY(), targetPos.getZ()
-            );
-
+            BoundingBox3i bounds = BoundingBox3i.from(blocks);
             ServerSubLevel subLevel = SubLevelAssemblyHelper.assembleBlocks(level, targetPos, blocks, bounds);
 
             if (subLevel != null) {
@@ -58,6 +62,12 @@ public class MixinBlockItem {
                 }
 
                 BlockPos localPos = subLevel.getPlot().getCenterBlock();
+                if (subLevel.getLevel().getBlockState(localPos).isAir()) {
+                    BlockPos fallback = DisassembleHandler.getFirstSolidBlockPos(subLevel);
+                    if (fallback != null) {
+                        localPos = fallback;
+                    }
+                }
                 GrabActionHandler.forceGrab(player, subLevel, localPos);
             }
         }

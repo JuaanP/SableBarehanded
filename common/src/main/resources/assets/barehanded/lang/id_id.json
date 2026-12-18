@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "Tombol Modifikasi (Pivot/Prioritas)",
   "key.barehanded.disassemble": "Bongkar Sub-level",
   "key.barehanded.place_toggle": "Alihkan Penempatan Fisika",
-  "key.barehanded.grab": "Alihkan Pegang Sub-level",
+  "key.barehanded.grab": "Alihkan Genggaman / Lepas Blok",
   "key.barehanded.pull": "Tarik Objek Lebih Dekat",
   "key.barehanded.push": "Dorong Objek Lebih Jauh",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "Struktur terlalu besar untuk dibongkar (Batas: %s)",
   "message.barehanded.disassemble.cannot_place_here": "Tidak dapat menempatkan di sini",
   "config.barehanded.option.preventMovementWhileRotating": "Kunci Gerakan Saat Memutar",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Jika benar, mengunci input gerakan pemain saat memutar objek yang dipegang."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Jika benar, mengunci input gerakan pemain saat memutar objek yang dipegang.",
+  "config.barehanded.option.enableClientAssembly": "Aktifkan Perakitan Klien",
+  "config.barehanded.option.enableClientAssembly.tooltip": "Mengizinkan klien ini menarik dan melepas blok dari dunia atau sub-level.",
+  "config.barehanded.option.enableClientDisassembly": "Aktifkan Pembongkaran Klien",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "Mengizinkan klien ini membongkar atau menggabungkan sub-level lewat tombol atau benturan.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "Skalakan Kekuatan dengan Darah & Lapar",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "Mengurangi kekuatan genggaman dan lemparan saat darah atau rasa lapar pemain rendah.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "Faktor Kekuatan Min. Darah & Lapar",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "Pengali kekuatan minimum yang diterapkan saat darah dan rasa lapar sangat rendah."
 }

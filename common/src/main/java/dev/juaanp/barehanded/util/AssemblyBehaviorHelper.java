@@ -7,11 +7,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
@@ -70,23 +71,13 @@ public class AssemblyBehaviorHelper {
         if (baseState.getBlock() instanceof ChestBlock) {
             var type = baseState.getValue(ChestBlock.TYPE);
             if (type != ChestType.SINGLE) {
-                blocks.add(pos.relative(ChestBlock.getConnectedDirection(baseState)));
+                BlockPos other = pos.relative(ChestBlock.getConnectedDirection(baseState));
+                if (level.getBlockState(other).is(baseState.getBlock())) {
+                    blocks.add(other);
+                }
             }
-        } else if (baseState.getBlock() instanceof DoorBlock) {
-            var half = baseState.getValue(DoorBlock.HALF);
-            if (half == DoubleBlockHalf.LOWER) {
-                blocks.add(pos.above());
-            } else {
-                blocks.add(pos.below());
-            }
-        } else if (baseState.getBlock() instanceof BedBlock) {
-            var part = baseState.getValue(BedBlock.PART);
-            var facing = baseState.getValue(BedBlock.FACING);
-            if (part == BedPart.HEAD) {
-                blocks.add(pos.relative(facing.getOpposite()));
-            } else {
-                blocks.add(pos.relative(facing));
-            }
+        } else {
+            addMultiblockPartners(level, pos, baseState, blocks);
         }
 
         Set<BlockPos> assembly = new java.util.LinkedHashSet<>(blocks);
@@ -143,6 +134,53 @@ public class AssemblyBehaviorHelper {
         }
 
         return result;
+    }
+
+    /**
+     * Collects all block positions that belong to a newly physics-placed block (e.g., doors, beds, tall plants).
+     * Double chests are detached back into single chests so placing next to a world chest does not steal it.
+     */
+    public static List<BlockPos> getPlacedMultiblockBlocks(Level level, BlockPos pos) {
+        List<BlockPos> blocks = new ArrayList<>();
+        BlockState baseState = level.getBlockState(pos);
+        if (baseState.isAir()) return blocks;
+
+        blocks.add(pos);
+
+        if (baseState.getBlock() instanceof ChestBlock && baseState.hasProperty(ChestBlock.TYPE)) {
+            ChestType type = baseState.getValue(ChestBlock.TYPE);
+            if (type != ChestType.SINGLE) {
+                BlockPos neighborPos = pos.relative(ChestBlock.getConnectedDirection(baseState));
+                BlockState neighborState = level.getBlockState(neighborPos);
+                if (neighborState.is(baseState.getBlock()) && neighborState.hasProperty(ChestBlock.TYPE)
+                        && neighborState.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                    level.setBlock(neighborPos, neighborState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 2);
+                }
+                level.setBlock(pos, baseState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 2);
+            }
+            return blocks;
+        }
+
+        addMultiblockPartners(level, pos, baseState, blocks);
+        return blocks;
+    }
+
+    private static void addMultiblockPartners(Level level, BlockPos pos, BlockState baseState, List<BlockPos> blocks) {
+        Block baseBlock = baseState.getBlock();
+        if (baseState.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+            DoubleBlockHalf half = baseState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF);
+            BlockPos other = half == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+            if (level.getBlockState(other).is(baseBlock)) {
+                blocks.add(other);
+            }
+        } else if (baseBlock instanceof BedBlock && baseState.hasProperty(BedBlock.PART) && baseState.hasProperty(BedBlock.FACING)) {
+            BedPart part = baseState.getValue(BedBlock.PART);
+            var facing = baseState.getValue(BedBlock.FACING);
+            BlockPos other = part == BedPart.HEAD ? pos.relative(facing.getOpposite()) : pos.relative(facing);
+            if (level.getBlockState(other).is(baseBlock)) {
+                blocks.add(other);
+            }
+        }
     }
 
     public static int calculateAssemblyTicks(Player player, Level level, List<BlockPos> blocks) {

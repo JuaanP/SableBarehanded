@@ -34,6 +34,14 @@ public class GrabCollisionHandler {
 
                 boolean ignoreSelf = isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationSelf : ServerConfig.INSTANCE.ignoreCollisionsGrabSelf;
                 if (ignoreSelf) return true;
+
+                if (ClientGrabSession.localGrabPivot != null) {
+                    Vector3d blockPos = subLevel.logicalPose().transformPosition(new Vector3d(ClientGrabSession.localGrabPivot));
+                    double distSq = entity.getEyePosition().distanceToSqr(new Vec3(blockPos.x, blockPos.y, blockPos.z));
+                    if (distSq < ServerConfig.INSTANCE.selfCollisionIgnoreDistanceSq) {
+                        return true;
+                    }
+                }
             }
 
             for (Map.Entry<UUID, ClientGhostState> entry : CLIENT_GHOST_STATES.entrySet()) {

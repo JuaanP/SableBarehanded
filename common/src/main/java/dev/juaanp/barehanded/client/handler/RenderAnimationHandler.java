@@ -28,7 +28,7 @@ public class RenderAnimationHandler {
             float swingProgress, float equippedProgress, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer,
             int combinedLight, EntityRenderDispatcher dispatcher, float ease) {
 
-        if (ClientConfig.INSTANCE.hideFirstPersonArms) return;
+        if (ClientConfig.INSTANCE.hideFirstPersonArms || ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
 
         boolean isMainHand = (hand == InteractionHand.MAIN_HAND);
         boolean isVanillaVisible = isMainHand || !stack.isEmpty();

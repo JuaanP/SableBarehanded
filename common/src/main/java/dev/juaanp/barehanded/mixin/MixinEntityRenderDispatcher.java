@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.juaanp.barehanded.client.ClientAssemblyTracker;
 import dev.juaanp.barehanded.client.ClientGrabSession;
 import dev.juaanp.barehanded.client.handler.ClientRenderState;
+import dev.juaanp.barehanded.config.ClientConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,6 +20,10 @@ public class MixinEntityRenderDispatcher {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private <E extends Entity> void barehanded$blockFirstPersonBodyRender(E entity, double x, double y, double z, float rotationYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
+        if (ClientConfig.INSTANCE.hideFirstPersonArms && !ClientConfig.INSTANCE.hideHandsWhileGrabbing) {
+            return;
+        }
+
         Minecraft mc = Minecraft.getInstance();
 
         if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) {

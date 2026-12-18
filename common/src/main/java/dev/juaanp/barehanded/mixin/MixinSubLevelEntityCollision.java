@@ -18,7 +18,7 @@ public class MixinSubLevelEntityCollision {
 
     @Inject(method = "collide", at = @At("HEAD"))
     private static void onCollide(Entity entity, Vec3 collisionMotionMoj, Vec3 velocityMotionMoj, LevelReusedVectors sink, CallbackInfoReturnable<SubLevelEntityCollision.CollisionInfo> cir) {
-        CollisionFilterHandler.setProcessingEntity(entity);
+        CollisionFilterHandler.pushProcessingEntity(entity);
     }
 
     @Redirect(method = "collide", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;add(Ljava/lang/Object;)Z"))
@@ -34,6 +34,6 @@ public class MixinSubLevelEntityCollision {
 
     @Inject(method = "collide", at = @At("RETURN"))
     private static void onCollideReturn(Entity entity, Vec3 collisionMotionMoj, Vec3 velocityMotionMoj, LevelReusedVectors sink, CallbackInfoReturnable<SubLevelEntityCollision.CollisionInfo> cir) {
-        CollisionFilterHandler.clearProcessingEntity();
+        CollisionFilterHandler.popProcessingEntity();
     }
 }

@@ -15,7 +15,7 @@ public class ThirdPersonAnimationHandler {
     public static void applyGrabPose(LivingEntity entity, ModelPart rightArm, ModelPart leftArm, ModelPart rightSleeve, ModelPart leftSleeve, float swimAmount) {
         if (!(entity instanceof Player player)) return;
 
-        if (ClientConfig.INSTANCE.hideThirdPersonArms) return;
+        if (ClientConfig.INSTANCE.hideThirdPersonArms || ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
 
         boolean isLocalPlayer = player == Minecraft.getInstance().player;
         boolean isGrabbing = ClientPayloadHandler.GRABBING_PLAYERS.contains(player.getUUID());

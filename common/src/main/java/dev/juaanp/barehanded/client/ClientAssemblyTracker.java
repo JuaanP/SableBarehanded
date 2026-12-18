@@ -24,6 +24,7 @@ public class ClientAssemblyTracker {
     public static boolean isPulling = false;
     public static float smoothPullIntensity = 0.0F;
     public static boolean smoothPullIntensityInitialized = false;
+    public static boolean initiatedWithGrabKey = false;
 
     public static boolean isActive() {
         return assemblyTargetPos != null;
@@ -37,6 +38,12 @@ public class ClientAssemblyTracker {
         isPulling = false;
         smoothPullIntensity = 0.0F;
         smoothPullIntensityInitialized = false;
+        initiatedWithGrabKey = false;
+    }
+
+    public static void cancel() {
+        reset();
+        ClientInputTracker.grabToggleActive = false;
     }
 
     private static Vec3 getTargetGlobalCenter() {
@@ -58,7 +65,7 @@ public class ClientAssemblyTracker {
         double buffer = ServerConfig.INSTANCE.assemblyMaxStretchBuffer;
 
         if (currentDist > maxDist + buffer) {
-            reset();
+            cancel();
             return;
         }
 
@@ -81,8 +88,13 @@ public class ClientAssemblyTracker {
     }
 
     public static void tickCharge(Minecraft mc, boolean isSneaking) {
-        if (!isSneaking) {
-            reset();
+        if (initiatedWithGrabKey) {
+            if (!ClientInputTracker.grabToggleActive) {
+                cancel();
+                return;
+            }
+        } else if (!isSneaking) {
+            cancel();
             return;
         }
 
@@ -131,7 +143,12 @@ public class ClientAssemblyTracker {
     }
 
     public static boolean tryStartAssembly(Minecraft mc, BlockHitResult blockHit, boolean isSneaking, boolean isAltDown) {
-        if (!ServerConfig.INSTANCE.enableBarehandedAssembly || !isSneaking) return false;
+        return tryStartAssembly(mc, blockHit, isSneaking, isAltDown, false);
+    }
+
+    public static boolean tryStartAssembly(Minecraft mc, BlockHitResult blockHit, boolean isSneaking, boolean isAltDown, boolean viaGrabKey) {
+        if (!ClientConfig.INSTANCE.enableClientAssembly || !ServerConfig.INSTANCE.enableBarehandedAssembly) return false;
+        if (!isSneaking && !viaGrabKey) return false;
 
         BlockPos currentPos = blockHit.getBlockPos();
         Vector3d hitPos = new Vector3d(blockHit.getLocation().x, blockHit.getLocation().y, blockHit.getLocation().z);
@@ -166,6 +183,7 @@ public class ClientAssemblyTracker {
         assemblyChargeTicks = 1;
         isPulling = false;
         initialAssemblyDistance = distanceToHit;
+        initiatedWithGrabKey = viaGrabKey;
 
         var blocksToAssemble = AssemblyBehaviorHelper.getConnectedBlocks(levelToUse, currentPos);
         currentRequiredAssemblyTicks = AssemblyBehaviorHelper.calculateAssemblyTicks(mc.player, levelToUse, blocksToAssemble);

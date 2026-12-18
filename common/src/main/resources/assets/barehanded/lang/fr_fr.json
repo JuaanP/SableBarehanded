@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "Touche de modification (Pivot/Priorité)",
   "key.barehanded.disassemble": "Désassembler le sous-niveau",
   "key.barehanded.place_toggle": "Basculer le placement physique",
-  "key.barehanded.grab": "Basculer la saisie de sous-niveau",
+  "key.barehanded.grab": "Basculer saisie / Détacher un bloc",
   "key.barehanded.pull": "Rapprocher l'objet",
   "key.barehanded.push": "Éloigner l'objet",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "Structure trop grande pour être désassemblée (Limite : %s)",
   "message.barehanded.disassemble.cannot_place_here": "Impossible de placer ici",
   "config.barehanded.option.preventMovementWhileRotating": "Bloquer le déplacement en rotant",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Bloque les commandes de déplacement du joueur pendant la rotation d’un objet."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Bloque les commandes de déplacement du joueur pendant la rotation d’un objet.",
+  "config.barehanded.option.enableClientAssembly": "Activer l'assemblage côté client",
+  "config.barehanded.option.enableClientAssembly.tooltip": "Permet à ce client d'arracher et d'assembler des blocs du monde ou de sous-niveaux.",
+  "config.barehanded.option.enableClientDisassembly": "Activer le désassemblage côté client",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "Permet à ce client de désassembler ou fusionner les sous-niveaux tenus par touche ou impact.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "Adapter la force à la santé et la faim",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "Réduit la force de saisie et de lancer lorsque la santé ou la faim du joueur est faible.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "Facteur de force min. (santé/faim)",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "Multiplicateur de force minimal appliqué lorsque la santé et la faim sont critiques."
 }

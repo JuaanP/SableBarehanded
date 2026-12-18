@@ -3,6 +3,7 @@ package dev.juaanp.barehanded.physics;
 import dev.juaanp.barehanded.Constants;
 import dev.juaanp.barehanded.api.BarehandedEvents;
 import dev.juaanp.barehanded.compat.RagdollCompatService;
+import dev.juaanp.barehanded.compat.SimulatedCompatHelper;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.platform.Services;
 import dev.juaanp.barehanded.util.AssemblyBehaviorHelper;
@@ -42,7 +43,8 @@ public class GrabActionHandler {
         Level level = player.level();
         if (level.isClientSide()) return;
 
-        if (!ServerGrabManager.canPlayerGrab(player) || !player.getMainHandItem().isEmpty()) {
+        if (!ServerGrabManager.canPlayerGrab(player) || !player.getMainHandItem().isEmpty()
+                || SimulatedCompatHelper.isPlayerHoldingHandle(player)) {
             Services.NETWORK.sendStopGrabbingAnimation(player);
             return;
         }
@@ -86,8 +88,9 @@ public class GrabActionHandler {
 
         int limit = ServerConfig.INSTANCE.blockLimit;
         boolean checkUngrabbable = ServerConfig.INSTANCE.preventGrabbingSubLevelsWithUngrabbableBlocks;
+        boolean useWhitelist = ServerConfig.INSTANCE.useWhitelistMode;
 
-        if (limit > 0 || checkUngrabbable) {
+        if (limit > 0 || checkUngrabbable || useWhitelist) {
             int blockCount = 0;
             ServerLevel subLevelLevel = (ServerLevel) serverSubLevel.getLevel();
             for (dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder chunk : serverSubLevel.getPlot().getLoadedChunks()) {
@@ -100,7 +103,10 @@ public class GrabActionHandler {
                             BlockState state = subLevelLevel.getBlockState(iterPos);
 
                             if (!state.isAir()) {
-                                if (checkUngrabbable && state.is(Constants.Tags.UNGRABBABLE)) {
+                                boolean explicitlyGrabbable = state.is(Constants.Tags.GRABBABLE);
+                                boolean blockedByWhitelist = useWhitelist && !explicitlyGrabbable;
+                                boolean blockedByBlacklist = checkUngrabbable && !explicitlyGrabbable && state.is(Constants.Tags.UNGRABBABLE);
+                                if (blockedByWhitelist || blockedByBlacklist) {
                                     if (ServerConfig.INSTANCE.showDisassembleMessages) {
                                         player.displayClientMessage(
                                                 Component.translatable("message.barehanded.grab.cannot_grab_ungrabbable")
@@ -160,7 +166,8 @@ public class GrabActionHandler {
         Level level = player.level();
         if (level.isClientSide()) return;
 
-        if (!ServerGrabManager.canPlayerGrab(player) || !player.getMainHandItem().isEmpty()) {
+        if (!ServerGrabManager.canPlayerGrab(player) || !player.getMainHandItem().isEmpty()
+                || SimulatedCompatHelper.isPlayerHoldingHandle(player)) {
             Services.NETWORK.sendStopGrabbingAnimation(player);
             return;
         }
@@ -199,16 +206,14 @@ public class GrabActionHandler {
             return;
         }
 
-        if (dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(mainState)) {
-            ServerConfig.TreeAssemblyMode treeMode = dev.juaanp.barehanded.compat.TreeModCompatHelper.getEffectiveMode();
-            if (treeMode == ServerConfig.TreeAssemblyMode.BLOCK) {
-                Services.NETWORK.sendStopGrabbingAnimation(player);
-                return;
-            } else if (treeMode == ServerConfig.TreeAssemblyMode.BREAK) {
-                Services.NETWORK.sendStopGrabbingAnimation(player);
-                dev.juaanp.barehanded.compat.TreeModCompatHelper.breakBlockAsPlayer(player, level, pos, unsneakOnTreeBreak);
-                return;
-            }
+        ServerConfig.TreeAssemblyMode treeMode = dev.juaanp.barehanded.compat.TreeModCompatHelper.getEffectiveAction(player, level, pos, mainState);
+        if (treeMode == ServerConfig.TreeAssemblyMode.BLOCK) {
+            Services.NETWORK.sendStopGrabbingAnimation(player);
+            return;
+        } else if (treeMode == ServerConfig.TreeAssemblyMode.BREAK) {
+            Services.NETWORK.sendStopGrabbingAnimation(player);
+            dev.juaanp.barehanded.compat.TreeModCompatHelper.breakBlockAsPlayer(player, level, pos, unsneakOnTreeBreak);
+            return;
         }
 
         List<BlockPos> blocks = AssemblyBehaviorHelper.getConnectedBlocks(level, pos);
@@ -278,21 +283,9 @@ public class GrabActionHandler {
         ServerLevel subLevelLevel = (ServerLevel) serverSubLevel.getLevel();
         BlockState stateToRip = subLevelLevel.getBlockState(localPos);
 
-        if (stateToRip.isAir()) {
+        if (stateToRip.isAir() || AssemblyBehaviorHelper.isIgnored(subLevelLevel, localPos, stateToRip)) {
             Services.NETWORK.sendStopGrabbingAnimation(player);
             return;
-        }
-
-        if (dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(stateToRip)) {
-            ServerConfig.TreeAssemblyMode treeMode = dev.juaanp.barehanded.compat.TreeModCompatHelper.getEffectiveMode();
-            if (treeMode == ServerConfig.TreeAssemblyMode.BLOCK) {
-                Services.NETWORK.sendStopGrabbingAnimation(player);
-                return;
-            } else if (treeMode == ServerConfig.TreeAssemblyMode.BREAK) {
-                Services.NETWORK.sendStopGrabbingAnimation(player);
-                dev.juaanp.barehanded.compat.TreeModCompatHelper.breakBlockAsPlayer(player, subLevelLevel, localPos, unsneakOnTreeBreak);
-                return;
-            }
         }
 
         if (DisassembleHandler.getBlockCount(serverSubLevel) <= 1) {
@@ -407,6 +400,11 @@ public class GrabActionHandler {
 
     public static void forceGrab(Player player, ServerSubLevel serverSubLevel, BlockPos localGrabBlock) {
         if (!ServerGrabManager.canPlayerGrab(player)) return;
+
+        if (SimulatedCompatHelper.isPlayerHoldingHandle(player)) {
+            Services.NETWORK.sendStopGrabbingAnimation(player);
+            return;
+        }
 
         if (!RagdollCompatService.get().canGrabSubLevel(player, serverSubLevel)) {
             Services.NETWORK.sendStopGrabbingAnimation(player);

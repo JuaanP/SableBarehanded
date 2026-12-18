@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "수정 키 (피벗/우선순위)",
   "key.barehanded.disassemble": "서브레벨 분해",
   "key.barehanded.place_toggle": "물리 배치 전환",
-  "key.barehanded.grab": "서브레벨 잡기 토글",
+  "key.barehanded.grab": "잡기 / 블록 분리 전환",
   "key.barehanded.pull": "물체 당기기",
   "key.barehanded.push": "물체 밀기",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "구조물이 너무 커서 분해할 수 없습니다 (제한: %s)",
   "message.barehanded.disassemble.cannot_place_here": "여기에 배치할 수 없습니다",
   "config.barehanded.option.preventMovementWhileRotating": "회전 중 이동 잠금",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "참일 경우, 물체를 회전하는 동안 플레이어의 이동 입력을 잠급니다."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "참일 경우, 물체를 회전하는 동안 플레이어의 이동 입력을 잠급니다.",
+  "config.barehanded.option.enableClientAssembly": "클라이언트 조립 활성화",
+  "config.barehanded.option.enableClientAssembly.tooltip": "이 클라이언트가 월드나 서브레벨에서 블록을 떼어내 조립할 수 있도록 합니다.",
+  "config.barehanded.option.enableClientDisassembly": "클라이언트 분해 활성화",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "이 클라이언트가 키 입력 또는 충돌로 들고 있는 서브레벨을 분해하거나 병합할 수 있도록 합니다.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "체력 및 허기에 따른 힘 조절",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "플레이어의 체력이나 허기가 낮을 때 잡는 힘과 던지는 거리를 줄입니다.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "최소 체력/허기 힘 계수",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "체력과 허기가 매우 낮을 때 적용되는 최소 힘 배율입니다."
 }

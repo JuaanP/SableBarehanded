@@ -33,7 +33,7 @@
         "fabric-api": "*",
         "minecraft": "${minecraft_version}",
         "java": ">=${java_version}",
-        "sable": ">=${sable_version}",
+        "sable": "${sable_fabric_version_range}",
         "cloth-config": ">=${clothconfig_version}"
     }
 }

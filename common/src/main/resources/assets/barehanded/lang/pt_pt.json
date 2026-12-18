@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "Tecla modificadora (Pivô/Prioridade)",
   "key.barehanded.disassemble": "Desmontar subnível",
   "key.barehanded.place_toggle": "Alternar posicionamento físico",
-  "key.barehanded.grab": "Alternar agarrar subnível",
+  "key.barehanded.grab": "Alternar agarrão / Soltar bloco",
   "key.barehanded.pull": "Puxar objeto para perto",
   "key.barehanded.push": "Empurrar objeto para longe",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "Estrutura grande demais para desmontar (Limite: %s)",
   "message.barehanded.disassemble.cannot_place_here": "Não é possível colocar aqui",
   "config.barehanded.option.preventMovementWhileRotating": "Bloquear movimento ao rotacionar",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Bloqueia as entradas de movimento do jogador enquanto rotaciona um objeto agarrado."
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "Bloqueia as entradas de movimento do jogador enquanto rotaciona um objeto agarrado.",
+  "config.barehanded.option.enableClientAssembly": "Ativar montagem no cliente",
+  "config.barehanded.option.enableClientAssembly.tooltip": "Permite que este cliente puxe e solte blocos do mundo ou de subníveis.",
+  "config.barehanded.option.enableClientDisassembly": "Ativar desmontagem no cliente",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "Permite que este cliente desmonte ou funda subníveis segurados por tecla ou impacto.",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "Escalar força com vida e fome",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "Reduz a força de agarrão e arremesso quando a vida ou fome do jogador estão baixas.",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "Fator mínimo de força por vida/fome",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "Multiplicador mínimo de força aplicado quando a vida e a fome estão criticamente baixas."
 }

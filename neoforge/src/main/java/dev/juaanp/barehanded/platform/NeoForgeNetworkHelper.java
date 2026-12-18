@@ -90,4 +90,9 @@ public class NeoForgeNetworkHelper implements INetworkHelper {
     public void sendAdjustDistance(double amount) {
         PacketDistributor.sendToServer(new AdjustDistancePacket(amount));
     }
+
+    @Override
+    public void sendClientPreferences(boolean enableDisassembly) {
+        PacketDistributor.sendToServer(new ClientPreferencesC2SPacket(enableDisassembly));
+    }
 }

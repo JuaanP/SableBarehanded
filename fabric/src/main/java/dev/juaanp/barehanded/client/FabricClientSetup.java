@@ -3,6 +3,7 @@ package dev.juaanp.barehanded.client;
 import dev.juaanp.barehanded.config.ClientConfig;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.network.*;
+import dev.juaanp.barehanded.platform.Services;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -49,6 +50,10 @@ public class FabricClientSetup implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(AssemblyStateS2CPacket.TYPE, (payload, context) -> {
             context.client().execute(() -> ClientPayloadHandler.handleAssemblyStateSync(payload));
+        });
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            Services.NETWORK.sendClientPreferences(ClientConfig.INSTANCE.enableClientDisassembly);
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

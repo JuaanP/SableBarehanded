@@ -39,6 +39,7 @@ public class ClientPayloadHandler {
                 boolean wasWaiting = ClientGrabSession.isWaitingForGrabSync;
                 ClientGrabSession.reset();
                 ClientAssemblyTracker.reset();
+                ClientInputTracker.grabToggleActive = false;
 
                 if (wasWaiting) {
                     ClientInputTracker.preventRegrabUntilRelease = true;

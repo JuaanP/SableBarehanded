@@ -4,7 +4,7 @@
   "key.barehanded.pivot": "修飾キー (ピボット/優先度)",
   "key.barehanded.disassemble": "サブレベルの分解",
   "key.barehanded.place_toggle": "物理配置の切り替え",
-  "key.barehanded.grab": "サブレベル掴みの切り替え",
+  "key.barehanded.grab": "掴む / ブロック分離の切り替え",
   "key.barehanded.pull": "オブジェクトを引き寄せる",
   "key.barehanded.push": "オブジェクトを押し放す",
   "config.barehanded.title": "Sable Barehanded",
@@ -367,5 +367,13 @@
   "message.barehanded.disassemble.structure_too_large": "構造物が大きすぎて分解できません (上限: %s)",
   "message.barehanded.disassemble.cannot_place_here": "ここには配置できません",
   "config.barehanded.option.preventMovementWhileRotating": "回転中の移動をロック",
-  "config.barehanded.option.preventMovementWhileRotating.tooltip": "有効な場合、オブジェクト回転中のプレイヤーの移動入力をロックします。"
+  "config.barehanded.option.preventMovementWhileRotating.tooltip": "有効な場合、オブジェクト回転中のプレイヤーの移動入力をロックします。",
+  "config.barehanded.option.enableClientAssembly": "クライアント組み立てを有効化",
+  "config.barehanded.option.enableClientAssembly.tooltip": "このクライアントがワールドやサブレベルからブロックを引き抜いて組み立てられるようにします。",
+  "config.barehanded.option.enableClientDisassembly": "クライアント分解を有効化",
+  "config.barehanded.option.enableClientDisassembly.tooltip": "このクライアントがキー操作や衝撃でサブレベルを分解・統合できるようにします。",
+  "config.barehanded.option.enableHealthHungerStrengthScaling": "体力と空腹度で筋力を補正",
+  "config.barehanded.option.enableHealthHungerStrengthScaling.tooltip": "プレイヤーの体力や空腹度が低いとき、掴む力と投げる力を低下させます。",
+  "config.barehanded.option.minHealthHungerStrengthFactor": "体力・空腹時の最小筋力係数",
+  "config.barehanded.option.minHealthHungerStrengthFactor.tooltip": "体力と空腹度が極端に低いときに適用される最小の筋力倍率。"
 }

@@ -18,7 +18,7 @@ public class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-    public int configVersion = 11;
+    public int configVersion = 12;
 
     public double verticalRotationSensitivity = 0.1;
     public double horizontalRotationSensitivity = 0.1;
@@ -55,6 +55,8 @@ public class ClientConfig {
     public boolean preventAssemblyWhenMining = true;
     public double barehandedAssemblyMiningThreshold = 0.08;
     public boolean unsneakOnTreeBreak = true;
+    public boolean enableClientAssembly = true;
+    public boolean enableClientDisassembly = true;
 
     public int regrabDebounceTicks = 2;
 
@@ -73,11 +75,20 @@ public class ClientConfig {
 
                 if (loaded != null) {
                     if (loaded.configVersion < INSTANCE.configVersion) {
-                        LOGGER.warn("Sable Barehanded client config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
-                                loaded.configVersion, INSTANCE.configVersion, FILE.getName());
+                        if (loaded.configVersion == 11) {
+                            loaded.enableClientAssembly = true;
+                            loaded.enableClientDisassembly = true;
+                            loaded.configVersion = INSTANCE.configVersion;
+                            INSTANCE = loaded;
+                            save();
+                            LOGGER.info("Sable Barehanded client config migrated v11 -> v{}", INSTANCE.configVersion);
+                        } else {
+                            LOGGER.warn("Sable Barehanded client config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
+                                    loaded.configVersion, INSTANCE.configVersion, FILE.getName());
 
-                        Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
-                        save();
+                            Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
+                            save();
+                        }
                     } else {
                         INSTANCE = loaded;
                     }

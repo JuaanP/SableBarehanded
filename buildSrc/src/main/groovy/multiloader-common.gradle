@@ -115,6 +115,7 @@ processResources {
             'neoforge_loader_version_range': neoforge_loader_version_range,
             'sable_version': sable_version,
             'sable_version_range': sable_version_range,
+            'sable_fabric_version_range': sable_fabric_version_range,
             'clothconfig_version': clothconfig_version,
             'clothconfig_version_range': clothconfig_version,
             'clothconfig_neoforge_version_range': clothconfig_neoforge_version_range,

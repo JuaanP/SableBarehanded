@@ -4,6 +4,7 @@ import dev.juaanp.barehanded.client.ClientAssemblyTracker;
 import dev.juaanp.barehanded.client.ClientGrabSession;
 import dev.juaanp.barehanded.client.handler.ClientRenderState;
 import dev.juaanp.barehanded.client.handler.ThirdPersonAnimationHandler;
+import dev.juaanp.barehanded.config.ClientConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -31,7 +32,8 @@ public class MixinPlayerModel {
                 Camera camera = mc.gameRenderer.getMainCamera();
                 if (camera.getEntity() == entity && !camera.isDetached()) {
 
-                    if (!ClientRenderState.isRenderingCustomArm) {
+                    if (!ClientRenderState.isRenderingCustomArm
+                            && !(ClientConfig.INSTANCE.hideFirstPersonArms && !ClientConfig.INSTANCE.hideHandsWhileGrabbing)) {
                         boolean isGrabbing = (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync) || ClientAssemblyTracker.isActive();
 
                         if (isGrabbing) {

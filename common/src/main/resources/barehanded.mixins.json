@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_18",
   "mixins": [
     "MixinSubLevelEntityCollision",
+    "MixinCanFallAtleastHelper",
+    "MixinPlayer",
     "MixinBlockItem",
     "MixinFallingBlock"
   ],

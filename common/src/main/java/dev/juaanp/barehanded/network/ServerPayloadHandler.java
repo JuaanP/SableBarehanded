@@ -106,6 +106,10 @@ public class ServerPayloadHandler {
         } finally {
             ServerGrabManager.clearPendingPhysicsPlacement(player);
         }
+
+        if (!ServerGrabManager.isPlayerGrabbing(player)) {
+            Services.NETWORK.sendStopGrabbingAnimation(player);
+        }
     }
 
     public static void handleUpdateServerConfig(ServerPlayer player, UpdateServerConfigPacket packet) {
@@ -143,5 +147,9 @@ public class ServerPayloadHandler {
 
         grab.targetDistance = (float) net.minecraft.util.Mth.clamp(grab.targetDistance + packet.amount(), minAllowed, maxAllowed);
         Services.NETWORK.sendSyncGrabState(player, grab.subLevel.getMassTracker().getMass(), grab.subLevel.getUniqueId(), grab.localPivot, grab.targetDistance);
+    }
+
+    public static void handleClientPreferences(ServerPlayer player, ClientPreferencesC2SPacket packet) {
+        ServerGrabManager.setClientDisassemblyEnabled(player, packet.enableDisassembly());
     }
 }
