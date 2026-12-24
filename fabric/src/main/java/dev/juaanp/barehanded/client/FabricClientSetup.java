@@ -31,7 +31,8 @@ public void onInitializeClient() {
     KeyBindingHelper.registerKeyBinding(KeyBindings.PLACE_TOGGLE_KEY);
     KeyBindingHelper.registerKeyBinding(KeyBindings.GRAB_KEY);
     KeyBindingHelper.registerKeyBinding(KeyBindings.PULL_KEY);
-    KeyBindingHelper.registerKeyBinding(KeyBindings.PUSH_KEY);
+KeyBindingHelper.registerKeyBinding(KeyBindings.PUSH_KEY);
+KeyBindingHelper.registerKeyBinding(KeyBindings.SNAP_TOGGLE_KEY);
 
     ClientPlayNetworking.registerGlobalReceiver(StartGrabbingAnimationPacket.TYPE, (payload, context) -> {
         context.client().execute(() -> ClientPayloadHandler.handleStartGrabbingAnimation(payload));

@@ -109,6 +109,7 @@ public class BarehandedConfigScreen {
         addDouble(rotation, eb, "rotationMassDampingFactor", 0.0, 100.0, ServerConfig.INSTANCE.rotationMassDampingFactor, SERVER_DEFAULTS.rotationMassDampingFactor, v -> ServerConfig.INSTANCE.rotationMassDampingFactor = v);
         addBoolean(rotation, eb, "enableSnapRotation", ServerConfig.INSTANCE.enableSnapRotation, SERVER_DEFAULTS.enableSnapRotation, v -> ServerConfig.INSTANCE.enableSnapRotation = v);
         addDouble(rotation, eb, "rotationSnapAngle", 15.0, 90.0, ServerConfig.INSTANCE.rotationSnapAngle, SERVER_DEFAULTS.rotationSnapAngle, v -> ServerConfig.INSTANCE.rotationSnapAngle = v);
+        addBoolean(rotation, eb, "relativeSnapRotation", ServerConfig.INSTANCE.relativeSnapRotation, SERVER_DEFAULTS.relativeSnapRotation, v -> ServerConfig.INSTANCE.relativeSnapRotation = v);
         addInt(rotation, eb, "rotationTicksWindow", 1, 1200, ServerConfig.INSTANCE.rotationTicksWindow, SERVER_DEFAULTS.rotationTicksWindow, v -> ServerConfig.INSTANCE.rotationTicksWindow = v);
         addDouble(rotation, eb, "rotationRebuildThreshold", 0.01, 3.14, ServerConfig.INSTANCE.rotationRebuildThreshold, SERVER_DEFAULTS.rotationRebuildThreshold, v -> ServerConfig.INSTANCE.rotationRebuildThreshold = v);
 
@@ -260,8 +261,9 @@ public class BarehandedConfigScreen {
         addDouble(advanced, eb, "swayStiffnessEdgeFactor", 0.0, 10.0, ServerConfig.INSTANCE.swayStiffnessEdgeFactor, SERVER_DEFAULTS.swayStiffnessEdgeFactor, v -> ServerConfig.INSTANCE.swayStiffnessEdgeFactor = v);
         addDouble(advanced, eb, "swayStiffnessEdgeRangeFactor", 0.0, 10.0, ServerConfig.INSTANCE.swayStiffnessEdgeRangeFactor, SERVER_DEFAULTS.swayStiffnessEdgeRangeFactor, v -> ServerConfig.INSTANCE.swayStiffnessEdgeRangeFactor = v);
         addDouble(advanced, eb, "freePivotDampingMultiplier", 0.0, 100.0, ServerConfig.INSTANCE.freePivotDampingMultiplier, SERVER_DEFAULTS.freePivotDampingMultiplier, v -> ServerConfig.INSTANCE.freePivotDampingMultiplier = v);
-        addDouble(advanced, eb, "maxReleaseLinearSpeed", 0.5, 30.0, ServerConfig.INSTANCE.maxReleaseLinearSpeed, SERVER_DEFAULTS.maxReleaseLinearSpeed, v -> ServerConfig.INSTANCE.maxReleaseLinearSpeed = v);
-        addDouble(advanced, eb, "maxReleaseAngularSpeed", 0.1, 15.0, ServerConfig.INSTANCE.maxReleaseAngularSpeed, SERVER_DEFAULTS.maxReleaseAngularSpeed, v -> ServerConfig.INSTANCE.maxReleaseAngularSpeed = v);
+        addDouble(advanced, eb, "maxReleaseLinearSpeed", 0.5, 40.0, ServerConfig.INSTANCE.maxReleaseLinearSpeed, SERVER_DEFAULTS.maxReleaseLinearSpeed, v -> ServerConfig.INSTANCE.maxReleaseLinearSpeed = v);
+        addDouble(advanced, eb, "maxReleaseAngularSpeed", 0.1, 20.0, ServerConfig.INSTANCE.maxReleaseAngularSpeed, SERVER_DEFAULTS.maxReleaseAngularSpeed, v -> ServerConfig.INSTANCE.maxReleaseAngularSpeed = v);
+        addDouble(advanced, eb, "throwVelocityMultiplier", 0.1, 3.0, ServerConfig.INSTANCE.throwVelocityMultiplier, SERVER_DEFAULTS.throwVelocityMultiplier, v -> ServerConfig.INSTANCE.throwVelocityMultiplier = v);
 
         server.addEntry(advanced.build());
     }

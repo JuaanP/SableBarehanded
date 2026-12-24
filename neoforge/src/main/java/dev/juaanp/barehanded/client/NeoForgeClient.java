@@ -31,7 +31,8 @@ public class NeoForgeClient {
         event.register(KeyBindings.PLACE_TOGGLE_KEY);
         event.register(KeyBindings.GRAB_KEY);
         event.register(KeyBindings.PULL_KEY);
-        event.register(KeyBindings.PUSH_KEY);
+event.register(KeyBindings.PUSH_KEY);
+event.register(KeyBindings.SNAP_TOGGLE_KEY);
     }
 
     @SubscribeEvent

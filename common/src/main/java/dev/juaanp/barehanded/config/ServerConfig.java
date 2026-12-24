@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 17;
+public static final int CONFIG_VERSION = 18;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -70,6 +70,7 @@ public double maxRotationSpeed = 0.22;
 public double rotationMassDampingFactor = 0.04;
 public boolean enableSnapRotation = true;
 public double rotationSnapAngle = 45.0;
+public boolean relativeSnapRotation = false;
 public int rotationTicksWindow = 8;
 public double rotationRebuildThreshold = 0.3;
 
@@ -199,8 +200,9 @@ public double leadVelocityThreshold = 0.12;
 public double leadPredictionFactor = 0.25;
 public double leadDownwardClamp = 0.0;
 public double creativeMaxMotorForce = 1e12;
-public double maxReleaseLinearSpeed = 4.5;
-public double maxReleaseAngularSpeed = 2.0;
+public double maxReleaseLinearSpeed = 12.0;
+public double maxReleaseAngularSpeed = 4.0;
+public double throwVelocityMultiplier = 1.25;
 
 public enum TreeAssemblyMode {
     AUTO,
@@ -374,8 +376,9 @@ leadVelocityThreshold = sanitizeDouble(leadVelocityThreshold, 0.12, 0.0, 100.0);
 leadPredictionFactor = sanitizeDouble(leadPredictionFactor, 0.25, 0.0, 100.0);
 leadDownwardClamp = sanitizeDouble(leadDownwardClamp, 0.0, -100.0, 0.0);
 creativeMaxMotorForce = sanitizeDouble(creativeMaxMotorForce, 1e12, 1.0, 1e15);
-maxReleaseLinearSpeed = sanitizeDouble(maxReleaseLinearSpeed, 4.5, 0.5, 30.0);
-maxReleaseAngularSpeed = sanitizeDouble(maxReleaseAngularSpeed, 2.0, 0.1, 15.0);
+maxReleaseLinearSpeed = sanitizeDouble(maxReleaseLinearSpeed, 12.0, 0.5, 40.0);
+maxReleaseAngularSpeed = sanitizeDouble(maxReleaseAngularSpeed, 4.0, 0.1, 20.0);
+throwVelocityMultiplier = sanitizeDouble(throwVelocityMultiplier, 1.25, 0.1, 3.0);
     sableRagdollsCompatMobRagdollMaxSize = sanitizeDouble(sableRagdollsCompatMobRagdollMaxSize, 1.0, 0.1, 1000.0);
     if (treeAssemblyMode == null) {
         treeAssemblyMode = TreeAssemblyMode.AUTO;
@@ -398,7 +401,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -456,6 +459,16 @@ loaded.impactRotationTolerance = 32.0;
 }
 if (Math.abs(loaded.impactPositionTolerance - 0.35) < 1e-6) {
 loaded.impactPositionTolerance = 0.42;
+}
+}
+if (oldVersion <= 17) {
+loaded.relativeSnapRotation = false;
+loaded.throwVelocityMultiplier = 1.25;
+if (Math.abs(loaded.maxReleaseLinearSpeed - 4.5) < 1e-6) {
+loaded.maxReleaseLinearSpeed = 12.0;
+}
+if (Math.abs(loaded.maxReleaseAngularSpeed - 2.0) < 1e-6) {
+loaded.maxReleaseAngularSpeed = 4.0;
 }
 }
 loaded.configVersion = CONFIG_VERSION;

@@ -1,9 +1,11 @@
 package dev.juaanp.barehanded.physics;
 
 import dev.juaanp.barehanded.config.ServerConfig;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.AxisAngle4d;
+import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -11,16 +13,72 @@ public class GrabRotationController {
 private static final double VECTOR_EPSILON = 1.0E-7;
 private static final double ANGLE_EPSILON = 1.0E-7;
 
+private static final Quaterniond[] CUBE_ORIENTATIONS = buildCubeOrientations();
+
+private static Quaterniond[] buildCubeOrientations() {
+    Vector3d[] cardinals = new Vector3d[]{
+            new Vector3d(1, 0, 0), new Vector3d(-1, 0, 0),
+            new Vector3d(0, 1, 0), new Vector3d(0, -1, 0),
+            new Vector3d(0, 0, 1), new Vector3d(0, 0, -1)
+    };
+    Quaterniond[] result = new Quaterniond[24];
+    int idx = 0;
+    for (Vector3d xDir : cardinals) {
+        for (Vector3d yDir : cardinals) {
+            if (Math.abs(xDir.dot(yDir)) > 0.5) continue;
+            Vector3d zDir = new Vector3d(xDir).cross(yDir);
+            Matrix3d mat = new Matrix3d().setColumn(0, xDir).setColumn(1, yDir).setColumn(2, zDir);
+            result[idx++] = new Quaterniond().setFromNormalized(mat).normalize();
+        }
+    }
+    return result;
+}
+
 private static void snapOrientationToGrid(Quaterniond orientation, double snapStepRad) {
+    if (Math.abs(snapStepRad - Math.PI / 2.0) < 1.0E-3) {
+        Quaterniond best = CUBE_ORIENTATIONS[0];
+        double bestDot = -1.0;
+        for (Quaterniond q : CUBE_ORIENTATIONS) {
+            double d = Math.abs(q.dot(orientation));
+            if (d > bestDot) {
+                bestDot = d;
+                best = q;
+            }
+        }
+        Quaterniond snapped = new Quaterniond(best);
+        if (snapped.dot(orientation) < 0.0) {
+            snapped.set(-snapped.x, -snapped.y, -snapped.z, -snapped.w);
+        }
+        orientation.set(snapped);
+        return;
+    }
     Vector3d eulers = new Vector3d();
-    orientation.getEulerAnglesXYZ(eulers);
-    double sx = Math.round(eulers.x / snapStepRad) * snapStepRad;
-    double sy = Math.round(eulers.y / snapStepRad) * snapStepRad;
-    double sz = Math.round(eulers.z / snapStepRad) * snapStepRad;
-    orientation.identity().rotateXYZ(sx, sy, sz).normalize();
+    orientation.getEulerAnglesYXZ(eulers);
+    double sx;
+    double sy;
+    double sz;
+    if (Math.abs(Math.abs(eulers.x) - Math.PI / 2.0) < 1.0E-3) {
+        sx = Math.copySign(Math.PI / 2.0, eulers.x);
+        sy = Math.round(eulers.y / snapStepRad) * snapStepRad;
+        sz = 0.0;
+    } else {
+        sx = Math.round(eulers.x / snapStepRad) * snapStepRad;
+        sy = Math.round(eulers.y / snapStepRad) * snapStepRad;
+        sz = Math.round(eulers.z / snapStepRad) * snapStepRad;
+    }
+    Quaterniond snapped = new Quaterniond().rotationYXZ(sy, sx, sz).normalize();
+    if (snapped.dot(orientation) < 0.0) {
+        snapped.set(-snapped.x, -snapped.y, -snapped.z, -snapped.w);
+    }
+    orientation.set(snapped);
 }
 
 public static void applyRotation(Player player, double yaw, double pitch, boolean clientPrefersCenter) {
+    double fallbackSnap = (ServerConfig.INSTANCE.enableSnapRotation && player.isShiftKeyDown()) ? ServerConfig.INSTANCE.rotationSnapAngle : 0.0;
+    applyRotation(player, yaw, pitch, clientPrefersCenter, fallbackSnap);
+}
+
+public static void applyRotation(Player player, double yaw, double pitch, boolean clientPrefersCenter, double snapAngleDegrees) {
     if (!ServerConfig.INSTANCE.enableRotation) return;
 
     GrabSession grab = ServerGrabManager.getGrabSession(player);
@@ -29,9 +87,12 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
     grab.rotateAroundCenter = clientPrefersCenter;
 
     if (grab.rotationTicksLeft == 0) {
-        grab.baseOrientation.set(grab.subLevel.logicalPose().orientation());
-        grab.targetGlobalOrientation.set(grab.baseOrientation);
-        grab.syncRelativeOrientation(player, grab.baseOrientation);
+        if (!grab.snapLockedToGrid) {
+            grab.baseOrientation.set(grab.subLevel.logicalPose().orientation());
+            grab.targetGlobalOrientation.set(grab.baseOrientation);
+            grab.syncRelativeOrientation(player, grab.baseOrientation);
+            grab.lastSnapAngleDegrees = 0.0;
+        }
         grab.snapYawAccum = 0.0;
         grab.snapPitchAccum = 0.0;
         grab.wasSnapRotating = false;
@@ -63,15 +124,21 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
         right = right.scale(1.0 / rLen);
     }
 
-    boolean snapMode = ServerConfig.INSTANCE.enableSnapRotation && player.isShiftKeyDown();
+    boolean snapMode = ServerConfig.INSTANCE.enableSnapRotation && Double.isFinite(snapAngleDegrees) && snapAngleDegrees > 0.0;
     if (snapMode) {
-        double snapStepRad = Math.toRadians(ServerConfig.INSTANCE.rotationSnapAngle);
-        if (!grab.wasSnapRotating) {
+        double clampedSnapDeg = Mth.clamp(snapAngleDegrees, 15.0, 90.0);
+        double snapStepRad = Math.toRadians(clampedSnapDeg);
+        boolean relativeSnap = ServerConfig.INSTANCE.relativeSnapRotation;
+        grab.snapLockedToGrid = !relativeSnap;
+        if (!grab.wasSnapRotating || Math.abs(clampedSnapDeg - grab.lastSnapAngleDegrees) > 1.0E-3) {
             grab.wasSnapRotating = true;
+            grab.lastSnapAngleDegrees = clampedSnapDeg;
             grab.snapYawAccum = 0.0;
             grab.snapPitchAccum = 0.0;
-            snapOrientationToGrid(grab.targetGlobalOrientation, snapStepRad);
-            grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
+            if (!relativeSnap) {
+                snapOrientationToGrid(grab.targetGlobalOrientation, snapStepRad);
+                grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
+            }
         }
         grab.snapYawAccum += yawDelta;
         grab.snapPitchAccum += pitchDelta;
@@ -86,20 +153,30 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
         while (Math.abs(grab.snapPitchAccum) >= triggerRad) {
             double dir = Math.signum(grab.snapPitchAccum);
             grab.snapPitchAccum -= dir * triggerRad;
-            double ax = Math.abs(right.x) >= Math.abs(right.z) ? Math.signum(right.x) : 0.0;
-            double az = Math.abs(right.x) >= Math.abs(right.z) ? 0.0 : Math.signum(right.z);
-            grab.targetGlobalOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, ax, 0.0, az)));
+            if (relativeSnap) {
+                grab.targetGlobalOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, right.x, right.y, right.z)));
+            } else {
+                double ax = Math.abs(right.x) >= Math.abs(right.z) ? Math.signum(right.x) : 0.0;
+                double az = Math.abs(right.x) >= Math.abs(right.z) ? 0.0 : Math.signum(right.z);
+                grab.targetGlobalOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, ax, 0.0, az)));
+            }
             snapped = true;
         }
         if (snapped) {
-            snapOrientationToGrid(grab.targetGlobalOrientation, snapStepRad);
+            if (!relativeSnap) {
+                snapOrientationToGrid(grab.targetGlobalOrientation, snapStepRad);
+            } else {
+                grab.targetGlobalOrientation.normalize();
+            }
             grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
         }
         return;
     }
 
+    grab.snapLockedToGrid = false;
     if (grab.wasSnapRotating) {
         grab.wasSnapRotating = false;
+        grab.lastSnapAngleDegrees = 0.0;
         grab.snapYawAccum = 0.0;
         grab.snapPitchAccum = 0.0;
     }

@@ -6,10 +6,12 @@ import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.platform.Services;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 import java.util.HashMap;
@@ -119,6 +121,26 @@ private static void clampReleaseVelocity(GrabSession session, Player player) {
         maxLin *= 0.35;
         maxAng *= 0.35;
         modified = true;
+    } else {
+        Vector3d latestLin = session.subLevel.latestLinearVelocity;
+        if (latestLin != null && latestLin.isFinite() && latestLin.lengthSquared() > linVel.lengthSquared()) {
+            linVel.set(latestLin);
+            modified = true;
+        }
+        double speed = linVel.length();
+        Vec3 pDelta = player != null ? player.getDeltaMovement() : Vec3.ZERO;
+        boolean playerMoving = pDelta.lengthSqr() > 1.0E-4;
+        if (speed > 0.35 || playerMoving) {
+            if (player != null) {
+                linVel.add(pDelta.x * 20.0 * 0.35, pDelta.y * 20.0 * 0.35, pDelta.z * 20.0 * 0.35);
+            }
+            boolean hasSuperStrength = player != null && GrabSession.hasSuperStrength(player);
+            double mass = session.subLevel.getMassTracker().getMass();
+            double massScale = hasSuperStrength ? 1.0 : Mth.clamp(1.0 / (1.0 + Math.log1p(Math.max(0.0, mass)) * 0.18), 0.55, 1.0);
+            double throwBoost = 1.0 + (ServerConfig.INSTANCE.throwVelocityMultiplier - 1.0) * massScale;
+            linVel.mul(throwBoost);
+            modified = true;
+        }
     }
     double linSq = linVel.lengthSquared();
     if (linSq > maxLin * maxLin) {

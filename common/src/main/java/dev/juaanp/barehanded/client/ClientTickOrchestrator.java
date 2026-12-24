@@ -28,244 +28,224 @@ private static boolean wasDisassembleKeyDown = false;
 private static boolean wasAssemblingLastTick = false;
 private static boolean wasAltDownLastTick = false;
 
-
 public static void reset() {
-    onClientDisconnect();
+onClientDisconnect();
 }
 
 public static void onClientDisconnect() {
-    ClientGrabSession.reset();
-    ClientAssemblyTracker.reset();
-    ClientInputTracker.reset();
-    ClientPayloadHandler.reset();
-    KeyBindings.reset();
-    wasDisassembleKeyDown = false;
-    wasAssemblingLastTick = false;
-    wasAltDownLastTick = false;
-    lastLevel = null;
-    lastPlayer = null;
+ClientGrabSession.reset();
+ClientAssemblyTracker.reset();
+ClientInputTracker.reset();
+ClientPayloadHandler.reset();
+KeyBindings.reset();
+wasDisassembleKeyDown = false;
+wasAssemblingLastTick = false;
+wasAltDownLastTick = false;
+lastLevel = null;
+lastPlayer = null;
 }
 
 public static boolean isActionDown(net.minecraft.client.KeyMapping mapping) {
-    if (mapping.isDown()) return true;
-    if (mapping.isUnbound()) return false;
+if (mapping.isDown()) return true;
+if (mapping.isUnbound()) return false;
 
-    Minecraft mc = Minecraft.getInstance();
-    if (mc.getWindow() == null) return false;
+Minecraft mc = Minecraft.getInstance();
+if (mc.getWindow() == null) return false;
 
-    com.mojang.blaze3d.platform.InputConstants.Key key = com.mojang.blaze3d.platform.InputConstants.getKey(mapping.saveString());
-    if (key.getValue() == com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue()) return false;
-    long window = mc.getWindow().getWindow();
+com.mojang.blaze3d.platform.InputConstants.Key key = com.mojang.blaze3d.platform.InputConstants.getKey(mapping.saveString());
+if (key.getValue() == com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue()) return false;
+long window = mc.getWindow().getWindow();
 
-    if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
-        return org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-    } else if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM) {
-        return org.lwjgl.glfw.GLFW.glfwGetKey(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-    }
-    return false;
+if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
+    return org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+} else if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM) {
+    return org.lwjgl.glfw.GLFW.glfwGetKey(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+}
+return false;
+
 }
 
 public static void tick(Minecraft mc) {
-    if (mc.player == null || mc.level == null) {
-        onClientDisconnect();
-        return;
+if (mc.player == null || mc.level == null) {
+onClientDisconnect();
+return;
+}
+
+ClientPayloadHandler.GRABBING_PLAYERS.removeIf(uuid -> mc.level.getPlayerByUUID(uuid) == null);
+ClientPayloadHandler.ASSEMBLING_PLAYERS.removeIf(uuid -> mc.level.getPlayerByUUID(uuid) == null);
+
+if (mc.level != lastLevel || mc.player != lastPlayer) {
+    ClientGrabSession.forceResetAndNotify();
+    ClientAssemblyTracker.reset();
+    ClientInputTracker.reset();
+    ClientPayloadHandler.clear();
+    wasDisassembleKeyDown = false;
+    if (wasAssemblingLastTick) {
+        Services.NETWORK.sendAssemblyStateToServer(false);
+        wasAssemblingLastTick = false;
     }
+    if (wasAltDownLastTick) {
+        Services.NETWORK.sendAltStateToServer(false);
+        wasAltDownLastTick = false;
+    }
+    lastLevel = mc.level;
+    lastPlayer = mc.player;
+}
 
-    ClientPayloadHandler.GRABBING_PLAYERS.removeIf(uuid -> mc.level.getPlayerByUUID(uuid) == null);
-    ClientPayloadHandler.ASSEMBLING_PLAYERS.removeIf(uuid -> mc.level.getPlayerByUUID(uuid) == null);
-
-    if (mc.level != lastLevel || mc.player != lastPlayer) {
+if (ClientGrabSession.isWaitingForGrabSync) {
+    ClientGrabSession.waitingTicks++;
+    if (ClientGrabSession.waitingTicks > 40) {
         ClientGrabSession.forceResetAndNotify();
-        ClientAssemblyTracker.reset();
-        ClientInputTracker.reset();
-        ClientPayloadHandler.clear();
-        wasDisassembleKeyDown = false;
-        if (wasAssemblingLastTick) {
-            Services.NETWORK.sendAssemblyStateToServer(false);
-            wasAssemblingLastTick = false;
+    }
+}
+
+if (ClientGrabSession.isHoldingGrab) {
+    mc.player.yBodyRot = mc.player.yHeadRot;
+    mc.player.yBodyRotO = mc.player.yHeadRotO;
+    ClientGrabSession.tickTetherStrain(mc.player);
+
+    if (ServerConfig.INSTANCE.enableDistanceScroll) {
+        double distanceDelta = 0.0;
+        if (isActionDown(KeyBindings.PULL_KEY)) distanceDelta -= ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
+        if (isActionDown(KeyBindings.PUSH_KEY)) distanceDelta += ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
+        if (distanceDelta != 0.0) {
+            Services.NETWORK.sendAdjustDistance(distanceDelta);
         }
-        if (wasAltDownLastTick) {
-            Services.NETWORK.sendAltStateToServer(false);
-            wasAltDownLastTick = false;
-        }
-        lastLevel = mc.level;
-        lastPlayer = mc.player;
     }
 
-    if (ClientGrabSession.isWaitingForGrabSync) {
-        ClientGrabSession.waitingTicks++;
-        if (ClientGrabSession.waitingTicks > 40) {
+    if (!ClientGrabSession.isWaitingForGrabSync && ClientGrabSession.grabbedSubLevelId != null) {
+        SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
+        SubLevel grabbed = container != null ? container.getSubLevel(ClientGrabSession.grabbedSubLevelId) : null;
+        if (grabbed == null || grabbed.isRemoved()) {
             ClientGrabSession.forceResetAndNotify();
         }
     }
+}
 
-    if (ClientGrabSession.isHoldingGrab) {
-        mc.player.yBodyRot = mc.player.yHeadRot;
-        mc.player.yBodyRotO = mc.player.yHeadRotO;
-        ClientGrabSession.tickTetherStrain(mc.player);
-
-        if (ServerConfig.INSTANCE.enableDistanceScroll) {
-            double distanceDelta = 0.0;
-            if (isActionDown(KeyBindings.PULL_KEY)) distanceDelta -= ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
-            if (isActionDown(KeyBindings.PUSH_KEY)) distanceDelta += ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
-            if (distanceDelta != 0.0) {
-                Services.NETWORK.sendAdjustDistance(distanceDelta);
-            }
-        }
-
-        if (!ClientGrabSession.isWaitingForGrabSync && ClientGrabSession.grabbedSubLevelId != null) {
-            SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
-            SubLevel grabbed = container != null ? container.getSubLevel(ClientGrabSession.grabbedSubLevelId) : null;
-            if (grabbed == null || grabbed.isRemoved()) {
-                ClientGrabSession.forceResetAndNotify();
-            }
-        }
-    }
-
-    if (mc.screen != null) {
-        boolean isDeathOrDead = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen || !mc.player.isAlive();
-        if (isDeathOrDead) {
-            if (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) {
-                ClientGrabSession.forceResetAndNotify();
-            }
-            ClientInputTracker.heldThroughMenu = false;
-            ClientInputTracker.grabToggleActive = false;
-            ClientInputTracker.awaitingInitialUseRelease = false;
-        } else if (ClientGrabSession.isHoldingGrab) {
-            ClientInputTracker.heldThroughMenu = true;
-            ClientInputTracker.grabToggleActive = true;
-            ClientInputTracker.awaitingInitialUseRelease = true;
-        } else if (ClientGrabSession.isWaitingForGrabSync) {
+if (mc.screen != null) {
+    boolean isDeathOrDead = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen || !mc.player.isAlive();
+    if (isDeathOrDead) {
+        if (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) {
             ClientGrabSession.forceResetAndNotify();
         }
-        ClientAssemblyTracker.cancel();
-        ClientInputTracker.suppressMiningUntilRelease = false;
-        ClientInputTracker.suppressUseUntilRelease = false;
-        ClientInputTracker.pendingYaw = 0.0;
-        ClientInputTracker.pendingPitch = 0.0;
-        if (wasAssemblingLastTick) {
-            Services.NETWORK.sendAssemblyStateToServer(false);
-            wasAssemblingLastTick = false;
-        }
-        return;
-    }
-
-    ClientAssemblyTracker.tickAssemblyTether(mc);
-
-    boolean attackDown = isActionDown(mc.options.keyAttack);
-    boolean useDown = isActionDown(mc.options.keyUse);
-    boolean bothDown = attackDown && useDown;
-    boolean eitherDown = attackDown || useDown;
-
-    boolean isGrabbingOrAssembling = ClientAssemblyTracker.isActive() || ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync;
-    if (!isGrabbingOrAssembling) {
-        ClientInputTracker.awaitingInitialUseRelease = false;
         ClientInputTracker.heldThroughMenu = false;
-    } else if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive() && !useDown) {
-        ClientInputTracker.awaitingInitialUseRelease = false;
-    }
-
-    boolean allowingHeldSubLevelUse = !ClientInputTracker.suppressUseUntilRelease
-            && !ClientInputTracker.awaitingInitialUseRelease
-            && ClientInteractionHandler.canInteractWithHeldSubLevel(mc, mc.hitResult);
-
-    if (isGrabbingOrAssembling && attackDown) {
-        ClientInputTracker.suppressMiningUntilRelease = true;
-    }
-
-    if (isGrabbingOrAssembling && useDown && (!allowingHeldSubLevelUse || ClientInputTracker.awaitingInitialUseRelease)) {
-        ClientInputTracker.suppressUseUntilRelease = true;
-    }
-
-    if (!attackDown) {
-        ClientInputTracker.suppressMiningUntilRelease = false;
-    }
-
-    if (!useDown) {
-        ClientInputTracker.suppressUseUntilRelease = false;
-    }
-
-    if (ClientInputTracker.suppressMiningUntilRelease) {
-        if (mc.gameMode != null) {
-            mc.gameMode.stopDestroyBlock();
-        }
-    }
-
-    if (ClientInputTracker.suppressUseUntilRelease) {
-        mc.options.keyUse.setDown(false);
-    }
-
-    boolean grabKeyPressed = isActionDown(KeyBindings.GRAB_KEY);
-    boolean isSneaking = mc.player.isShiftKeyDown();
-    boolean isAltDown = isActionDown(KeyBindings.PIVOT_KEY);
-
-    if (isAltDown != wasAltDownLastTick) {
-        Services.NETWORK.sendAltStateToServer(isAltDown);
-        wasAltDownLastTick = isAltDown;
-    }
-
-    boolean isGrabbingState = ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || ClientAssemblyTracker.isActive();
-
-    if (isGrabbingState) {
-        SimulatedCompatHelper.stopClientHoldInteraction();
-    }
-
-    ClientInputTracker.tickDebounce(eitherDown, bothDown, grabKeyPressed);
-
-    boolean isTryingToGrab = bothDown || ClientInputTracker.grabToggleActive;
-    boolean isMaintainingGrab = eitherDown || ClientInputTracker.grabToggleActive;
-
-    if (isTryingToGrab && !isGrabbingState && SimulatedCompatHelper.isClientHoldInteractionActive()) {
         ClientInputTracker.grabToggleActive = false;
-        isTryingToGrab = false;
+        ClientInputTracker.awaitingInitialUseRelease = false;
+    } else if (ClientGrabSession.isHoldingGrab) {
+        ClientInputTracker.heldThroughMenu = true;
+        ClientInputTracker.grabToggleActive = true;
+        ClientInputTracker.awaitingInitialUseRelease = true;
+    } else if (ClientGrabSession.isWaitingForGrabSync) {
+        ClientGrabSession.forceResetAndNotify();
     }
+    ClientAssemblyTracker.cancel();
+    ClientInputTracker.suppressMiningUntilRelease = false;
+    ClientInputTracker.suppressUseUntilRelease = false;
+    ClientInputTracker.pendingYaw = 0.0;
+    ClientInputTracker.pendingPitch = 0.0;
+    if (wasAssemblingLastTick) {
+        Services.NETWORK.sendAssemblyStateToServer(false);
+        wasAssemblingLastTick = false;
+    }
+    return;
+}
 
-    if (isTryingToGrab && !isGrabbingState && mc.player.getMainHandItem().isEmpty() && ClientInputTracker.canInitiateGrab()) {
-        if (!ClientAssemblyTracker.isActive()) {
-            double reach = GrabPhysicsController.getGrabReach(mc.player);
-            HitResult hit = mc.player.pick(reach, 0.0f, false);
+ClientAssemblyTracker.tickAssemblyTether(mc);
 
-            if (hit.getType() == HitResult.Type.BLOCK) {
-                BlockHitResult blockHit = (BlockHitResult) hit;
-                BlockPos currentPos = blockHit.getBlockPos();
-                Vec3 blockCenter = Vec3.atCenterOf(currentPos);
-                double distanceToHit = mc.player.getEyePosition().distanceTo(blockCenter);
-                BlockState state = mc.level.getBlockState(currentPos);
-                boolean isIgnored = AssemblyBehaviorHelper.isIgnored(mc.level, currentPos, state);
-                Vector3d hitPos = new Vector3d(blockHit.getLocation().x, blockHit.getLocation().y, blockHit.getLocation().z);
+boolean attackDown = isActionDown(mc.options.keyAttack);
+boolean useDown = isActionDown(mc.options.keyUse);
+boolean bothDown = attackDown && useDown;
+boolean eitherDown = attackDown || useDown;
 
-                boolean preventDueToMining = false;
-                if (ClientConfig.INSTANCE.preventAssemblyWhenMining && mc.gameMode != null) {
-                    float miningProgress = ((MultiPlayerGameModeAccessor) mc.gameMode).getDestroyProgress();
-                    if (miningProgress > ClientConfig.INSTANCE.barehandedAssemblyMiningThreshold) preventDueToMining = true;
-                }
+boolean isGrabbingOrAssembling = ClientAssemblyTracker.isActive() || ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync;
+if (!isGrabbingOrAssembling) {
+    ClientInputTracker.awaitingInitialUseRelease = false;
+    ClientInputTracker.heldThroughMenu = false;
+} else if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive() && !useDown) {
+    ClientInputTracker.awaitingInitialUseRelease = false;
+}
 
-                boolean isSubLevel = Sable.HELPER.getContaining(mc.level, currentPos) != null
-                        || Sable.HELPER.getContaining(mc.level, hitPos) != null;
-                boolean viaGrabKey = ClientInputTracker.grabToggleActive && !bothDown;
+boolean allowingHeldSubLevelUse = !ClientInputTracker.suppressUseUntilRelease
+        && !ClientInputTracker.awaitingInitialUseRelease
+        && ClientInteractionHandler.canInteractWithHeldSubLevel(mc, mc.hitResult);
 
-                if (isSubLevel) {
-                    if (ClientConfig.INSTANCE.enableClientAssembly && (isSneaking || viaGrabKey) && isAltDown && ServerConfig.INSTANCE.enableRipOffBlocks) {
-                        ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown, viaGrabKey);
-                        if (ClientAssemblyTracker.isActive()) {
-                            ClientInputTracker.awaitingInitialUseRelease = true;
-                            if (useDown) {
-                                ClientInputTracker.suppressUseUntilRelease = true;
-                                mc.options.keyUse.setDown(false);
-                            }
-                        }
-                    } else {
-                        Services.NETWORK.sendRequestGrab(currentPos);
-                        ClientGrabSession.startWaiting();
-                        ClientInputTracker.awaitingInitialUseRelease = true;
-                        if (useDown) {
-                            ClientInputTracker.suppressUseUntilRelease = true;
-                            mc.options.keyUse.setDown(false);
-                        }
-                        if (mc.gameMode != null) mc.gameMode.stopDestroyBlock();
-                        ClientAssemblyTracker.reset();
-                    }
-                } else if (ClientConfig.INSTANCE.enableClientAssembly && (isSneaking || viaGrabKey) && ServerConfig.INSTANCE.enableBarehandedAssembly && distanceToHit <= ServerConfig.INSTANCE.barehandedAssemblyMaxDistance && !isIgnored && !preventDueToMining) {
+if (isGrabbingOrAssembling && attackDown) {
+    ClientInputTracker.suppressMiningUntilRelease = true;
+}
+
+if (isGrabbingOrAssembling && useDown && (!allowingHeldSubLevelUse || ClientInputTracker.awaitingInitialUseRelease)) {
+    ClientInputTracker.suppressUseUntilRelease = true;
+}
+
+if (!attackDown) {
+    ClientInputTracker.suppressMiningUntilRelease = false;
+}
+
+if (!useDown) {
+    ClientInputTracker.suppressUseUntilRelease = false;
+}
+
+if (ClientInputTracker.suppressMiningUntilRelease) {
+    if (mc.gameMode != null) {
+        mc.gameMode.stopDestroyBlock();
+    }
+}
+
+if (ClientInputTracker.suppressUseUntilRelease) {
+    mc.options.keyUse.setDown(false);
+}
+
+boolean grabKeyPressed = isActionDown(KeyBindings.GRAB_KEY);
+boolean isSneaking = mc.player.isShiftKeyDown();
+boolean isAltDown = isActionDown(KeyBindings.PIVOT_KEY);
+
+if (isAltDown != wasAltDownLastTick) {
+    Services.NETWORK.sendAltStateToServer(isAltDown);
+    wasAltDownLastTick = isAltDown;
+}
+
+boolean isGrabbingState = ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || ClientAssemblyTracker.isActive();
+
+if (isGrabbingState) {
+    SimulatedCompatHelper.stopClientHoldInteraction();
+}
+
+ClientInputTracker.tickDebounce(eitherDown, bothDown, grabKeyPressed);
+
+boolean isTryingToGrab = bothDown || ClientInputTracker.grabToggleActive;
+boolean isMaintainingGrab = eitherDown || ClientInputTracker.grabToggleActive;
+
+if (isTryingToGrab && !isGrabbingState && SimulatedCompatHelper.isClientHoldInteractionActive()) {
+    ClientInputTracker.grabToggleActive = false;
+    isTryingToGrab = false;
+}
+
+if (isTryingToGrab && !isGrabbingState && mc.player.getMainHandItem().isEmpty() && ClientInputTracker.canInitiateGrab()) {
+    if (!ClientAssemblyTracker.isActive()) {
+        double reach = GrabPhysicsController.getGrabReach(mc.player);
+        HitResult hit = mc.player.pick(reach, 0.0f, false);
+
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            BlockHitResult blockHit = (BlockHitResult) hit;
+            BlockPos currentPos = blockHit.getBlockPos();
+            Vec3 blockCenter = Vec3.atCenterOf(currentPos);
+            double distanceToHit = mc.player.getEyePosition().distanceTo(blockCenter);
+            BlockState state = mc.level.getBlockState(currentPos);
+            boolean isIgnored = AssemblyBehaviorHelper.isIgnored(mc.level, currentPos, state);
+            Vector3d hitPos = new Vector3d(blockHit.getLocation().x, blockHit.getLocation().y, blockHit.getLocation().z);
+
+            boolean preventDueToMining = false;
+            if (ClientConfig.INSTANCE.preventAssemblyWhenMining && mc.gameMode != null) {
+                float miningProgress = ((MultiPlayerGameModeAccessor) mc.gameMode).getDestroyProgress();
+                if (miningProgress > ClientConfig.INSTANCE.barehandedAssemblyMiningThreshold) preventDueToMining = true;
+            }
+
+            boolean isSubLevel = Sable.HELPER.getContaining(mc.level, currentPos) != null
+                    || Sable.HELPER.getContaining(mc.level, hitPos) != null;
+            boolean viaGrabKey = ClientInputTracker.grabToggleActive && !bothDown;
+
+            if (isSubLevel) {
+                if (ClientConfig.INSTANCE.enableClientAssembly && (isSneaking || viaGrabKey) && isAltDown && ServerConfig.INSTANCE.enableRipOffBlocks) {
                     ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown, viaGrabKey);
                     if (ClientAssemblyTracker.isActive()) {
                         ClientInputTracker.awaitingInitialUseRelease = true;
@@ -274,54 +254,77 @@ public static void tick(Minecraft mc) {
                             mc.options.keyUse.setDown(false);
                         }
                     }
+                } else {
+                    Services.NETWORK.sendRequestGrab(currentPos);
+                    ClientGrabSession.startWaiting();
+                    ClientInputTracker.awaitingInitialUseRelease = true;
+                    if (useDown) {
+                        ClientInputTracker.suppressUseUntilRelease = true;
+                        mc.options.keyUse.setDown(false);
+                    }
+                    if (mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+                    ClientAssemblyTracker.reset();
+                }
+            } else if (ClientConfig.INSTANCE.enableClientAssembly && (isSneaking || viaGrabKey) && ServerConfig.INSTANCE.enableBarehandedAssembly && distanceToHit <= ServerConfig.INSTANCE.barehandedAssemblyMaxDistance && !isIgnored && !preventDueToMining) {
+                ClientAssemblyTracker.tryStartAssembly(mc, blockHit, isSneaking, isAltDown, viaGrabKey);
+                if (ClientAssemblyTracker.isActive()) {
+                    ClientInputTracker.awaitingInitialUseRelease = true;
+                    if (useDown) {
+                        ClientInputTracker.suppressUseUntilRelease = true;
+                        mc.options.keyUse.setDown(false);
+                    }
                 }
             }
         }
-    } else if (ClientAssemblyTracker.isActive()) {
-        if (isMaintainingGrab) {
-            ClientAssemblyTracker.tickCharge(mc, isSneaking);
-        } else {
-            ClientAssemblyTracker.cancel();
-        }
-    } else if (!isMaintainingGrab && (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync)) {
-        ClientGrabSession.forceResetAndNotify();
-        ClientAssemblyTracker.reset();
-    } else if (ClientGrabSession.isHoldingGrab && !mc.player.getMainHandItem().isEmpty()) {
-        ClientGrabSession.forceResetAndNotify();
-        ClientInputTracker.grabToggleActive = false;
     }
-
-    if (ClientInputTracker.grabToggleActive && !ClientGrabSession.isHoldingGrab
-            && !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive()) {
-        ClientInputTracker.grabToggleActive = false;
+} else if (ClientAssemblyTracker.isActive()) {
+    if (isMaintainingGrab) {
+        ClientAssemblyTracker.tickCharge(mc, isSneaking);
+    } else {
+        ClientAssemblyTracker.cancel();
     }
+} else if (!isMaintainingGrab && (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync)) {
+    ClientGrabSession.forceResetAndNotify();
+    ClientAssemblyTracker.reset();
+} else if (ClientGrabSession.isHoldingGrab && !mc.player.getMainHandItem().isEmpty()) {
+    ClientGrabSession.forceResetAndNotify();
+    ClientInputTracker.grabToggleActive = false;
+}
 
-    boolean isRotateKeyDown = isActionDown(KeyBindings.ROTATE_KEY);
-    if (ClientGrabSession.isHoldingGrab && ServerConfig.INSTANCE.enableRotation
-            && (isRotateKeyDown || ClientInputTracker.pendingYaw != 0.0 || ClientInputTracker.pendingPitch != 0.0)) {
-        boolean useCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isAltDown;
-        Services.NETWORK.sendRotateGrab(ClientInputTracker.pendingYaw, ClientInputTracker.pendingPitch, useCenter);
+if (ClientInputTracker.grabToggleActive && !ClientGrabSession.isHoldingGrab
+        && !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive()) {
+    ClientInputTracker.grabToggleActive = false;
+}
 
-        ClientInputTracker.pendingYaw = 0.0;
-        ClientInputTracker.pendingPitch = 0.0;
-    } else if (!ClientGrabSession.isHoldingGrab || !ServerConfig.INSTANCE.enableRotation) {
-        ClientInputTracker.pendingYaw = 0.0;
-        ClientInputTracker.pendingPitch = 0.0;
-    }
+boolean isRotateKeyDown = isActionDown(KeyBindings.ROTATE_KEY);
+boolean snapStateChanged = ClientInputTracker.consumeSnapStateDirty();
+if (ClientGrabSession.isHoldingGrab && ServerConfig.INSTANCE.enableRotation
+        && (isRotateKeyDown || snapStateChanged || ClientInputTracker.pendingYaw != 0.0 || ClientInputTracker.pendingPitch != 0.0)) {
+    boolean useCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isAltDown;
+    float snapAngle = ClientInputTracker.getActiveSnapAngleDegrees();
+    Services.NETWORK.sendRotateGrab(ClientInputTracker.pendingYaw, ClientInputTracker.pendingPitch, useCenter, snapAngle);
 
-    boolean isDisassembleKeyDown = ClientConfig.INSTANCE.enableClientDisassembly
-            && ServerConfig.INSTANCE.enableKeybindDisassemble
-            && isActionDown(KeyBindings.DISASSEMBLE_KEY);
-    if (ClientGrabSession.isHoldingGrab && isDisassembleKeyDown && !wasDisassembleKeyDown) {
-        Services.NETWORK.sendDisassembleRequest(isAltDown);
-    }
-    wasDisassembleKeyDown = isDisassembleKeyDown;
+    ClientInputTracker.pendingYaw = 0.0;
+    ClientInputTracker.pendingPitch = 0.0;
+} else if (!ClientGrabSession.isHoldingGrab || !ServerConfig.INSTANCE.enableRotation) {
+    ClientInputTracker.pendingYaw = 0.0;
+    ClientInputTracker.pendingPitch = 0.0;
+}
 
-    boolean currentAssemblyState = ClientAssemblyTracker.isActive();
-    if (currentAssemblyState != wasAssemblingLastTick) {
-        Services.NETWORK.sendAssemblyStateToServer(currentAssemblyState);
-        wasAssemblingLastTick = currentAssemblyState;
-    }
+boolean isDisassembleKeyDown = ClientConfig.INSTANCE.enableClientDisassembly
+        && ServerConfig.INSTANCE.enableKeybindDisassemble
+        && isActionDown(KeyBindings.DISASSEMBLE_KEY);
+if (ClientGrabSession.isHoldingGrab && isDisassembleKeyDown && !wasDisassembleKeyDown) {
+    Services.NETWORK.sendDisassembleRequest(isAltDown);
+}
+wasDisassembleKeyDown = isDisassembleKeyDown;
+
+boolean currentAssemblyState = ClientAssemblyTracker.isActive();
+if (currentAssemblyState != wasAssemblingLastTick) {
+    Services.NETWORK.sendAssemblyStateToServer(currentAssemblyState);
+    wasAssemblingLastTick = currentAssemblyState;
+}
+
 }
 
 }

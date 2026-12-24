@@ -23,6 +23,8 @@ public boolean rotateAroundCenter = false;
 public double snapYawAccum = 0.0;
 public double snapPitchAccum = 0.0;
 public boolean wasSnapRotating = false;
+public double lastSnapAngleDegrees = 0.0;
+public boolean snapLockedToGrid = false;
 
 public int suspendTicksLeft = 0;
 public boolean isAltDown = false;

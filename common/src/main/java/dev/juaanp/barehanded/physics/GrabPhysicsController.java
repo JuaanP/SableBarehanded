@@ -221,16 +221,21 @@ public static void tickPlayer(Player player) {
 
         Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
         grab.anchorGlobalOrigin.set(currentActualPivotPos);
-        grab.baseOrientation.set(grab.subLevel.logicalPose().orientation());
-        grab.targetGlobalOrientation.set(grab.baseOrientation);
-        grab.syncRelativeOrientation(player, grab.baseOrientation);
+        if (grab.snapLockedToGrid) {
+            grab.baseOrientation.set(grab.targetGlobalOrientation);
+            grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
+        } else {
+            grab.baseOrientation.set(grab.subLevel.logicalPose().orientation());
+            grab.targetGlobalOrientation.set(grab.baseOrientation);
+            grab.syncRelativeOrientation(player, grab.baseOrientation);
+        }
         lastPitchMap.put(playerId, player.getXRot());
         if (grab.constraintHandle != null && !isGhostEverything) {
             rebuildConstraint(grab);
         }
     }
 
-    if (!grab.isRotating) {
+    if (!grab.isRotating && !grab.snapLockedToGrid) {
         applyCameraLockedRotation(player, grab);
     }
 
@@ -268,10 +273,10 @@ public static void tickPlayer(Player player) {
         if (grab.constraintHandle == null) {
             Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
             grab.anchorGlobalOrigin.set(currentActualPivotPos);
-            grab.baseOrientation.set(grab.isRotating || isCameraLocked ? grab.targetGlobalOrientation : grab.subLevel.logicalPose().orientation());
+            grab.baseOrientation.set(grab.isRotating || isCameraLocked || grab.snapLockedToGrid ? grab.targetGlobalOrientation : grab.subLevel.logicalPose().orientation());
             rebuildConstraint(grab);
             relativeRot.set(grab.baseOrientation).invert().mul(grab.targetGlobalOrientation);
-        } else if (grab.isRotating || isCameraLocked) {
+        } else if (grab.isRotating || isCameraLocked || grab.snapLockedToGrid) {
             if (relativeRot.angle() > 1.0E-3) {
                 if (grab.isRotating && grab.rotateAroundCenter) {
                     Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
@@ -447,17 +452,17 @@ public static void tickPlayer(Player player) {
         grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Y, localOffset.y, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
         grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Z, localOffset.z, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
 
-        if (grab.isRotating || isCameraLocked) {
+        if (grab.isRotating || isCameraLocked || grab.snapLockedToGrid) {
             double angularStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.rotatingAngularStiffnessBase + (ServerConfig.INSTANCE.rotatingAngularStiffnessRange * rotStable));
             double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((effectiveAngularForce - baseAngularForce) * rotStable)));
             double currentAngularDamping = disableMotors ? 0.0 : angularDamping;
-            if (grab.isRotating && !disableMotors) {
+            if ((grab.isRotating || grab.snapLockedToGrid) && !disableMotors) {
                 double logMass = Math.log1p(Math.max(0.0, mass));
                 currentAngularDamping *= Mth.clamp(0.35 + logMass * 0.25, 0.35, 1.25);
                 angularStiffness *= Mth.clamp(1.4 - logMass * 0.12, 0.9, 1.4);
             }
 
-            if (isCameraLocked && !disableMotors) {
+            if ((isCameraLocked || grab.snapLockedToGrid) && !disableMotors) {
                 angularStiffness *= 3.0;
                 angularMaxForce *= 3.0;
             }

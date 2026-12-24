@@ -31,7 +31,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -58,7 +60,7 @@ public static void startGrabbing(Player player, BlockPos pos) {
         return;
     }
 
-    Vector3d localGrabPosJoml = new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+    Vector3d localGrabPosJoml = computeBlockShapeCenter(serverSubLevel.getLevel(), pos);
     Vector3d globalGrabBlockPos = serverSubLevel.logicalPose().transformPosition(new Vector3d(localGrabPosJoml));
 
     float distance = (float) player.getEyePosition().distanceTo(new Vec3(globalGrabBlockPos.x, globalGrabBlockPos.y, globalGrabBlockPos.z));
@@ -533,6 +535,48 @@ private static boolean isDependentBlock(ServerLevel level, BlockPos pos, BlockSt
     return !state.isCollisionShapeFullBlock(level, pos);
 }
 
+private static Vector3d computeBlockShapeCenter(Level level, BlockPos pos) {
+    if (level != null) {
+        BlockState state = level.getBlockState(pos);
+        VoxelShape shape = state.getShape(level, pos);
+        if (shape.isEmpty()) {
+            shape = state.getCollisionShape(level, pos);
+        }
+        if (!shape.isEmpty()) {
+            double sumX = 0.0;
+            double sumY = 0.0;
+            double sumZ = 0.0;
+            double totalVolume = 0.0;
+            for (AABB box : shape.toAabbs()) {
+                double dx = Math.max(0.0, box.maxX - box.minX);
+                double dy = Math.max(0.0, box.maxY - box.minY);
+                double dz = Math.max(0.0, box.maxZ - box.minZ);
+                double volume = dx * dy * dz;
+                if (volume > 0.0) {
+                    sumX += ((box.minX + box.maxX) * 0.5) * volume;
+                    sumY += ((box.minY + box.maxY) * 0.5) * volume;
+                    sumZ += ((box.minZ + box.maxZ) * 0.5) * volume;
+                    totalVolume += volume;
+                }
+            }
+            if (totalVolume > 1.0E-9) {
+                return new Vector3d(
+                        pos.getX() + (sumX / totalVolume),
+                        pos.getY() + (sumY / totalVolume),
+                        pos.getZ() + (sumZ / totalVolume)
+                );
+            }
+            AABB bounds = shape.bounds();
+            return new Vector3d(
+                    pos.getX() + ((bounds.minX + bounds.maxX) * 0.5),
+                    pos.getY() + ((bounds.minY + bounds.maxY) * 0.5),
+                    pos.getZ() + ((bounds.minZ + bounds.maxZ) * 0.5)
+            );
+        }
+    }
+    return new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+}
+
 public static void forceGrab(Player player, ServerSubLevel serverSubLevel, BlockPos localGrabBlock) {
     if (!ServerGrabManager.canPlayerGrab(player)) return;
 
@@ -555,7 +599,7 @@ public static void forceGrab(Player player, ServerSubLevel serverSubLevel, Block
     }
 
     Vector3d localCenterOfMass = new Vector3d(com);
-    Vector3d localGrabPosJoml = new Vector3d(localGrabBlock.getX() + 0.5, localGrabBlock.getY() + 0.5, localGrabBlock.getZ() + 0.5);
+    Vector3d localGrabPosJoml = computeBlockShapeCenter(serverSubLevel.getLevel(), localGrabBlock);
 
     Vector3d globalGrabBlockPos = serverSubLevel.logicalPose().transformPosition(new Vector3d(localGrabPosJoml));
     float distance = (float) player.getEyePosition().distanceTo(new Vec3(globalGrabBlockPos.x, globalGrabBlockPos.y, globalGrabBlockPos.z));
