@@ -107,6 +107,8 @@ public class BarehandedConfigScreen {
         addDouble(rotation, eb, "maxRotationSpeed", 0.0, 3.14, ServerConfig.INSTANCE.maxRotationSpeed, SERVER_DEFAULTS.maxRotationSpeed, v -> ServerConfig.INSTANCE.maxRotationSpeed = v);
         addBoolean(rotation, eb, "preventFastRotations", ServerConfig.INSTANCE.preventFastRotations, SERVER_DEFAULTS.preventFastRotations, v -> ServerConfig.INSTANCE.preventFastRotations = v);
         addDouble(rotation, eb, "rotationMassDampingFactor", 0.0, 100.0, ServerConfig.INSTANCE.rotationMassDampingFactor, SERVER_DEFAULTS.rotationMassDampingFactor, v -> ServerConfig.INSTANCE.rotationMassDampingFactor = v);
+        addBoolean(rotation, eb, "enableSnapRotation", ServerConfig.INSTANCE.enableSnapRotation, SERVER_DEFAULTS.enableSnapRotation, v -> ServerConfig.INSTANCE.enableSnapRotation = v);
+        addDouble(rotation, eb, "rotationSnapAngle", 15.0, 90.0, ServerConfig.INSTANCE.rotationSnapAngle, SERVER_DEFAULTS.rotationSnapAngle, v -> ServerConfig.INSTANCE.rotationSnapAngle = v);
         addInt(rotation, eb, "rotationTicksWindow", 1, 1200, ServerConfig.INSTANCE.rotationTicksWindow, SERVER_DEFAULTS.rotationTicksWindow, v -> ServerConfig.INSTANCE.rotationTicksWindow = v);
         addDouble(rotation, eb, "rotationRebuildThreshold", 0.01, 3.14, ServerConfig.INSTANCE.rotationRebuildThreshold, SERVER_DEFAULTS.rotationRebuildThreshold, v -> ServerConfig.INSTANCE.rotationRebuildThreshold = v);
 

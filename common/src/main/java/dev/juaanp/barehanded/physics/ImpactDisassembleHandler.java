@@ -65,7 +65,7 @@ public static boolean checkImpact(ServerPlayer player, ServerSubLevel subLevel, 
     previousPositions.put(subLevelId, new Vector3d(currentPosition));
     calculatedVelocities.put(subLevelId, new Vector3d(currentVelocity));
 
-    if (grab.impactTicks < 15) return false;
+    if (grab.impactTicks < 8) return false;
     if (previousVelocity == null) return false;
 
     if (!meetsImpactCriteria(previousVelocity, currentVelocity, subLevel)) return false;

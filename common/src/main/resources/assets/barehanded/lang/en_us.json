@@ -382,5 +382,11 @@
 "config.barehanded.option.maxReleaseLinearSpeed": "Max Release Linear Speed (m/s)",
 "config.barehanded.option.maxReleaseLinearSpeed.tooltip": "Maximum linear speed an object can retain when released from a grab to prevent unintended flinging.",
 "config.barehanded.option.maxReleaseAngularSpeed": "Max Release Angular Speed (rad/s)",
-"config.barehanded.option.maxReleaseAngularSpeed.tooltip": "Maximum angular (rotational) speed an object can retain when released from a grab."
+"config.barehanded.option.maxReleaseAngularSpeed.tooltip": "Maximum angular (rotational) speed an object can retain when released from a grab.",
+  "config.barehanded.option.enableSnapRotation": "Enable Snap Rotation",
+  "config.barehanded.option.enableSnapRotation.tooltip": "Snaps grabbed object rotation to fixed angle increments when holding Sneak while rotating.",
+  "config.barehanded.option.rotationSnapAngle": "Rotation Snap Angle (deg)",
+  "config.barehanded.option.rotationSnapAngle.tooltip": "Angle increment in degrees used when snap-rotating a grabbed object while sneaking (e.g. 45° or 90°).",
+  "hud.barehanded.hint.snap": "Hold [ %s ] to snap (%s°)",
+  "hud.barehanded.snap_active": "Snap Rotation: %s°"
 }

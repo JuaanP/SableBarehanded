@@ -26,15 +26,17 @@ public static boolean wasIntentionalImpact(ServerPlayer player, ServerSubLevel s
     if (approachDir == null || approachDir.lengthSqr() < 1.0E-4) return false;
 
     double lookDot = approachDir.dot(player.getLookAngle());
-    boolean towardLook = lookDot >= 0.35;
-    boolean deliberateDownward = approachDir.y <= -0.55;
-    if (!towardLook && !deliberateDownward) return false;
+    boolean towardLook = lookDot >= 0.25;
+    boolean deliberateDownward = approachDir.y <= -0.45;
+    double speedRatio = objectSpeed / Math.max(playerSpeed, 0.01);
+    boolean deliberateCameraSwing = objectSpeed >= ServerConfig.INSTANCE.impactMinSpeed * 1.1
+            && (playerSpeed < 0.15 || speedRatio >= ServerConfig.INSTANCE.impactThrowSpeedRatio * 0.85);
+    if (!towardLook && !deliberateDownward && !deliberateCameraSwing) return false;
 
     if (playerSpeed < 0.1) {
-        return objectSpeed >= ServerConfig.INSTANCE.impactMinSpeed * 1.25;
+        return objectSpeed >= ServerConfig.INSTANCE.impactMinSpeed * 1.05;
     }
 
-    double speedRatio = objectSpeed / Math.max(playerSpeed, 0.01);
     return speedRatio >= ServerConfig.INSTANCE.impactThrowSpeedRatio;
 }
 

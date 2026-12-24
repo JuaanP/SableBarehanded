@@ -80,11 +80,28 @@ public static void renderGrabArm(
         poseStack.translate(lerpedTrans.x(), lerpedTrans.y() - (0.8F * dip) + customArmYOffset, lerpedTrans.z());
         poseStack.mulPose(Axis.XP.rotationDegrees(50.0F * dip));
 
-        if (swingProgress > 0.0F && ease < 0.95F) {
+if (swingProgress > 0.0F) {
+float sinSwing = Mth.sin(swingProgress * (float) Math.PI);
+float sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
+
+        if (ease < 1.0F) {
             float swingBlend = swingProgress * (1.0F - ease);
             float swingRotX = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI * 2.0F) * 0.3F * swingBlend;
             poseStack.mulPose(Axis.XP.rotation(swingRotX));
         }
+
+        if (ease > 0.0F) {
+            poseStack.translate(
+                    -side * 0.14F * sqrtSin * ease,
+                    0.10F * sinSwing * ease,
+                    -0.22F * sqrtSin * ease
+            );
+            poseStack.mulPose(Axis.XP.rotationDegrees(-28.0F * sqrtSin * ease));
+            poseStack.mulPose(Axis.YP.rotationDegrees(side * 18.0F * sqrtSin * ease));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(-side * 12.0F * sinSwing * ease));
+        }
+    }
+
 
         poseStack.mulPose(slerpedRot);
 

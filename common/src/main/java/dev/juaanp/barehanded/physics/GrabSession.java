@@ -20,6 +20,9 @@ public final Vector3d localCenterOfMass;
 public boolean isRotating = false;
 public int rotationTicksLeft = 0;
 public boolean rotateAroundCenter = false;
+public double snapYawAccum = 0.0;
+public double snapPitchAccum = 0.0;
+public boolean wasSnapRotating = false;
 
 public int suspendTicksLeft = 0;
 public boolean isAltDown = false;

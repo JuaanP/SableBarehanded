@@ -18,8 +18,9 @@ private void barehanded_onSetupAnim(LivingEntity entity, float limbSwing, float 
     PlayerModel<?> model = (PlayerModel<?>) (Object) this;
     Minecraft mc = Minecraft.getInstance();
 
-    float swimAmount = entity.getSwimAmount(mc.getTimer().getGameTimeDeltaPartialTick(true));
-    ThirdPersonAnimationHandler.applyGrabPose(entity, model.rightArm, model.leftArm, model.rightSleeve, model.leftSleeve, swimAmount);
+float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(true);
+float swimAmount = entity.getSwimAmount(partialTick);
+ThirdPersonAnimationHandler.applyGrabPose(entity, model.rightArm, model.leftArm, model.rightSleeve, model.leftSleeve, swimAmount, partialTick);
 
     if (ClientRenderState.shouldHideFirstPersonBody(entity)) {
         model.rightArm.visible = false;

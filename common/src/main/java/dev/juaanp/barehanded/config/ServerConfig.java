@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 16;
+public static final int CONFIG_VERSION = 17;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -66,8 +66,10 @@ public boolean cameraLockedRotationY = false;
 public boolean preventFastRotations = true;
 public double minAngularForceForSmallObjects = 5.0;
 
-public double maxRotationSpeed = 0.08;
-public double rotationMassDampingFactor = 0.05;
+public double maxRotationSpeed = 0.22;
+public double rotationMassDampingFactor = 0.04;
+public boolean enableSnapRotation = true;
+public double rotationSnapAngle = 45.0;
 public int rotationTicksWindow = 8;
 public double rotationRebuildThreshold = 0.3;
 
@@ -102,12 +104,12 @@ public boolean enableImpactDisassemble = true;
 public double impactForceThreshold = 3.55;
 public double impactMinSpeed = 0.55;
 public double impactContactDistance = 1.5;
-public double impactSlowdownRatio = 0.35;
+public double impactSlowdownRatio = 0.25;
 public boolean impactRequireIntentionalThrow = true;
 public double impactThrowSpeedRatio = 2.0;
 public boolean impactBreakReplaceableBlocks = true;
-public double impactRotationTolerance = 25.0;
-public double impactPositionTolerance = 0.35;
+public double impactRotationTolerance = 32.0;
+public double impactPositionTolerance = 0.42;
 
 public boolean enableKeybindDisassemble = true;
 public boolean showDisassembleMessages = true;
@@ -139,7 +141,7 @@ public double maxPlayerVelocityYDown = -4.0;
 public double maxPlayerVelocityXZ = 2.5;
 
 public double stiffness = 800.0;
-public double damping = 65.0;
+public double damping = 48.0;
 public double creativeStrengthMultiplier = 10.0;
 public double speedStiffnessMultiplierFactor = 2.5;
 public double maxSpeedStiffnessMultiplier = 3.5;
@@ -253,8 +255,9 @@ public void sanitize() {
     scrollSpeedReduction = sanitizeDouble(scrollSpeedReduction, 0.8, 0.0, 1.0);
 
     minAngularForceForSmallObjects = sanitizeDouble(minAngularForceForSmallObjects, 5.0, 0.0, 100.0);
-    maxRotationSpeed = sanitizeDouble(maxRotationSpeed, 0.08, 0.0, 3.14);
-    rotationMassDampingFactor = sanitizeDouble(rotationMassDampingFactor, 0.05, 0.0, 100.0);
+    maxRotationSpeed = sanitizeDouble(maxRotationSpeed, 0.22, 0.0, 3.14);
+    rotationMassDampingFactor = sanitizeDouble(rotationMassDampingFactor, 0.04, 0.0, 100.0);
+    rotationSnapAngle = sanitizeDouble(rotationSnapAngle, 45.0, 15.0, 90.0);
     rotationTicksWindow = sanitizeInt(rotationTicksWindow, 1, 1200);
     rotationRebuildThreshold = sanitizeDouble(rotationRebuildThreshold, 0.3, 0.01, 3.14);
 
@@ -286,10 +289,10 @@ public void sanitize() {
     impactForceThreshold = sanitizeDouble(impactForceThreshold, 3.55, 1.0, 1000.0);
     impactMinSpeed = sanitizeDouble(impactMinSpeed, 0.55, 0.0, 10.0);
     impactContactDistance = sanitizeDouble(impactContactDistance, 1.5, 0.0, 10.0);
-impactSlowdownRatio = sanitizeDouble(impactSlowdownRatio, 0.35, 0.01, 0.50);
+impactSlowdownRatio = sanitizeDouble(impactSlowdownRatio, 0.25, 0.01, 0.50);
 impactThrowSpeedRatio = sanitizeDouble(impactThrowSpeedRatio, 2.0, 1.0, 5.0);
-impactRotationTolerance = sanitizeDouble(impactRotationTolerance, 25.0, 0.0, 45.0);
-impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.35, 0.0, 0.5);
+impactRotationTolerance = sanitizeDouble(impactRotationTolerance, 32.0, 0.0, 45.0);
+impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.42, 0.0, 0.5);
 
     keybindRotationTolerance = sanitizeDouble(keybindRotationTolerance, 45.0, 0.0, 45.0);
     keybindPositionTolerance = sanitizeDouble(keybindPositionTolerance, 0.5, 0.0, 0.5);
@@ -316,7 +319,7 @@ impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.35, 0.0, 0.5
     maxPlayerVelocityXZ = sanitizeDouble(maxPlayerVelocityXZ, 2.5, 0.0, 1000.0);
 
 stiffness = sanitizeDouble(stiffness, 800.0, 1.0, 10000000.0);
-damping = sanitizeDouble(damping, 65.0, 1.0, 10000000.0);
+damping = sanitizeDouble(damping, 48.0, 1.0, 10000000.0);
 creativeStrengthMultiplier = sanitizeDouble(creativeStrengthMultiplier, 10.0, 1.0, 10000.0);
     speedStiffnessMultiplierFactor = sanitizeDouble(speedStiffnessMultiplierFactor, 2.5, 0.0, 100000.0);
     maxSpeedStiffnessMultiplier = sanitizeDouble(maxSpeedStiffnessMultiplier, 3.5, 1.0, 10004.0);
@@ -395,7 +398,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -416,6 +419,7 @@ loaded.creativeTensionSuspendThreshold = 64.0;
 loaded.creativeTensionBreakThreshold = 96.0;
 }
 }
+if (oldVersion <= 15) {
 if (Math.abs(loaded.impactSlowdownRatio - 0.1) < 1e-6) {
 loaded.impactSlowdownRatio = 0.35;
 }
@@ -430,6 +434,29 @@ loaded.damping = 65.0;
 }
 if (Math.abs(loaded.leadPredictionFactor - 0.5) < 1e-6) {
 loaded.leadPredictionFactor = 0.25;
+}
+}
+if (oldVersion <= 16) {
+loaded.enableSnapRotation = true;
+loaded.rotationSnapAngle = 45.0;
+if (Math.abs(loaded.damping - 65.0) < 1e-6) {
+loaded.damping = 48.0;
+}
+if (Math.abs(loaded.maxRotationSpeed - 0.08) < 1e-6) {
+loaded.maxRotationSpeed = 0.22;
+}
+if (Math.abs(loaded.rotationMassDampingFactor - 0.05) < 1e-6) {
+loaded.rotationMassDampingFactor = 0.04;
+}
+if (Math.abs(loaded.impactSlowdownRatio - 0.35) < 1e-6) {
+loaded.impactSlowdownRatio = 0.25;
+}
+if (Math.abs(loaded.impactRotationTolerance - 25.0) < 1e-6) {
+loaded.impactRotationTolerance = 32.0;
+}
+if (Math.abs(loaded.impactPositionTolerance - 0.35) < 1e-6) {
+loaded.impactPositionTolerance = 0.42;
+}
 }
 loaded.configVersion = CONFIG_VERSION;
 loaded.sanitize();

@@ -65,7 +65,20 @@ Component hintComp = Component.translatable(isKeyDown ? "hud.barehanded.hint.rel
 
 int hintWidth = mc.font.width(hintComp);
 graphics.drawString(mc.font, hintComp, (screenWidth - hintWidth) / 2, hintY, 0xAAAAAA, true);
-renderHeldInteractHint(graphics, mc, screenWidth, hintY - 12);
+int nextHintY = hintY - 12;
+if (ServerConfig.INSTANCE.enableSnapRotation) {
+    String sneakKey = mc.options.keyShift.getTranslatedKeyMessage().getString().toUpperCase();
+    int snapAngle = (int) Math.round(ServerConfig.INSTANCE.rotationSnapAngle);
+    boolean isSnapping = mc.player.isShiftKeyDown();
+    Component snapComp = isSnapping
+            ? Component.translatable("hud.barehanded.snap_active", snapAngle)
+            : Component.translatable("hud.barehanded.hint.snap", sneakKey, snapAngle);
+    int snapWidth = mc.font.width(snapComp);
+    int snapColor = isSnapping ? 0x55FFFF : 0xAAAAAA;
+    graphics.drawString(mc.font, snapComp, (screenWidth - snapWidth) / 2, nextHintY, snapColor, true);
+    nextHintY -= 12;
+}
+renderHeldInteractHint(graphics, mc, screenWidth, nextHintY);
 
 }
 

@@ -171,19 +171,26 @@ public static void tickPlayer(Player player) {
     Vector3d currentCameraTarget = JOMLConversion.toJOML(player.getEyePosition().add(player.getLookAngle().scale(Math.max(ServerConfig.INSTANCE.minDistance, grab.distance))));
     double mass = grab.subLevel.getMassTracker().getMass();
     boolean isPrecisionMode = player.isShiftKeyDown() || player.containerMenu != player.inventoryMenu;
+    double targetDelta = grab.hasSmoothedTarget ? grab.smoothedTargetAnchor.distance(currentCameraTarget) : 0.0;
     if (!grab.hasSmoothedTarget) {
         grab.smoothedTargetAnchor.set(currentCameraTarget);
         grab.hasSmoothedTarget = true;
     } else {
+        double maxCap = ServerConfig.INSTANCE.maxForce * strengthMultiplier;
+        double objWeight = mass * ServerConfig.INSTANCE.physicsGravity;
+        double encRatio = (hasSuperStrength || maxCap <= 0.0) ? 0.0 : Mth.clamp(objWeight / maxCap, 0.0, 1.0);
         double alpha;
-        if (hasSuperStrength) {
-            alpha = isPrecisionMode ? 0.35 : 0.75;
+        if (isPrecisionMode) {
+            alpha = hasSuperStrength ? 0.35 : Mth.clamp(0.35 - encRatio * 0.13, 0.22, 0.35);
+        } else if (hasSuperStrength) {
+            double swingBoost = Mth.clamp((targetDelta - 0.15) / 0.85, 0.0, 1.0);
+            alpha = Mth.lerp(swingBoost, 0.75, 0.95);
         } else {
             double massSlowdown = 1.0 / (1.0 + Math.log1p(Math.max(0.0, mass)) * 0.35);
-            alpha = Mth.clamp(0.65 * massSlowdown, 0.20, 0.65);
-            if (isPrecisionMode) {
-                alpha *= 0.45;
-            }
+            double baseAlpha = Mth.clamp(0.65 * massSlowdown, 0.20, 0.65);
+            double swingBoost = Mth.clamp((targetDelta - 0.15) / 0.85, 0.0, 1.0);
+            double fastCap = Mth.lerp(encRatio, 0.95, 0.55);
+            alpha = Mth.lerp(swingBoost, baseAlpha, Math.max(baseAlpha, fastCap));
         }
         grab.smoothedTargetAnchor.lerp(currentCameraTarget, alpha);
     }
@@ -208,6 +215,9 @@ public static void tickPlayer(Player player) {
         }
 
         grab.rotateAroundCenter = false;
+        grab.snapYawAccum = 0.0;
+        grab.snapPitchAccum = 0.0;
+        grab.wasSnapRotating = false;
 
         Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
         grab.anchorGlobalOrigin.set(currentActualPivotPos);
@@ -412,7 +422,7 @@ public static void tickPlayer(Player player) {
 
         Vector3d effectiveTargetAnchor = new Vector3d(targetAnchor);
         if (!hasSuperStrength) {
-            double maxPullError = isPrecisionMode ? 1.0 : 1.75;
+            double maxPullError = isPrecisionMode ? 1.15 : 3.25;
             Vector3d pullError = new Vector3d(effectiveTargetAnchor).sub(currentActualGrabBlockPos);
             double pullErrorLenSq = pullError.lengthSquared();
             if (pullErrorLenSq > maxPullError * maxPullError) {
@@ -422,9 +432,16 @@ public static void tickPlayer(Player player) {
         }
         Vector3d globalOffset = new Vector3d(effectiveTargetAnchor).sub(grab.anchorGlobalOrigin);
         Vector3d localOffset = new Vector3d(globalOffset).rotate(new Quaterniond(grab.baseOrientation).invert());
-        double massDampingScale = Mth.clamp(Math.sqrt(Math.max(1.0, mass)), 1.0, 12.0);
-        double currentLinearStiffness = disableMotors ? 0.0 : (baseStiffness * speedMultiplier) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityStiffnessFactor) * (isPrecisionMode ? 0.85 : 1.0);
-        double currentLinearDamping = disableMotors ? 0.0 : (linearDamping * Math.sqrt(speedMultiplier) * massDampingScale) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityDampingFactor) * (isPrecisionMode ? 1.25 : 1.0);
+        double massDampingScale = Mth.clamp(1.0 + Math.log1p(Math.max(0.0, mass)) * 0.22, 1.0, 2.5);
+        double swingStiffnessBoost = 1.0;
+        double swingDampingScale = 1.0;
+        if (!isPrecisionMode && targetDelta > 0.35) {
+            double swingT = Mth.clamp((targetDelta - 0.35) / 0.65, 0.0, 1.0);
+            swingStiffnessBoost = Mth.lerp(swingT, 1.0, 1.25);
+            swingDampingScale = Mth.lerp(swingT, 1.0, 0.85);
+        }
+        double currentLinearStiffness = disableMotors ? 0.0 : (baseStiffness * speedMultiplier) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityStiffnessFactor) * (isPrecisionMode ? 0.85 : 1.0) * swingStiffnessBoost;
+        double currentLinearDamping = disableMotors ? 0.0 : (linearDamping * Math.sqrt(speedMultiplier) * massDampingScale) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityDampingFactor) * (isPrecisionMode ? 1.25 : 1.0) * swingDampingScale;
 
         grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_X, localOffset.x, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
         grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Y, localOffset.y, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
@@ -434,6 +451,11 @@ public static void tickPlayer(Player player) {
             double angularStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.rotatingAngularStiffnessBase + (ServerConfig.INSTANCE.rotatingAngularStiffnessRange * rotStable));
             double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((effectiveAngularForce - baseAngularForce) * rotStable)));
             double currentAngularDamping = disableMotors ? 0.0 : angularDamping;
+            if (grab.isRotating && !disableMotors) {
+                double logMass = Math.log1p(Math.max(0.0, mass));
+                currentAngularDamping *= Mth.clamp(0.35 + logMass * 0.25, 0.35, 1.25);
+                angularStiffness *= Mth.clamp(1.4 - logMass * 0.12, 0.9, 1.4);
+            }
 
             if (isCameraLocked && !disableMotors) {
                 angularStiffness *= 3.0;
