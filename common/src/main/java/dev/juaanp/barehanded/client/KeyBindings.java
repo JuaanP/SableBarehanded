@@ -18,42 +18,61 @@ public class KeyBindings {
     public static final KeyMapping PULL_KEY = new KeyMapping("key.barehanded.pull", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_MINUS, "key.categories.barehanded");
     public static final KeyMapping PUSH_KEY = new KeyMapping("key.barehanded.push", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_EQUAL, "key.categories.barehanded");
 
-    private static final Map<KeyMapping, Boolean> wasPhysicallyDown = new HashMap<>();
+private static final KeyMapping[] ALL_KEYS = {
+ROTATE_KEY, PIVOT_KEY, DISASSEMBLE_KEY, PLACE_TOGGLE_KEY, GRAB_KEY, PULL_KEY, PUSH_KEY
+};
+private static final Map<KeyMapping, Boolean> wasPhysicallyDown = new HashMap<>();
 
-    public static void clientTick() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.getWindow() == null) return;
-        long window = mc.getWindow().getWindow();
-        KeyMapping[] ourKeys = {ROTATE_KEY, PIVOT_KEY, DISASSEMBLE_KEY, PLACE_TOGGLE_KEY, GRAB_KEY, PULL_KEY, PUSH_KEY};
+public static void reset() {
+    for (KeyMapping key : ALL_KEYS) {
+        if (wasPhysicallyDown.getOrDefault(key, false)) {
+            key.setDown(false);
+        }
+    }
+    wasPhysicallyDown.clear();
+}
 
-        boolean isGrabbing = ClientGrabSession.isHoldingGrab || ClientAssemblyTracker.isActive();
+public static void clientTick() {
+    Minecraft mc = Minecraft.getInstance();
+    if (mc.getWindow() == null) return;
 
-        for (KeyMapping ourKey : ourKeys) {
-            if (ourKey.isUnbound()) continue;
+    if (mc.screen != null) {
+        reset();
+        return;
+    }
 
-            InputConstants.Key key = InputConstants.getKey(ourKey.saveString());
-            if (key.getValue() != InputConstants.UNKNOWN.getValue()) {
-                boolean physical = key.getType() == InputConstants.Type.MOUSE
-                        ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
-                        : GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
+    long window = mc.getWindow().getWindow();
+    boolean isGrabbing = ClientGrabSession.isHoldingGrab || ClientAssemblyTracker.isActive();
 
-                if (physical) {
-                    ourKey.setDown(true);
-                    wasPhysicallyDown.put(ourKey, true);
-                }
-                else if (wasPhysicallyDown.getOrDefault(ourKey, false)) {
-                    ourKey.setDown(false);
-                    wasPhysicallyDown.put(ourKey, false);
-                }
+    for (KeyMapping ourKey : ALL_KEYS) {
+        if (ourKey.isUnbound()) continue;
+
+        InputConstants.Key key = InputConstants.getKey(ourKey.saveString());
+        if (key.getValue() != InputConstants.UNKNOWN.getValue()) {
+            boolean physical = false;
+            if (key.getType() == InputConstants.Type.MOUSE) {
+                physical = GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+            } else if (key.getType() == InputConstants.Type.KEYSYM) {
+                physical = GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
             }
 
-            if (isGrabbing && ourKey != PIVOT_KEY && ourKey.isDown()) {
-                for (KeyMapping mapping : mc.options.keyMappings) {
-                    if (mapping != ourKey && mapping.same(ourKey)) {
-                        mapping.setDown(false);
-                    }
+            if (physical) {
+                ourKey.setDown(true);
+                wasPhysicallyDown.put(ourKey, true);
+            } else if (wasPhysicallyDown.getOrDefault(ourKey, false)) {
+                ourKey.setDown(false);
+                wasPhysicallyDown.put(ourKey, false);
+            }
+        }
+
+        if (isGrabbing && ourKey != PIVOT_KEY && ourKey.isDown()) {
+            for (KeyMapping mapping : mc.options.keyMappings) {
+                if (mapping != ourKey && mapping.same(ourKey)) {
+                    mapping.setDown(false);
                 }
             }
         }
     }
+}
+
 }

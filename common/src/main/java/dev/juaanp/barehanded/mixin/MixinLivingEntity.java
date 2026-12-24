@@ -1,35 +1,36 @@
 package dev.juaanp.barehanded.mixin;
 
+import dev.juaanp.barehanded.client.ClientAssemblyTracker;
 import dev.juaanp.barehanded.client.ClientGrabSession;
-import dev.juaanp.barehanded.client.handler.MovementInputHandler;
 import dev.juaanp.barehanded.config.ServerConfig;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntity {
 
-    @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private Vec3 barehanded$modifyTravelInput(Vec3 movementInput) {
-        if ((Object) this instanceof LocalPlayer player) {
-            double encumbrance = ClientGrabSession.getEffectiveEncumbranceRatio(player);
-            if (encumbrance > 0.0 && !player.isCreative() && !player.isSpectator()) {
-                double movementScale = 1.0 - (encumbrance * ServerConfig.INSTANCE.maxMovementPenalty);
-                movementScale = Math.max(movementScale, ServerConfig.INSTANCE.minSpeedWhileGrabbing);
+@ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+private Vec3 barehanded$modifyTravelInput(Vec3 movementInput) {
+    if ((Object) this instanceof LocalPlayer player) {
+        if (ClientAssemblyTracker.isActive() && !ClientGrabSession.isHoldingGrab
+                && ServerConfig.INSTANCE.enableEncumbrance
+                && !player.isCreative() && !player.isSpectator()) {
+            double movementScale = 1.0 - ServerConfig.INSTANCE.maxMovementPenalty;
+            movementScale = Mth.clamp(movementScale, ServerConfig.INSTANCE.minSpeedWhileGrabbing, 1.0);
 
-                return new Vec3(
-                        movementInput.x * movementScale,
-                        movementInput.y,
-                        movementInput.z * movementScale
-                );
-            }
+            return new Vec3(
+                    movementInput.x * movementScale,
+                    movementInput.y,
+                    movementInput.z * movementScale
+            );
         }
-        return movementInput;
     }
+    return movementInput;
+}
+
 }

@@ -28,6 +28,7 @@ public final class ImpactFaceDetector {
 
     public static Optional<ImpactResult> detectImpact(ServerLevel level, ServerSubLevel subLevel, Vec3 approachDir) {
         BoundingBox3dc bounds = subLevel.boundingBox();
+        if (bounds == null) return Optional.empty();
         Vec3 sublevelCenter = new Vec3(
                 (bounds.minX() + bounds.maxX()) / 2.0,
                 (bounds.minY() + bounds.maxY()) / 2.0,

@@ -14,103 +14,147 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
 public class ClientConfig {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
+private static final Logger LOGGER = LogUtils.getLogger();
+private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-    public int configVersion = 12;
 
-    public double verticalRotationSensitivity = 0.1;
-    public double horizontalRotationSensitivity = 0.1;
-    public double scrollDistanceSensitivity = 0.5;
-    public boolean invertVerticalRotation = false;
-    public boolean invertHorizontalRotation = false;
-    public boolean rotateAroundCenter = false;
-    public boolean preventMovementWhileRotating = false;
+public int configVersion = 12;
 
-    public double armTransitionSpeed = 0.13;
-    public double armGrabLowerOffset = 1.5;
-    public double armTransitionDelay = 0.2;
-    public double armVanillaDropDistance = 1.2;
-    public double armEaseFullThreshold = 0.99;
+public double verticalRotationSensitivity = 0.1;
+public double horizontalRotationSensitivity = 0.1;
+public double scrollDistanceSensitivity = 0.5;
+public boolean invertVerticalRotation = false;
+public boolean invertHorizontalRotation = false;
+public boolean rotateAroundCenter = false;
+public boolean preventMovementWhileRotating = false;
 
-    public boolean hideHandsWhileGrabbing = false;
-    public boolean hideFirstPersonArms = false;
-    public boolean hideThirdPersonArms = false;
+public double armTransitionSpeed = 0.13;
+public double armGrabLowerOffset = 1.5;
+public double armTransitionDelay = 0.2;
+public double armVanillaDropDistance = 1.2;
+public double armEaseFullThreshold = 0.99;
 
-    public double assemblyShakeMultiplier = 0.04;
-    public double shakeFrequencyX = 3.0;
-    public double shakeFrequencyY = 4.0;
-    public double shakeFrequencyZ = 5.0;
-    public double visualShakeThreshold = 0.3;
+public boolean hideHandsWhileGrabbing = false;
+public boolean hideFirstPersonArms = false;
+public boolean hideThirdPersonArms = false;
 
-    public boolean hideGrabHud = false;
-    public boolean hidePhysicsPlacementOverlay = false;
-    public boolean showPhysicsPlacementMessage = true;
+public double assemblyShakeMultiplier = 0.04;
+public double shakeFrequencyX = 3.0;
+public double shakeFrequencyY = 4.0;
+public double shakeFrequencyZ = 5.0;
+public double visualShakeThreshold = 0.3;
 
-    public double grabArmOffsetX = 0.18;
-    public double grabArmOffsetY = -0.6;
-    public double grabArmOffsetZ = -0.2;
+public boolean hideGrabHud = false;
+public boolean hidePhysicsPlacementOverlay = false;
+public boolean showPhysicsPlacementMessage = true;
 
-    public boolean preventAssemblyWhenMining = true;
-    public double barehandedAssemblyMiningThreshold = 0.08;
-    public boolean unsneakOnTreeBreak = true;
-    public boolean enableClientAssembly = true;
-    public boolean enableClientDisassembly = true;
+public double grabArmOffsetX = 0.18;
+public double grabArmOffsetY = -0.6;
+public double grabArmOffsetZ = -0.2;
 
-    public int regrabDebounceTicks = 2;
+public boolean preventAssemblyWhenMining = true;
+public double barehandedAssemblyMiningThreshold = 0.08;
+public boolean unsneakOnTreeBreak = true;
+public boolean enableClientAssembly = true;
+public boolean enableClientDisassembly = true;
 
-    public static ClientConfig INSTANCE = new ClientConfig();
+public int regrabDebounceTicks = 2;
 
-    public static void load() {
-        Path path = FILE.toPath();
-        Path backupPath = path.resolveSibling(FILE.getName() + ".backup");
+public static ClientConfig INSTANCE = new ClientConfig();
 
-        try {
-            if (Files.exists(path)) {
-                ClientConfig loaded;
-                try (FileReader reader = new FileReader(FILE)) {
-                    loaded = GSON.fromJson(reader, ClientConfig.class);
-                }
+private static double sanitizeDouble(double value, double fallback, double min, double max) {
+    if (!Double.isFinite(value)) {
+        return fallback;
+    }
+    return Math.max(min, Math.min(max, value));
+}
 
-                if (loaded != null) {
-                    if (loaded.configVersion < INSTANCE.configVersion) {
-                        if (loaded.configVersion == 11) {
-                            loaded.enableClientAssembly = true;
-                            loaded.enableClientDisassembly = true;
-                            loaded.configVersion = INSTANCE.configVersion;
-                            INSTANCE = loaded;
-                            save();
-                            LOGGER.info("Sable Barehanded client config migrated v11 -> v{}", INSTANCE.configVersion);
-                        } else {
-                            LOGGER.warn("Sable Barehanded client config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
-                                    loaded.configVersion, INSTANCE.configVersion, FILE.getName());
+private static int sanitizeInt(int value, int min, int max) {
+    return Math.max(min, Math.min(max, value));
+}
 
-                            Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
-                            save();
-                        }
-                    } else {
+public void sanitize() {
+    verticalRotationSensitivity = sanitizeDouble(verticalRotationSensitivity, 0.1, 0.1, 2.0);
+    horizontalRotationSensitivity = sanitizeDouble(horizontalRotationSensitivity, 0.1, 0.1, 2.0);
+    scrollDistanceSensitivity = sanitizeDouble(scrollDistanceSensitivity, 0.5, 0.1, 2.0);
+
+    armTransitionSpeed = sanitizeDouble(armTransitionSpeed, 0.13, 0.05, 0.5);
+    armGrabLowerOffset = sanitizeDouble(armGrabLowerOffset, 1.5, 0.0, 10.0);
+    armTransitionDelay = sanitizeDouble(armTransitionDelay, 0.2, 0.0, 1.0);
+    armVanillaDropDistance = sanitizeDouble(armVanillaDropDistance, 1.2, 0.0, 10.0);
+    armEaseFullThreshold = sanitizeDouble(armEaseFullThreshold, 0.99, 0.5, 1.0);
+
+    assemblyShakeMultiplier = sanitizeDouble(assemblyShakeMultiplier, 0.04, 0.0, 0.2);
+    shakeFrequencyX = sanitizeDouble(shakeFrequencyX, 3.0, 0.0, 100.0);
+    shakeFrequencyY = sanitizeDouble(shakeFrequencyY, 4.0, 0.0, 100.0);
+    shakeFrequencyZ = sanitizeDouble(shakeFrequencyZ, 5.0, 0.0, 100.0);
+    visualShakeThreshold = sanitizeDouble(visualShakeThreshold, 0.3, 0.0, 10.0);
+
+    grabArmOffsetX = sanitizeDouble(grabArmOffsetX, 0.18, -5.0, 5.0);
+    grabArmOffsetY = sanitizeDouble(grabArmOffsetY, -0.6, -5.0, 5.0);
+    grabArmOffsetZ = sanitizeDouble(grabArmOffsetZ, -0.2, -5.0, 5.0);
+
+    barehandedAssemblyMiningThreshold = sanitizeDouble(barehandedAssemblyMiningThreshold, 0.08, 0.01, 1.0);
+    regrabDebounceTicks = sanitizeInt(regrabDebounceTicks, 0, 100);
+}
+
+public static void load() {
+    Path path = FILE.toPath();
+    Path backupPath = path.resolveSibling(FILE.getName() + ".backup");
+
+    try {
+        if (Files.exists(path)) {
+            ClientConfig loaded;
+            try (FileReader reader = new FileReader(FILE)) {
+                loaded = GSON.fromJson(reader, ClientConfig.class);
+            }
+
+            if (loaded != null) {
+                if (loaded.configVersion < INSTANCE.configVersion) {
+                    if (loaded.configVersion == 11) {
+                        loaded.enableClientAssembly = true;
+                        loaded.enableClientDisassembly = true;
+                        loaded.configVersion = INSTANCE.configVersion;
+                        loaded.sanitize();
                         INSTANCE = loaded;
-                    }
-                }
-            } else {
-                save();
-            }
-        } catch (Exception e) {
-            LOGGER.error("Failed to load client config", e);
-        }
-    }
+                        save();
+                        LOGGER.info("Sable Barehanded client config migrated v11 -> v{}", INSTANCE.configVersion);
+                    } else {
+                        LOGGER.warn("Sable Barehanded client config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
+                                loaded.configVersion, INSTANCE.configVersion, FILE.getName());
 
-    public static void save() {
-        try {
-            if (!FILE.getParentFile().exists()) {
-                FILE.getParentFile().mkdirs();
+                        Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
+                        INSTANCE = new ClientConfig();
+                        INSTANCE.sanitize();
+                        save();
+                    }
+                } else {
+                    loaded.sanitize();
+                    INSTANCE = loaded;
+                }
             }
-            try (FileWriter writer = new FileWriter(FILE)) {
-                GSON.toJson(INSTANCE, writer);
-            }
-        } catch (Exception e) {
-            LOGGER.error("Failed to save client config", e);
+        } else {
+            INSTANCE.sanitize();
+            save();
         }
+    } catch (Exception e) {
+        LOGGER.error("Failed to load client config", e);
     }
+}
+
+public static void save() {
+    try {
+        INSTANCE.sanitize();
+        if (!FILE.getParentFile().exists()) {
+            FILE.getParentFile().mkdirs();
+        }
+        try (FileWriter writer = new FileWriter(FILE)) {
+            GSON.toJson(INSTANCE, writer);
+        }
+    } catch (Exception e) {
+        LOGGER.error("Failed to save client config", e);
+    }
+}
+
 }

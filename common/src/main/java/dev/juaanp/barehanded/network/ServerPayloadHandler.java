@@ -1,8 +1,15 @@
 package dev.juaanp.barehanded.network;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import dev.juaanp.barehanded.Constants;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.physics.*;
 import dev.juaanp.barehanded.platform.Services;
+import dev.juaanp.barehanded.util.AssemblyBehaviorHelper;
+import dev.juaanp.barehanded.util.GrabSessionHelper;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
@@ -13,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -24,132 +33,204 @@ import org.joml.Vector3d;
 import java.util.List;
 
 public class ServerPayloadHandler {
+private static final Gson GSON = new Gson();
+private static final double DEFAULT_BLOCK_REACH = 4.5;
+private static final double PHYSICS_PLACE_REACH_GRACE = 1.5;
 
-    public static void handleRequestGrab(ServerPlayer player, RequestGrabPacket packet) {
-        GrabActionHandler.startGrabbing(player, packet.blockPos());
+private static void sendStopIfNotGrabbing(ServerPlayer player) {
+    if (!ServerGrabManager.isPlayerGrabbing(player)) {
+        Services.NETWORK.sendStopGrabbingAnimation(player);
+    }
+}
+
+public static void handleRequestGrab(ServerPlayer player, RequestGrabPacket packet) {
+    GrabActionHandler.startGrabbing(player, packet.blockPos());
+}
+
+public static void handleAssembleGrab(ServerPlayer player, AssembleGrabPacket packet) {
+    GrabActionHandler.assembleAndGrab(player, packet.blockPos(), packet.unsneakOnTreeBreak());
+}
+
+public static void handleRotateGrab(ServerPlayer player, RotateGrabPacket packet) {
+    if (!Double.isFinite(packet.deltaX()) || !Double.isFinite(packet.deltaY())) {
+        return;
+    }
+    GrabRotationController.applyRotation(player, packet.deltaX(), packet.deltaY(), packet.rotateAroundCenter());
+}
+
+public static void handleDisassembleRequest(DisassembleRequestPacket packet, ServerPlayer player) {
+    GrabSession grab = ServerGrabManager.getGrabSession(player);
+    if (grab != null) {
+        KeybindDisassembleHandler.attemptDisassemble(player, grab.subLevel, packet.isAltDown());
+    }
+}
+
+public static void handleAltState(AltStateC2SPacket packet, ServerPlayer player) {
+    GrabSession grab = ServerGrabManager.getGrabSession(player);
+    if (grab != null) {
+        grab.isAltDown = packet.isAltDown();
+    }
+}
+
+public static void handleStopGrabbing(ServerPlayer player, StopGrabbingPacket packet) {
+    ServerGrabManager.stopGrabbing(player.getUUID());
+}
+
+public static void handlePhysicsPlaceRequest(ServerPlayer player, PhysicsPlaceRequestPacket packet) {
+    if (!ServerConfig.INSTANCE.enablePhysicsBlockPlacement || packet.pos() == null || packet.face() == null) {
+        sendStopIfNotGrabbing(player);
+        return;
     }
 
-    public static void handleAssembleGrab(ServerPlayer player, AssembleGrabPacket packet) {
-        GrabActionHandler.assembleAndGrab(player, packet.blockPos(), packet.unsneakOnTreeBreak());
+    if (player.isSpectator()) {
+        sendStopIfNotGrabbing(player);
+        return;
     }
 
-    public static void handleRotateGrab(ServerPlayer player, RotateGrabPacket packet) {
-        GrabRotationController.applyRotation(player, packet.deltaX(), packet.deltaY(), packet.rotateAroundCenter());
+    InteractionHand hand = packet.isMainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+    ItemStack stack = player.getItemInHand(hand);
+
+    if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
+        sendStopIfNotGrabbing(player);
+        return;
     }
 
-    public static void handleDisassembleRequest(DisassembleRequestPacket packet, ServerPlayer player) {
-        GrabSession grab = ServerGrabManager.getGrabSession(player);
-        if (grab != null) {
-            KeybindDisassembleHandler.attemptDisassemble(player, grab.subLevel, packet.isAltDown());
-        }
-    }
+    AttributeInstance reachAttr = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+    double baseReach = (reachAttr != null && Double.isFinite(reachAttr.getValue()))
+            ? reachAttr.getValue()
+            : DEFAULT_BLOCK_REACH;
+    double maxReach = Math.max(0.0, baseReach) + PHYSICS_PLACE_REACH_GRACE;
+    double maxReachSq = maxReach * maxReach;
 
-    public static void handleAltState(AltStateC2SPacket packet, ServerPlayer player) {
-        GrabSession grab = ServerGrabManager.getGrabSession(player);
-        if (grab != null) {
-            grab.isAltDown = packet.isAltDown();
-        }
-    }
+    SubLevel hitSubLevel = Sable.HELPER.getContaining(player.level(), packet.pos());
+    if (hitSubLevel instanceof ServerSubLevel serverSubLevel) {
+        ServerLevel level = (ServerLevel) player.level();
+        BlockState stateToPlace = blockItem.getBlock().defaultBlockState();
 
-    public static void handleStopGrabbing(ServerPlayer player, StopGrabbingPacket packet) {
-        ServerGrabManager.stopGrabbing(player.getUUID());
-    }
+        Vector3d localHit = new Vector3d(packet.pos().getX() + 0.5, packet.pos().getY() + 0.5, packet.pos().getZ() + 0.5);
+        Vector3d globalHit = serverSubLevel.logicalPose().transformPosition(localHit);
 
-    public static void handlePhysicsPlaceRequest(ServerPlayer player, PhysicsPlaceRequestPacket packet) {
-        if (!ServerConfig.INSTANCE.enablePhysicsBlockPlacement) return;
-
-        InteractionHand hand = packet.isMainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
-        ItemStack stack = player.getItemInHand(hand);
-
-        if (!(stack.getItem() instanceof BlockItem blockItem)) return;
-
-        SubLevel hitSubLevel = Sable.HELPER.getContaining(player.level(), packet.pos());
-        if (hitSubLevel instanceof ServerSubLevel serverSubLevel) {
-            ServerLevel level = (ServerLevel) player.level();
-            BlockState stateToPlace = blockItem.getBlock().defaultBlockState();
-
-            Vector3d localHit = new Vector3d(packet.pos().getX() + 0.5, packet.pos().getY() + 0.5, packet.pos().getZ() + 0.5);
-            Vector3d globalHit = serverSubLevel.logicalPose().transformPosition(localHit);
-
-            BlockPos placePos = BlockPos.containing(
-                    globalHit.x + packet.face().getStepX(),
-                    globalHit.y + packet.face().getStepY(),
-                    globalHit.z + packet.face().getStepZ()
-            );
-
-            if (level.getBlockState(placePos).canBeReplaced()) {
-                level.setBlock(placePos, stateToPlace, 3);
-                SubLevel newSubLevel = SubLevelAssemblyHelper.assembleBlocks(
-                        level, placePos, List.of(placePos), BoundingBox3i.from(List.of(placePos))
-                );
-
-                if (newSubLevel != null) {
-                    if (!player.isCreative()) stack.shrink(1);
-                    level.playSound(null, placePos, stateToPlace.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0f, 0.8f);
-                } else {
-                    level.setBlock(placePos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                }
-            }
+        if (!Double.isFinite(globalHit.x) || !Double.isFinite(globalHit.y) || !Double.isFinite(globalHit.z)
+                || player.getEyePosition().distanceToSqr(globalHit.x, globalHit.y, globalHit.z) > maxReachSq) {
+            sendStopIfNotGrabbing(player);
             return;
         }
 
-        BlockHitResult hitResult = new BlockHitResult(
-                Vec3.atCenterOf(packet.pos()),
-                packet.face(), packet.pos(), false
+        BlockPos placePos = BlockPos.containing(
+                globalHit.x + packet.face().getStepX(),
+                globalHit.y + packet.face().getStepY(),
+                globalHit.z + packet.face().getStepZ()
         );
 
-        UseOnContext useOnContext = new UseOnContext(player, hand, hitResult);
-
-        ServerGrabManager.markPendingPhysicsPlacement(player);
-        try {
-            stack.useOn(useOnContext);
-        } finally {
-            ServerGrabManager.clearPendingPhysicsPlacement(player);
+        if (!level.isInWorldBounds(placePos) || !level.isLoaded(placePos)
+                || AssemblyBehaviorHelper.isIgnored(level, placePos, stateToPlace)) {
+            sendStopIfNotGrabbing(player);
+            return;
         }
 
-        if (!ServerGrabManager.isPlayerGrabbing(player)) {
-            Services.NETWORK.sendStopGrabbingAnimation(player);
-        }
-    }
+        BlockState previousState = level.getBlockState(placePos);
+        if (previousState.canBeReplaced()) {
+            level.setBlock(placePos, stateToPlace, 3);
+            SubLevel newSubLevel = SubLevelAssemblyHelper.assembleBlocks(
+                    level, placePos, List.of(placePos), BoundingBox3i.from(List.of(placePos))
+            );
 
-    public static void handleUpdateServerConfig(ServerPlayer player, UpdateServerConfigPacket packet) {
-        boolean isHost = player.server.isSingleplayerOwner(player.getGameProfile());
-
-        if (isHost || player.hasPermissions(2)) {
-            try {
-                com.google.gson.Gson gson = new com.google.gson.Gson();
-                ServerConfig updated = gson.fromJson(packet.json(), ServerConfig.class);
-
-                if (updated != null) {
-                    ServerConfig.INSTANCE = updated;
-                    ServerConfig.save();
-
-                    Services.NETWORK.broadcastSyncConfig(player.server, packet.json());
-                }
-            } catch (Exception e) {
-                dev.juaanp.barehanded.Constants.LOG.error("Failed to update server config", e);
+            if (newSubLevel != null) {
+                if (!player.isCreative()) stack.shrink(1);
+                level.playSound(null, placePos, stateToPlace.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0f, 0.8f);
+            } else {
+                level.setBlock(placePos, previousState, 3);
             }
         }
+        sendStopIfNotGrabbing(player);
+        return;
     }
 
-    public static void handleAssemblyState(ServerPlayer player, AssemblyStateC2SPacket packet) {
-        Services.NETWORK.broadcastAssemblyStateToTrackers(player, packet.active());
+    if (!player.level().isLoaded(packet.pos())
+            || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(packet.pos())) > maxReachSq) {
+        sendStopIfNotGrabbing(player);
+        return;
     }
 
-    public static void handleAdjustDistance(ServerPlayer player, AdjustDistancePacket packet) {
-        if (!ServerConfig.INSTANCE.enableDistanceScroll) return;
+    BlockHitResult hitResult = new BlockHitResult(
+            Vec3.atCenterOf(packet.pos()),
+            packet.face(), packet.pos(), false
+    );
 
-        GrabSession grab = ServerGrabManager.getGrabSession(player);
-        if (grab == null || grab.subLevel.isRemoved()) return;
+    UseOnContext useOnContext = new UseOnContext(player, hand, hitResult);
 
-        double maxAllowed = GrabPhysicsController.getMaxScrollDistance(player);
-        double minAllowed = ServerConfig.INSTANCE.scrollMinDistance;
-
-        grab.targetDistance = (float) net.minecraft.util.Mth.clamp(grab.targetDistance + packet.amount(), minAllowed, maxAllowed);
-        Services.NETWORK.sendSyncGrabState(player, grab.subLevel.getMassTracker().getMass(), grab.subLevel.getUniqueId(), grab.localPivot, grab.targetDistance);
+    ServerGrabManager.markPendingPhysicsPlacement(player);
+    try {
+        stack.useOn(useOnContext);
+    } finally {
+        ServerGrabManager.clearPendingPhysicsPlacement(player);
     }
 
-    public static void handleClientPreferences(ServerPlayer player, ClientPreferencesC2SPacket packet) {
-        ServerGrabManager.setClientDisassemblyEnabled(player, packet.enableDisassembly());
+    sendStopIfNotGrabbing(player);
+}
+
+public static void handleUpdateServerConfig(ServerPlayer player, UpdateServerConfigPacket packet) {
+    if (player == null || player.server == null || packet == null) return;
+
+    boolean isHost = player.server.isSingleplayerOwner(player.getGameProfile());
+
+    if (isHost || player.hasPermissions(2)) {
+        String rawJson = packet.json();
+        if (rawJson == null || rawJson.isBlank()) {
+            Constants.LOG.warn("Rejected empty server config update from {}", player.getGameProfile().getName());
+            return;
+        }
+
+        try {
+            JsonElement parsed = JsonParser.parseString(rawJson);
+            if (parsed == null || !parsed.isJsonObject()) {
+                Constants.LOG.warn("Rejected non-object server config update from {}", player.getGameProfile().getName());
+                return;
+            }
+
+            ServerConfig updated = GSON.fromJson(parsed, ServerConfig.class);
+            if (updated == null) {
+                Constants.LOG.warn("Rejected null server config update from {}", player.getGameProfile().getName());
+                return;
+            }
+ServerConfig.INSTANCE = updated;
+ServerConfig.INSTANCE.sanitize();
+GrabSessionHelper.clearCache();
+ServerConfig.save();
+
+            Services.NETWORK.broadcastSyncConfig(player.server, GSON.toJson(ServerConfig.INSTANCE));
+        } catch (JsonParseException e) {
+            Constants.LOG.warn("Rejected malformed server config JSON from {}", player.getGameProfile().getName(), e);
+        } catch (Exception e) {
+            Constants.LOG.error("Failed to update server config", e);
+        }
     }
+}
+
+
+public static void handleAssemblyState(ServerPlayer player, AssemblyStateC2SPacket packet) {
+    Services.NETWORK.broadcastAssemblyStateToTrackers(player, packet.active());
+}
+
+public static void handleAdjustDistance(ServerPlayer player, AdjustDistancePacket packet) {
+    if (!ServerConfig.INSTANCE.enableDistanceScroll) return;
+    if (!Double.isFinite(packet.amount())) return;
+
+    GrabSession grab = ServerGrabManager.getGrabSession(player);
+    if (grab == null || grab.subLevel.isRemoved()) return;
+
+    double maxAllowed = GrabPhysicsController.getMaxScrollDistance(player);
+    double minAllowed = ServerConfig.INSTANCE.scrollMinDistance;
+    if (maxAllowed < minAllowed) {
+        maxAllowed = minAllowed;
+    }
+
+    grab.targetDistance = (float) net.minecraft.util.Mth.clamp(grab.targetDistance + packet.amount(), minAllowed, maxAllowed);
+    Services.NETWORK.sendSyncGrabState(player, grab.subLevel.getMassTracker().getMass(), grab.subLevel.getUniqueId(), grab.localPivot, grab.targetDistance);
+}
+
+public static void handleClientPreferences(ServerPlayer player, ClientPreferencesC2SPacket packet) {
+    ServerGrabManager.setClientDisassemblyEnabled(player, packet.enableDisassembly());
+}
+
 }

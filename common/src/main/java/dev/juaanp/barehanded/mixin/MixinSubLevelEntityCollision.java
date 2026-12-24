@@ -16,24 +16,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = SubLevelEntityCollision.class, remap = false)
 public class MixinSubLevelEntityCollision {
 
-    @Inject(method = "collide", at = @At("HEAD"))
-    private static void onCollide(Entity entity, Vec3 collisionMotionMoj, Vec3 velocityMotionMoj, LevelReusedVectors sink, CallbackInfoReturnable<SubLevelEntityCollision.CollisionInfo> cir) {
-        CollisionFilterHandler.pushProcessingEntity(entity);
+@Inject(method = "collide", at = @At("HEAD"))
+private static void barehanded$onCollide(Entity entity, Vec3 collisionMotionMoj, Vec3 velocityMotionMoj, LevelReusedVectors sink, CallbackInfoReturnable<SubLevelEntityCollision.CollisionInfo> cir) {
+if (entity != null) {
+CollisionFilterHandler.pushProcessingEntity(entity);
+}
+}
+
+@Redirect(method = "collide", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;add(Ljava/lang/Object;)Z"))
+private static boolean barehanded$onAddSubLevel(ObjectSet<SubLevel> instance, Object e) {
+    if (instance == null) {
+        return false;
+    }
+    if (e instanceof SubLevel subLevel && CollisionFilterHandler.shouldFilterSubLevel(subLevel)) {
+        return false;
     }
 
-    @Redirect(method = "collide", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectSet;add(Ljava/lang/Object;)Z"))
-    private static boolean onAddSubLevel(ObjectSet<SubLevel> instance, Object e) {
-        SubLevel subLevel = (SubLevel) e;
+    return instance.add((SubLevel) e);
+}
 
-        if (CollisionFilterHandler.shouldFilterSubLevel(subLevel)) {
-            return false;
-        }
-
-        return instance.add(subLevel);
-    }
-
-    @Inject(method = "collide", at = @At("RETURN"))
-    private static void onCollideReturn(Entity entity, Vec3 collisionMotionMoj, Vec3 velocityMotionMoj, LevelReusedVectors sink, CallbackInfoReturnable<SubLevelEntityCollision.CollisionInfo> cir) {
+@Inject(method = "collide", at = @At("RETURN"))
+private static void barehanded$onCollideReturn(Entity entity, Vec3 collisionMotionMoj, Vec3 velocityMotionMoj, LevelReusedVectors sink, CallbackInfoReturnable<SubLevelEntityCollision.CollisionInfo> cir) {
+    if (entity != null) {
         CollisionFilterHandler.popProcessingEntity();
     }
+}
+
 }

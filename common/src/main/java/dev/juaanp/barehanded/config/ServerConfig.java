@@ -14,253 +14,464 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
 public class ServerConfig {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
+private static final Logger LOGGER = LogUtils.getLogger();
+private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
-    public int configVersion = 14;
 
-    public double maxForce = 90.0;
-    public double minDistance = 1.5;
-    public double grabReachBonus = 0.0;
-    public double grabStabilization = 0.05;
-    public boolean creativeSuperStrength = true;
-    public boolean spectatorSuperStrength = true;
-    public double strengthLevelMultiplier = 1.5;
-    public boolean enableHealthHungerStrengthScaling = false;
-    public double minHealthHungerStrengthFactor = 0.25;
+public static final int CONFIG_VERSION = 16;
 
-    public boolean preventPropSurfing = true;
-    public boolean preventGrabbingWhilePassenger = false;
-    public boolean allowSpectatorGrabbing = false;
-    public boolean enableRipOffBlocks = true;
-    public boolean preventGravityInSubLevels = true;
-    public boolean allowGrabbingSpawners = false;
-    public boolean useWhitelistMode = false;
-    public boolean allowGrabbingUnbreakableBlocks = false;
-    public boolean preventGrabbingSubLevelsWithUngrabbableBlocks = true;
+public int configVersion = CONFIG_VERSION;
 
-    public String[] surfMechanicalBlocks = new String[]{
-            "simulated:swivel_bearing",
-            "simulated:swivel_bearing_link_block",
-            "simulated:linear_bearing",
-            "simulated:linear_bearing_link_block",
-            "create:mechanical_bearing",
-            "create:clockwork_bearing",
-            "create:rope_pulley"
-    };
+public double maxForce = 90.0;
+public double minDistance = 1.5;
+public double grabReachBonus = 0.0;
+public double grabStabilization = 0.05;
+public boolean creativeSuperStrength = true;
+public boolean spectatorSuperStrength = true;
+public double strengthLevelMultiplier = 1.5;
+public boolean enableHealthHungerStrengthScaling = false;
+public double minHealthHungerStrengthFactor = 0.25;
 
-    public boolean enableDistanceScroll = true;
-    public boolean dynamicScrollMaxDistance = true;
-    public double scrollMinDistance = 1.0;
-    public double scrollMaxDistance = 256.0;
-    public double scrollSpeedReduction = 0.8;
+public boolean preventPropSurfing = true;
+public boolean preventGrabbingWhilePassenger = false;
+public boolean allowSpectatorGrabbing = false;
+public boolean enableRipOffBlocks = true;
+public boolean preventGravityInSubLevels = true;
+public boolean allowGrabbingSpawners = false;
+public boolean useWhitelistMode = false;
+public boolean allowGrabbingUnbreakableBlocks = false;
+public boolean preventGrabbingSubLevelsWithUngrabbableBlocks = true;
+public boolean allowHeldSubLevelInteraction = true;
 
-    public boolean enableRotation = true;
-    public boolean cameraLockedRotationX = false;
-    public boolean cameraLockedRotationY = false;
-    public boolean preventFastRotations = true;
-    public double minAngularForceForSmallObjects = 5.0;
+public String[] surfMechanicalBlocks = new String[]{
+        "simulated:swivel_bearing",
+        "simulated:swivel_bearing_link_block",
+        "simulated:linear_bearing",
+        "simulated:linear_bearing_link_block",
+        "create:mechanical_bearing",
+        "create:clockwork_bearing",
+        "create:rope_pulley"
+};
 
-    public double maxRotationSpeed = 0.08;
-    public double rotationMassDampingFactor = 0.05;
-    public int rotationTicksWindow = 8;
-    public double rotationRebuildThreshold = 0.3;
+public boolean enableDistanceScroll = true;
+public boolean dynamicScrollMaxDistance = true;
+public double scrollMinDistance = 1.0;
+public double scrollMaxDistance = 256.0;
+public double scrollSpeedReduction = 0.8;
 
-    public double angularDamping = 300.0;
-    public double rotatingAngularStiffnessBase = 0.8;
-    public double rotatingAngularStiffnessRange = 1.5;
-    public double swayAngularStiffnessBase = 0.5;
-    public double swayAngularStiffnessRange = 2.0;
-    public double stabilizationExponent = 2.0;
-    public double rotationStabilization = 0.3;
+public boolean enableRotation = true;
+public boolean cameraLockedRotationX = false;
+public boolean cameraLockedRotationY = false;
+public boolean preventFastRotations = true;
+public double minAngularForceForSmallObjects = 5.0;
 
-    public double angularBrakeThreshold = 0.3;
-    public double angularBrakeMultiplier = 8.0;
-    public double freePivotDampingMultiplier = 5.0;
+public double maxRotationSpeed = 0.08;
+public double rotationMassDampingFactor = 0.05;
+public int rotationTicksWindow = 8;
+public double rotationRebuildThreshold = 0.3;
 
-    public boolean enableBarehandedAssembly = true;
-    public double barehandedAssemblySpeedMultiplier = 1.0;
-    public double barehandedAssemblyMaxDistance = 2.5;
-    public double assemblyServerDistanceTolerance = 1.0;
-    public double assemblyClientDistanceTolerance = 1.5;
-    public int fastLiftAssemblyTicks = 1;
-    public double pullThreshold = 0.05;
-    public double pullResistanceMultiplier = 0.6;
-    public double assemblyMovementDamping = 0.5;
-    public double assemblyTetherStiffness = 0.5;
-    public double assemblyMaxStretchBuffer = 2.0;
+public double angularDamping = 300.0;
+public double rotatingAngularStiffnessBase = 0.8;
+public double rotatingAngularStiffnessRange = 1.5;
+public double swayAngularStiffnessBase = 0.5;
+public double swayAngularStiffnessRange = 2.0;
+public double stabilizationExponent = 2.0;
+public double rotationStabilization = 0.3;
 
-    public boolean enablePhysicsBlockPlacement = true;
-    public int blockLimit = 0;
+public double angularBrakeThreshold = 0.3;
+public double angularBrakeMultiplier = 8.0;
+public double freePivotDampingMultiplier = 5.0;
 
-    public boolean enableImpactDisassemble = true;
-    public double impactForceThreshold = 3.55;
-    public double impactMinSpeed = 0.55;
-    public double impactContactDistance = 1.5;
-    public double impactSlowdownRatio = 0.1;
-    public boolean impactRequireIntentionalThrow = true;
-    public double impactThrowSpeedRatio = 2.0;
-    public boolean impactBreakReplaceableBlocks = true;
-    public double impactRotationTolerance = 45.0;
-    public double impactPositionTolerance = 0.5;
+public boolean enableBarehandedAssembly = true;
+public double barehandedAssemblySpeedMultiplier = 1.0;
+public double barehandedAssemblyMaxDistance = 2.5;
+public double assemblyServerDistanceTolerance = 1.0;
+public double assemblyClientDistanceTolerance = 1.5;
+public int fastLiftAssemblyTicks = 1;
+public double pullThreshold = 0.05;
+public double pullResistanceMultiplier = 0.6;
+public double assemblyMovementDamping = 0.5;
+public double assemblyTetherStiffness = 0.5;
+public double assemblyMaxStretchBuffer = 2.0;
 
-    public boolean enableKeybindDisassemble = true;
-    public boolean showDisassembleMessages = true;
-    public double keybindRotationTolerance = 45.0;
-    public double keybindPositionTolerance = 0.5;
+public boolean enablePhysicsBlockPlacement = true;
+public int blockLimit = 0;
 
-    public boolean ignoreCollisionsGrabEverything = false;
-    public boolean ignoreCollisionsGrabEntities = false;
-    public boolean ignoreCollisionsGrabOtherPlayers = false;
-    public boolean ignoreCollisionsGrabSelf = false;
-    public double selfCollisionIgnoreDistanceSq = 4.0;
-    public int disassembleBlockLimit = 6;
+public boolean enableImpactDisassemble = true;
+public double impactForceThreshold = 3.55;
+public double impactMinSpeed = 0.55;
+public double impactContactDistance = 1.5;
+public double impactSlowdownRatio = 0.35;
+public boolean impactRequireIntentionalThrow = true;
+public double impactThrowSpeedRatio = 2.0;
+public boolean impactBreakReplaceableBlocks = true;
+public double impactRotationTolerance = 25.0;
+public double impactPositionTolerance = 0.35;
 
-    public boolean ignoreCollisionsRotationEverything = false;
-    public boolean ignoreCollisionsRotationEntities = true;
-    public boolean ignoreCollisionsRotationOtherPlayers = true;
-    public boolean ignoreCollisionsRotationSelf = true;
+public boolean enableKeybindDisassemble = true;
+public boolean showDisassembleMessages = true;
+public double keybindRotationTolerance = 45.0;
+public double keybindPositionTolerance = 0.5;
 
-    public int standingOnGrabSuspendTicks = 15;
-    public double grabProximityEyeSuspendDistance = 0.8;
-    public double grabProximityBodySuspendDistance = 0.6;
-    public double tensionSuspendThreshold = 3.5;
-    public double tensionBreakThreshold = 3.0;
-    public double creativeTensionSuspendThreshold = 64.0;
-    public double creativeTensionBreakThreshold = 64.0;
+public boolean ignoreCollisionsGrabEverything = false;
+public boolean ignoreCollisionsGrabEntities = false;
+public boolean ignoreCollisionsGrabOtherPlayers = false;
+public boolean ignoreCollisionsGrabSelf = false;
+public double selfCollisionIgnoreDistanceSq = 4.0;
+public int disassembleBlockLimit = 6;
 
-    public double maxPlayerVelocityYUp = 2.5;
-    public double maxPlayerVelocityYDown = -4.0;
-    public double maxPlayerVelocityXZ = 2.5;
+public boolean ignoreCollisionsRotationEverything = false;
+public boolean ignoreCollisionsRotationEntities = true;
+public boolean ignoreCollisionsRotationOtherPlayers = true;
+public boolean ignoreCollisionsRotationSelf = true;
 
-    public double stiffness = 800.0;
-    public double damping = 45.0;
-    public double creativeStrengthMultiplier = 10.0;
-    public double speedStiffnessMultiplierFactor = 2.5;
-    public double maxSpeedStiffnessMultiplier = 3.5;
+public int standingOnGrabSuspendTicks = 15;
+public double grabProximityEyeSuspendDistance = 0.8;
+public double grabProximityBodySuspendDistance = 0.6;
+public double tensionSuspendThreshold = 3.0;
+public double tensionBreakThreshold = 4.5;
+public double creativeTensionSuspendThreshold = 64.0;
+public double creativeTensionBreakThreshold = 96.0;
 
-    public double baseAngularForceFactor = 0.03;
-    public double stableAngularForceMassBase = 10.0;
-    public double stableAngularForceMassFactor = 0.5;
+public double maxPlayerVelocityYUp = 2.5;
+public double maxPlayerVelocityYDown = -4.0;
+public double maxPlayerVelocityXZ = 2.5;
 
-    public double heavyObjectMassCurveMultiplier = 1.5;
-    public double heavyObjectMaxForceFactor = 0.4;
-    public double grabElasticityStiffnessFactor = 0.65;
-    public double grabElasticityDampingFactor = 0.85;
-    public double swayStiffnessEdgeFactor = 0.7;
-    public double swayStiffnessEdgeRangeFactor = 0.45;
+public double stiffness = 800.0;
+public double damping = 65.0;
+public double creativeStrengthMultiplier = 10.0;
+public double speedStiffnessMultiplierFactor = 2.5;
+public double maxSpeedStiffnessMultiplier = 3.5;
 
-    public double baseMovementPenalty = 0.0;
-    public double weightPenaltyMultiplier = 0.02;
-    public double tensionPenaltyMultiplier = 0.05;
-    public double kineticPenaltyMultiplier = 0.02;
-    public double minSpeedWhileGrabbing = 0.05;
-    public double tensionPenaltyStartOffset = 0.5;
-    public double tensionPenaltyMaxDistance = 5.0;
-    public double kineticPenaltyReferenceSpeed = 1.0;
+public double baseAngularForceFactor = 0.03;
+public double stableAngularForceMassBase = 10.0;
+public double stableAngularForceMassFactor = 0.5;
 
-    public boolean enableEncumbrance = true;
-    public double physicsGravity = 9.81;
-    public double maxMovementPenalty = 0.85;
-    public double jumpPreventionThreshold = 0.7;
-    public double sneakPreventionThreshold = 0.3;
-    public double maxCameraPenalty = 0.5;
+public double heavyObjectMassCurveMultiplier = 1.5;
+public double heavyObjectMaxForceFactor = 0.4;
+public double grabElasticityStiffnessFactor = 0.65;
+public double grabElasticityDampingFactor = 0.85;
+public double swayStiffnessEdgeFactor = 0.7;
+public double swayStiffnessEdgeRangeFactor = 0.45;
 
-    public boolean enablePhysicalTether = true;
-    public double armStretchTolerance = 0.3;
-    public double tetherStiffnessBase = 0.15;
-    public double tetherStiffnessMultiplier = 0.85;
-    public double tetherVerticalSmoothing = 0.4;
-    public double recoilVelocityThreshold = 0.01;
-    public double tetherHardEscapeBuffer = 2.0;
+public double baseMovementPenalty = 0.0;
+public double weightPenaltyMultiplier = 0.02;
+public double tensionPenaltyMultiplier = 0.05;
+public double kineticPenaltyMultiplier = 0.02;
+public double minSpeedWhileGrabbing = 0.05;
+public double tensionPenaltyStartOffset = 0.5;
+public double tensionPenaltyMaxDistance = 5.0;
+public double kineticPenaltyReferenceSpeed = 1.0;
 
-    public boolean enableExhaustion = true;
-    public double exhaustionIdleRate = 0.03;
-    public double exhaustionMovementRate = 0.05;
-    public double exhaustionTensionRate = 0.04;
-    public double exhaustionForceRate = 0.04;
-    public double exhaustionPassiveThreshold = 20.0;
-    public double exhaustionSupportHeightThreshold = 0.8;
-    public double exhaustionLowSupportMultiplier = 0.5;
-    public double exhaustionMaxOverStretch = 2.0;
-    public double exhaustionKineticReferenceSpeed = 3.0;
-    public double exhaustionVerticalWeightFactor = 4.0;
+public boolean enableEncumbrance = true;
+public double physicsGravity = 9.81;
+public double maxMovementPenalty = 0.85;
+public double jumpPreventionThreshold = 0.7;
+public double sneakPreventionThreshold = 0.3;
+public double maxCameraPenalty = 0.5;
 
-    public double minPhysicsMass = 0.01;
+public boolean enablePhysicalTether = true;
+public double armStretchTolerance = 0.3;
+public double tetherStiffnessBase = 0.15;
+public double tetherStiffnessMultiplier = 0.85;
+public double tetherVerticalSmoothing = 0.4;
+public double recoilVelocityThreshold = 0.01;
+public double tetherHardEscapeBuffer = 2.0;
 
-    public double leadVelocityThreshold = 0.12;
-    public double leadPredictionFactor = 0.5;
-    public double leadDownwardClamp = 0.0;
-    public double creativeMaxMotorForce = 1e12;
+public boolean enableExhaustion = true;
+public double exhaustionIdleRate = 0.03;
+public double exhaustionMovementRate = 0.05;
+public double exhaustionTensionRate = 0.04;
+public double exhaustionForceRate = 0.04;
+public double exhaustionPassiveThreshold = 20.0;
+public double exhaustionSupportHeightThreshold = 0.8;
+public double exhaustionLowSupportMultiplier = 0.5;
+public double exhaustionMaxOverStretch = 2.0;
+public double exhaustionKineticReferenceSpeed = 3.0;
+public double exhaustionVerticalWeightFactor = 4.0;
 
-    public enum TreeAssemblyMode {
-        AUTO,
-        NONE,
-        BREAK,
-        BLOCK
+public double minPhysicsMass = 0.01;
+
+public double leadVelocityThreshold = 0.12;
+public double leadPredictionFactor = 0.25;
+public double leadDownwardClamp = 0.0;
+public double creativeMaxMotorForce = 1e12;
+public double maxReleaseLinearSpeed = 4.5;
+public double maxReleaseAngularSpeed = 2.0;
+
+public enum TreeAssemblyMode {
+    AUTO,
+    NONE,
+    BREAK,
+    BLOCK
+}
+
+public boolean sableRagdollsCompatAllowGrabbingPlayerRagdolls = false;
+public boolean sableRagdollsCompatAllowGrabbingMobRagdolls = true;
+public double sableRagdollsCompatMobRagdollMaxSize = 1.0;
+public TreeAssemblyMode treeAssemblyMode = TreeAssemblyMode.AUTO;
+
+public static ServerConfig INSTANCE = new ServerConfig();
+
+private static double sanitizeDouble(double value, double fallback, double min, double max) {
+    if (!Double.isFinite(value)) {
+        return fallback;
+    }
+    return Math.max(min, Math.min(max, value));
+}
+
+private static int sanitizeInt(int value, int min, int max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+public void sanitize() {
+    maxForce = sanitizeDouble(maxForce, 90.0, 1.0, 1000000.0);
+    minDistance = sanitizeDouble(minDistance, 1.5, 0.1, 1024.0);
+    grabReachBonus = sanitizeDouble(grabReachBonus, 0.0, 0.0, 1024.0);
+    grabStabilization = sanitizeDouble(grabStabilization, 0.05, 0.0, 1.0);
+    strengthLevelMultiplier = sanitizeDouble(strengthLevelMultiplier, 1.5, 0.0, 100.0);
+    minHealthHungerStrengthFactor = sanitizeDouble(minHealthHungerStrengthFactor, 0.25, 0.05, 1.0);
+
+    if (surfMechanicalBlocks == null) {
+        surfMechanicalBlocks = new String[]{
+                "simulated:swivel_bearing",
+                "simulated:swivel_bearing_link_block",
+                "simulated:linear_bearing",
+                "simulated:linear_bearing_link_block",
+                "create:mechanical_bearing",
+                "create:clockwork_bearing",
+                "create:rope_pulley"
+        };
     }
 
-    public boolean sableRagdollsCompatAllowGrabbingPlayerRagdolls = false;
-    public boolean sableRagdollsCompatAllowGrabbingMobRagdolls = true;
-    public double sableRagdollsCompatMobRagdollMaxSize = 1.0;
-    public TreeAssemblyMode treeAssemblyMode = TreeAssemblyMode.AUTO;
+    scrollMinDistance = sanitizeDouble(scrollMinDistance, 1.0, 0.5, 5.0);
+    scrollMaxDistance = sanitizeDouble(scrollMaxDistance, 256.0, 2.0, 256.0);
+    if (scrollMinDistance > scrollMaxDistance) {
+        scrollMaxDistance = scrollMinDistance;
+    }
+    scrollSpeedReduction = sanitizeDouble(scrollSpeedReduction, 0.8, 0.0, 1.0);
 
-    public static ServerConfig INSTANCE = new ServerConfig();
+    minAngularForceForSmallObjects = sanitizeDouble(minAngularForceForSmallObjects, 5.0, 0.0, 100.0);
+    maxRotationSpeed = sanitizeDouble(maxRotationSpeed, 0.08, 0.0, 3.14);
+    rotationMassDampingFactor = sanitizeDouble(rotationMassDampingFactor, 0.05, 0.0, 100.0);
+    rotationTicksWindow = sanitizeInt(rotationTicksWindow, 1, 1200);
+    rotationRebuildThreshold = sanitizeDouble(rotationRebuildThreshold, 0.3, 0.01, 3.14);
 
-    public static void load() {
-        Path path = FILE.toPath();
-        Path backupPath = path.resolveSibling(FILE.getName() + ".backup");
+    angularDamping = sanitizeDouble(angularDamping, 300.0, 1.0, 10000000.0);
+    rotatingAngularStiffnessBase = sanitizeDouble(rotatingAngularStiffnessBase, 0.8, 0.0, 1000.0);
+    rotatingAngularStiffnessRange = sanitizeDouble(rotatingAngularStiffnessRange, 1.5, 0.0, 5000.0);
+    swayAngularStiffnessBase = sanitizeDouble(swayAngularStiffnessBase, 0.5, 0.0, 1000.0);
+    swayAngularStiffnessRange = sanitizeDouble(swayAngularStiffnessRange, 2.0, 0.0, 5000.0);
+    stabilizationExponent = sanitizeDouble(stabilizationExponent, 2.0, 0.1, 10.0);
+    rotationStabilization = sanitizeDouble(rotationStabilization, 0.3, 0.0, 1.0);
 
-        try {
-            if (Files.exists(path)) {
-                ServerConfig loaded;
-                try (FileReader reader = new FileReader(FILE)) {
-                    loaded = GSON.fromJson(reader, ServerConfig.class);
+    angularBrakeThreshold = sanitizeDouble(angularBrakeThreshold, 0.3, 0.0, 3.14);
+    angularBrakeMultiplier = sanitizeDouble(angularBrakeMultiplier, 8.0, 1.0, 100.0);
+    freePivotDampingMultiplier = sanitizeDouble(freePivotDampingMultiplier, 5.0, 0.0, 100.0);
+
+    barehandedAssemblySpeedMultiplier = sanitizeDouble(barehandedAssemblySpeedMultiplier, 1.0, 0.1, 1000.0);
+    barehandedAssemblyMaxDistance = sanitizeDouble(barehandedAssemblyMaxDistance, 2.5, 1.0, 1024.0);
+    assemblyServerDistanceTolerance = sanitizeDouble(assemblyServerDistanceTolerance, 1.0, 0.0, 1024.0);
+    assemblyClientDistanceTolerance = sanitizeDouble(assemblyClientDistanceTolerance, 1.5, 0.0, 1024.0);
+    fastLiftAssemblyTicks = sanitizeInt(fastLiftAssemblyTicks, 1, 12000);
+    pullThreshold = sanitizeDouble(pullThreshold, 0.05, 0.0, 100.0);
+    pullResistanceMultiplier = sanitizeDouble(pullResistanceMultiplier, 0.6, 0.0, 1000.0);
+    assemblyMovementDamping = sanitizeDouble(assemblyMovementDamping, 0.5, 0.0, 1.0);
+    assemblyTetherStiffness = sanitizeDouble(assemblyTetherStiffness, 0.5, 0.0, 10.0);
+    assemblyMaxStretchBuffer = sanitizeDouble(assemblyMaxStretchBuffer, 2.0, 0.0, 20.0);
+
+    blockLimit = sanitizeInt(blockLimit, 0, 10000);
+
+    impactForceThreshold = sanitizeDouble(impactForceThreshold, 3.55, 1.0, 1000.0);
+    impactMinSpeed = sanitizeDouble(impactMinSpeed, 0.55, 0.0, 10.0);
+    impactContactDistance = sanitizeDouble(impactContactDistance, 1.5, 0.0, 10.0);
+impactSlowdownRatio = sanitizeDouble(impactSlowdownRatio, 0.35, 0.01, 0.50);
+impactThrowSpeedRatio = sanitizeDouble(impactThrowSpeedRatio, 2.0, 1.0, 5.0);
+impactRotationTolerance = sanitizeDouble(impactRotationTolerance, 25.0, 0.0, 45.0);
+impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.35, 0.0, 0.5);
+
+    keybindRotationTolerance = sanitizeDouble(keybindRotationTolerance, 45.0, 0.0, 45.0);
+    keybindPositionTolerance = sanitizeDouble(keybindPositionTolerance, 0.5, 0.0, 0.5);
+
+    selfCollisionIgnoreDistanceSq = sanitizeDouble(selfCollisionIgnoreDistanceSq, 4.0, 0.0, 1000.0);
+    disassembleBlockLimit = sanitizeInt(disassembleBlockLimit, 0, 50000);
+
+    standingOnGrabSuspendTicks = sanitizeInt(standingOnGrabSuspendTicks, 0, 12000);
+    grabProximityEyeSuspendDistance = sanitizeDouble(grabProximityEyeSuspendDistance, 0.8, 0.0, 1024.0);
+    grabProximityBodySuspendDistance = sanitizeDouble(grabProximityBodySuspendDistance, 0.6, 0.0, 1024.0);
+    tensionSuspendThreshold = sanitizeDouble(tensionSuspendThreshold, 3.0, 0.0, 10000.0);
+    tensionBreakThreshold = sanitizeDouble(tensionBreakThreshold, 4.5, 0.0, 10000.0);
+    if (tensionSuspendThreshold > tensionBreakThreshold) {
+        tensionBreakThreshold = tensionSuspendThreshold;
+    }
+    creativeTensionSuspendThreshold = sanitizeDouble(creativeTensionSuspendThreshold, 64.0, 0.0, 10000.0);
+    creativeTensionBreakThreshold = sanitizeDouble(creativeTensionBreakThreshold, 96.0, 0.0, 10000.0);
+    if (creativeTensionSuspendThreshold > creativeTensionBreakThreshold) {
+        creativeTensionBreakThreshold = creativeTensionSuspendThreshold;
+    }
+
+    maxPlayerVelocityYUp = sanitizeDouble(maxPlayerVelocityYUp, 2.5, 0.0, 1000.0);
+    maxPlayerVelocityYDown = sanitizeDouble(maxPlayerVelocityYDown, -4.0, -1000.0, 0.0);
+    maxPlayerVelocityXZ = sanitizeDouble(maxPlayerVelocityXZ, 2.5, 0.0, 1000.0);
+
+stiffness = sanitizeDouble(stiffness, 800.0, 1.0, 10000000.0);
+damping = sanitizeDouble(damping, 65.0, 1.0, 10000000.0);
+creativeStrengthMultiplier = sanitizeDouble(creativeStrengthMultiplier, 10.0, 1.0, 10000.0);
+    speedStiffnessMultiplierFactor = sanitizeDouble(speedStiffnessMultiplierFactor, 2.5, 0.0, 100000.0);
+    maxSpeedStiffnessMultiplier = sanitizeDouble(maxSpeedStiffnessMultiplier, 3.5, 1.0, 10004.0);
+
+    baseAngularForceFactor = sanitizeDouble(baseAngularForceFactor, 0.03, 0.0, 1.0);
+    stableAngularForceMassBase = sanitizeDouble(stableAngularForceMassBase, 10.0, 0.0, 1000000.0);
+    stableAngularForceMassFactor = sanitizeDouble(stableAngularForceMassFactor, 0.5, 0.0, 100000.0);
+
+    heavyObjectMassCurveMultiplier = sanitizeDouble(heavyObjectMassCurveMultiplier, 1.5, 0.0, 100.0);
+    heavyObjectMaxForceFactor = sanitizeDouble(heavyObjectMaxForceFactor, 0.4, 0.0, 10.0);
+    grabElasticityStiffnessFactor = sanitizeDouble(grabElasticityStiffnessFactor, 0.65, 0.0, 10.0);
+    grabElasticityDampingFactor = sanitizeDouble(grabElasticityDampingFactor, 0.85, 0.0, 10.0);
+    swayStiffnessEdgeFactor = sanitizeDouble(swayStiffnessEdgeFactor, 0.7, 0.0, 10.0);
+    swayStiffnessEdgeRangeFactor = sanitizeDouble(swayStiffnessEdgeRangeFactor, 0.45, 0.0, 10.0);
+
+    baseMovementPenalty = sanitizeDouble(baseMovementPenalty, 0.0, 0.0, 1.0);
+    weightPenaltyMultiplier = sanitizeDouble(weightPenaltyMultiplier, 0.02, 0.0, 5.0);
+    tensionPenaltyMultiplier = sanitizeDouble(tensionPenaltyMultiplier, 0.05, 0.0, 5.0);
+    kineticPenaltyMultiplier = sanitizeDouble(kineticPenaltyMultiplier, 0.02, 0.0, 5.0);
+    minSpeedWhileGrabbing = sanitizeDouble(minSpeedWhileGrabbing, 0.05, 0.0, 1.0);
+    tensionPenaltyStartOffset = sanitizeDouble(tensionPenaltyStartOffset, 0.5, 0.0, 100.0);
+    tensionPenaltyMaxDistance = sanitizeDouble(tensionPenaltyMaxDistance, 5.0, 0.1, 1000.0);
+    kineticPenaltyReferenceSpeed = sanitizeDouble(kineticPenaltyReferenceSpeed, 1.0, 0.1, 100.0);
+
+    physicsGravity = sanitizeDouble(physicsGravity, 9.81, 0.1, 1000.0);
+    maxMovementPenalty = sanitizeDouble(maxMovementPenalty, 0.85, 0.0, 1.0);
+    jumpPreventionThreshold = sanitizeDouble(jumpPreventionThreshold, 0.7, 0.0, 1.0);
+    sneakPreventionThreshold = sanitizeDouble(sneakPreventionThreshold, 0.3, 0.0, 1.0);
+    maxCameraPenalty = sanitizeDouble(maxCameraPenalty, 0.5, 0.0, 1.0);
+
+    armStretchTolerance = sanitizeDouble(armStretchTolerance, 0.3, 0.0, 50.0);
+    tetherStiffnessBase = sanitizeDouble(tetherStiffnessBase, 0.15, 0.0, 10.0);
+    tetherStiffnessMultiplier = sanitizeDouble(tetherStiffnessMultiplier, 0.85, 0.0, 50.0);
+    tetherVerticalSmoothing = sanitizeDouble(tetherVerticalSmoothing, 0.4, 0.0, 1.0);
+    recoilVelocityThreshold = sanitizeDouble(recoilVelocityThreshold, 0.01, 0.0, 1.0);
+    tetherHardEscapeBuffer = sanitizeDouble(tetherHardEscapeBuffer, 2.0, 0.0, 100.0);
+
+    exhaustionIdleRate = sanitizeDouble(exhaustionIdleRate, 0.03, 0.0, 1.0);
+    exhaustionMovementRate = sanitizeDouble(exhaustionMovementRate, 0.05, 0.0, 1.0);
+    exhaustionTensionRate = sanitizeDouble(exhaustionTensionRate, 0.04, 0.0, 1.0);
+    exhaustionForceRate = sanitizeDouble(exhaustionForceRate, 0.04, 0.0, 1.0);
+    exhaustionPassiveThreshold = sanitizeDouble(exhaustionPassiveThreshold, 20.0, 0.0, 1000.0);
+    exhaustionSupportHeightThreshold = sanitizeDouble(exhaustionSupportHeightThreshold, 0.8, 0.0, 10.0);
+    exhaustionLowSupportMultiplier = sanitizeDouble(exhaustionLowSupportMultiplier, 0.5, 0.0, 1.0);
+    exhaustionMaxOverStretch = sanitizeDouble(exhaustionMaxOverStretch, 2.0, 0.0, 100.0);
+    exhaustionKineticReferenceSpeed = sanitizeDouble(exhaustionKineticReferenceSpeed, 3.0, 0.1, 100.0);
+    exhaustionVerticalWeightFactor = sanitizeDouble(exhaustionVerticalWeightFactor, 4.0, 0.0, 100.0);
+
+    minPhysicsMass = sanitizeDouble(minPhysicsMass, 0.01, 0.0, 100.0);
+
+leadVelocityThreshold = sanitizeDouble(leadVelocityThreshold, 0.12, 0.0, 100.0);
+leadPredictionFactor = sanitizeDouble(leadPredictionFactor, 0.25, 0.0, 100.0);
+leadDownwardClamp = sanitizeDouble(leadDownwardClamp, 0.0, -100.0, 0.0);
+creativeMaxMotorForce = sanitizeDouble(creativeMaxMotorForce, 1e12, 1.0, 1e15);
+maxReleaseLinearSpeed = sanitizeDouble(maxReleaseLinearSpeed, 4.5, 0.5, 30.0);
+maxReleaseAngularSpeed = sanitizeDouble(maxReleaseAngularSpeed, 2.0, 0.1, 15.0);
+    sableRagdollsCompatMobRagdollMaxSize = sanitizeDouble(sableRagdollsCompatMobRagdollMaxSize, 1.0, 0.1, 1000.0);
+    if (treeAssemblyMode == null) {
+        treeAssemblyMode = TreeAssemblyMode.AUTO;
+    }
+}
+
+public static void load() {
+    Path path = FILE.toPath();
+    Path backupPath = path.resolveSibling(FILE.getName() + ".backup");
+
+    try {
+        if (Files.exists(path)) {
+            ServerConfig loaded;
+            try (FileReader reader = new FileReader(FILE)) {
+                loaded = GSON.fromJson(reader, ServerConfig.class);
+            }
+
+            if (loaded != null) {
+                if (loaded.treeAssemblyMode == null) {
+                    loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
+if (loaded.configVersion < CONFIG_VERSION) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15) {
+int oldVersion = loaded.configVersion;
+if (oldVersion == 13) {
+loaded.enableHealthHungerStrengthScaling = false;
+loaded.minHealthHungerStrengthFactor = 0.25;
+}
+if (oldVersion <= 14) {
+loaded.allowHeldSubLevelInteraction = true;
+if (Math.abs(loaded.tensionSuspendThreshold - 3.5) < 1e-6
+&& Math.abs(loaded.tensionBreakThreshold - 3.0) < 1e-6) {
+loaded.tensionSuspendThreshold = 3.0;
+loaded.tensionBreakThreshold = 4.5;
+} else if (loaded.tensionSuspendThreshold > loaded.tensionBreakThreshold) {
+loaded.tensionBreakThreshold = loaded.tensionSuspendThreshold;
+}
+if (Math.abs(loaded.creativeTensionSuspendThreshold - 64.0) < 1e-6
+&& Math.abs(loaded.creativeTensionBreakThreshold - 64.0) < 1e-6) {
+loaded.creativeTensionSuspendThreshold = 64.0;
+loaded.creativeTensionBreakThreshold = 96.0;
+}
+}
+if (Math.abs(loaded.impactSlowdownRatio - 0.1) < 1e-6) {
+loaded.impactSlowdownRatio = 0.35;
+}
+if (Math.abs(loaded.impactRotationTolerance - 45.0) < 1e-6) {
+loaded.impactRotationTolerance = 25.0;
+}
+if (Math.abs(loaded.impactPositionTolerance - 0.5) < 1e-6) {
+loaded.impactPositionTolerance = 0.35;
+}
+if (Math.abs(loaded.damping - 45.0) < 1e-6) {
+loaded.damping = 65.0;
+}
+if (Math.abs(loaded.leadPredictionFactor - 0.5) < 1e-6) {
+loaded.leadPredictionFactor = 0.25;
+}
+loaded.configVersion = CONFIG_VERSION;
+loaded.sanitize();
+INSTANCE = loaded;
+save();
+LOGGER.info("Sable Barehanded server config migrated v{} -> v{}", oldVersion, INSTANCE.configVersion);
+} else {
+                        LOGGER.warn("Sable Barehanded server config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
+                                loaded.configVersion, CONFIG_VERSION, FILE.getName());
 
-                if (loaded != null) {
-                    if (loaded.treeAssemblyMode == null) {
-                        loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
+                        Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
+
+                        INSTANCE = new ServerConfig();
+                        INSTANCE.sanitize();
+                        save();
                     }
-                    if (loaded.configVersion < INSTANCE.configVersion) {
-                        if (loaded.configVersion == 13) {
-                            loaded.enableHealthHungerStrengthScaling = false;
-                            loaded.minHealthHungerStrengthFactor = 0.25;
-                            loaded.configVersion = INSTANCE.configVersion;
-                            INSTANCE = loaded;
-                            save();
-                            LOGGER.info("Sable Barehanded server config migrated v13 -> v{}", INSTANCE.configVersion);
-                        } else {
-                            LOGGER.warn("Sable Barehanded server config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
-                                    loaded.configVersion, INSTANCE.configVersion, FILE.getName());
-
-                            Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
-
-                            save();
-                        }
-                    } else {
-                        INSTANCE = loaded;
-                    }
+                } else {
+                    loaded.sanitize();
+                    INSTANCE = loaded;
                 }
-            } else {
-                save();
             }
-        } catch (Exception e) {
-            LOGGER.error("Failed to load server config", e);
+        } else {
+            INSTANCE.sanitize();
+            save();
         }
+    } catch (Exception e) {
+        LOGGER.error("Failed to load server config", e);
     }
+}
 
-    public static void save() {
-        try {
-            if (!FILE.getParentFile().exists()) {
-                FILE.getParentFile().mkdirs();
-            }
-            try (FileWriter writer = new FileWriter(FILE)) {
-                GSON.toJson(INSTANCE, writer);
-            }
-        } catch (Exception e) {
-            LOGGER.error("Failed to save server config", e);
+public static void save() {
+    try {
+        INSTANCE.sanitize();
+        if (!FILE.getParentFile().exists()) {
+            FILE.getParentFile().mkdirs();
         }
+        try (FileWriter writer = new FileWriter(FILE)) {
+            GSON.toJson(INSTANCE, writer);
+        }
+    } catch (Exception e) {
+        LOGGER.error("Failed to save server config", e);
     }
+}
+
 }

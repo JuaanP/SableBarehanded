@@ -4,9 +4,11 @@ import com.google.gson.Gson;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.network.*;
 import dev.juaanp.barehanded.physics.GrabPhysicsController;
+import dev.juaanp.barehanded.physics.ImpactDisassembleHandler;
 import dev.juaanp.barehanded.physics.ServerGrabManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -98,6 +100,11 @@ public class BarehandedFabric implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerGrabManager.onPlayerLoggedOut(handler.getPlayer());
+        });
+
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            ServerGrabManager.clearAll();
+            ImpactDisassembleHandler.clearAll();
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {

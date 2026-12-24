@@ -3,6 +3,8 @@ package dev.juaanp.barehanded.client;
 import dev.juaanp.barehanded.Constants;
 import dev.juaanp.barehanded.config.ClientConfig;
 import dev.juaanp.barehanded.config.ServerConfig;
+import dev.juaanp.barehanded.client.handler.ClientRenderState;
+import dev.juaanp.barehanded.physics.GrabCollisionHandler;
 import dev.juaanp.barehanded.platform.Services;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -58,6 +60,13 @@ public class NeoForgeClient {
 
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientTickOrchestrator.reset();
+        ClientGrabSession.reset();
+        ClientAssemblyTracker.reset();
+        ClientPayloadHandler.reset();
+        ClientInputTracker.reset();
+        ClientRenderState.reset();
+        GrabCollisionHandler.clearClientGhostStates();
         ServerConfig.load();
         ClientConfig.load();
     }

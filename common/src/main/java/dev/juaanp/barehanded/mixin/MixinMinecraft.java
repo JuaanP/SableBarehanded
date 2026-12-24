@@ -25,10 +25,10 @@ public class MixinMinecraft {
         }
     }
 
-    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
-    private void barehanded$onStartUseItem(CallbackInfo ci) {
-        if (ClientInteractionHandler.shouldCancelInteraction()) {
-            ci.cancel();
-        }
-    }
+@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+private void barehanded$onStartUseItem(CallbackInfo ci) {
+if (ClientInteractionHandler.shouldCancelUse()) {
+ci.cancel();
+}
+}
 }

@@ -13,57 +13,69 @@ import java.util.Set;
 
 public class GrabSessionHelper {
 
-    private static Set<ResourceLocation> dangerousBlockCache = null;
+private static volatile Set<ResourceLocation> dangerousBlockCache = null;
 
-    private static Set<ResourceLocation> getSurfBlocks() {
-        if (dangerousBlockCache == null) {
-            dangerousBlockCache = new HashSet<>();
-            for (String blockName : ServerConfig.INSTANCE.surfMechanicalBlocks) {
+public static void clearCache() {
+    dangerousBlockCache = null;
+}
+
+private static Set<ResourceLocation> getSurfBlocks() {
+    Set<ResourceLocation> cache = dangerousBlockCache;
+    if (cache == null) {
+        cache = new HashSet<>();
+        String[] configured = ServerConfig.INSTANCE.surfMechanicalBlocks;
+        if (configured != null) {
+            for (String blockName : configured) {
                 try {
                     if (blockName != null && !blockName.isEmpty()) {
                         ResourceLocation loc = ResourceLocation.parse(blockName);
-                        dangerousBlockCache.add(loc);
+                        cache.add(loc);
                     }
-                } catch (Exception e) {
+                } catch (Exception ignored) {
                 }
             }
         }
-        return dangerousBlockCache;
+        dangerousBlockCache = cache;
     }
+    return cache;
+}
 
-    public static boolean containsSurfMechanicalBlocks(ServerSubLevel subLevel) {
-        Set<ResourceLocation> dangerousBlocks = getSurfBlocks();
-        if (dangerousBlocks.isEmpty()) return false;
+public static boolean containsSurfMechanicalBlocks(ServerSubLevel subLevel) {
+    Set<ResourceLocation> dangerousBlocks = getSurfBlocks();
+    if (dangerousBlocks.isEmpty()) return false;
 
-        ServerLevel level = (ServerLevel) subLevel.getLevel();
-        if (level == null) return false;
+    ServerLevel level = (ServerLevel) subLevel.getLevel();
+    if (level == null) return false;
 
-        for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
-            if (chunk == null || chunk.getBoundingBox() == null) continue;
+    BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
+        if (chunk == null || chunk.getBoundingBox() == null) continue;
 
-            var bounds = chunk.getBoundingBox();
-            int minX = bounds.minX() + chunk.getPos().getMinBlockX();
-            int maxX = bounds.maxX() + chunk.getPos().getMinBlockX();
-            int minZ = bounds.minZ() + chunk.getPos().getMinBlockZ();
-            int maxZ = bounds.maxZ() + chunk.getPos().getMinBlockZ();
+        var bounds = chunk.getBoundingBox();
+        int minX = bounds.minX() + chunk.getPos().getMinBlockX();
+        int maxX = bounds.maxX() + chunk.getPos().getMinBlockX();
+        int minZ = bounds.minZ() + chunk.getPos().getMinBlockZ();
+        int maxZ = bounds.maxZ() + chunk.getPos().getMinBlockZ();
 
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                        BlockPos pos = new BlockPos(x, y, z);
-                        BlockState state = level.getBlockState(pos);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                    pos.set(x, y, z);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.isAir()) continue;
 
-                        ResourceLocation blockId = state.getBlock().builtInRegistryHolder()
-                                .key().location();
+                    ResourceLocation blockId = state.getBlock().builtInRegistryHolder()
+                            .key().location();
 
-                        if (dangerousBlocks.contains(blockId)) {
-                            return true;
-                        }
+                    if (dangerousBlocks.contains(blockId)) {
+                        return true;
                     }
                 }
             }
         }
-
-        return false;
     }
+
+    return false;
+}
+
 }

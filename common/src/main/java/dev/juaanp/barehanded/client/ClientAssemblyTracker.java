@@ -55,12 +55,18 @@ public class ClientAssemblyTracker {
         return Vec3.atCenterOf(assemblyTargetPos);
     }
 
-    public static void tickAssemblyTether(Minecraft mc) {
-        if (!isActive() || assemblyTargetPos == null || mc.player == null) return;
+public static void tickAssemblyTether(Minecraft mc) {
+if (!isActive() || assemblyTargetPos == null || mc.player == null) return;
 
-        Vec3 targetCenter = getTargetGlobalCenter();
-        Vec3 playerEye = mc.player.getEyePosition();
-        double currentDist = playerEye.distanceTo(targetCenter);
+    if (assemblySubLevel != null && assemblySubLevel.isRemoved()) {
+        cancel();
+        return;
+    }
+
+    Vec3 targetCenter = getTargetGlobalCenter();
+    Vec3 playerEye = mc.player.getEyePosition();
+    double currentDist = playerEye.distanceTo(targetCenter);
+
         double maxDist = ServerConfig.INSTANCE.barehandedAssemblyMaxDistance;
         double buffer = ServerConfig.INSTANCE.assemblyMaxStretchBuffer;
 
@@ -111,15 +117,16 @@ public class ClientAssemblyTracker {
         if (!requiresPulling) {
             targetPull = 1.0F;
             shouldAdvanceCharge = true;
-        } else {
-            if (stretch > ServerConfig.INSTANCE.pullThreshold) {
-                targetPull = 1.0F;
-                shouldAdvanceCharge = true;
-            } else if (stretch > 0.05) {
-                targetPull = (float) (stretch / ServerConfig.INSTANCE.pullThreshold);
-                shouldAdvanceCharge = true;
-            }
-        }
+} else {
+double pullThreshold = ServerConfig.INSTANCE.pullThreshold;
+if (pullThreshold <= 0.0 || stretch > pullThreshold) {
+targetPull = 1.0F;
+shouldAdvanceCharge = true;
+} else if (stretch > 0.05) {
+targetPull = (float) Math.min(1.0, stretch / pullThreshold);
+shouldAdvanceCharge = true;
+}
+}
 
         if (!smoothPullIntensityInitialized) {
             smoothPullIntensity = targetPull;
@@ -150,10 +157,12 @@ public class ClientAssemblyTracker {
         if (!ClientConfig.INSTANCE.enableClientAssembly || !ServerConfig.INSTANCE.enableBarehandedAssembly) return false;
         if (!isSneaking && !viaGrabKey) return false;
 
-        BlockPos currentPos = blockHit.getBlockPos();
-        Vector3d hitPos = new Vector3d(blockHit.getLocation().x, blockHit.getLocation().y, blockHit.getLocation().z);
-        SubLevel subLevel = Sable.HELPER.getContaining(mc.level, hitPos);
-
+BlockPos currentPos = blockHit.getBlockPos();
+SubLevel subLevel = Sable.HELPER.getContaining(mc.level, currentPos);
+if (subLevel == null) {
+Vector3d hitPos = new Vector3d(blockHit.getLocation().x, blockHit.getLocation().y, blockHit.getLocation().z);
+subLevel = Sable.HELPER.getContaining(mc.level, hitPos);
+}
         if (subLevel != null && (!isAltDown || !ServerConfig.INSTANCE.enableRipOffBlocks)) return false;
 
         Level levelToUse = subLevel != null ? subLevel.getLevel() : mc.level;

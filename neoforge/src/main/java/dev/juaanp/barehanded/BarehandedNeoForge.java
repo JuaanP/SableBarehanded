@@ -8,6 +8,7 @@ import dev.juaanp.barehanded.compat.RagdollCompatService;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.network.*;
 import dev.juaanp.barehanded.physics.GrabPhysicsController;
+import dev.juaanp.barehanded.physics.ImpactDisassembleHandler;
 import dev.juaanp.barehanded.physics.ServerGrabManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +19,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -41,6 +43,7 @@ public class BarehandedNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onPlayerDeath);
         NeoForge.EVENT_BUS.addListener(this::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(this::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopping);
 
         if (FMLEnvironment.dist.isClient()) {
             NeoForgeClient.init(modEventBus, modContainer);
@@ -58,6 +61,11 @@ public class BarehandedNeoForge {
             SyncConfigPacket packet = new SyncConfigPacket(GSON.toJson(ServerConfig.INSTANCE));
             PacketDistributor.sendToPlayer(serverPlayer, packet);
         }
+    }
+
+    private void onServerStopping(ServerStoppingEvent event) {
+        ServerGrabManager.clearAll();
+        ImpactDisassembleHandler.clearAll();
     }
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -97,7 +105,7 @@ public class BarehandedNeoForge {
         registrar.playToServer(RotateGrabPacket.TYPE, RotateGrabPacket.CODEC, (payload, context) ->
                 context.enqueueWork(() -> ServerPayloadHandler.handleRotateGrab((ServerPlayer) context.player(), payload)));
 
-        registrar.playBidirectional(
+        registrar.playToServer(
                 DisassembleRequestPacket.TYPE,
                 DisassembleRequestPacket.CODEC,
                 (payload, context) -> {
@@ -105,7 +113,7 @@ public class BarehandedNeoForge {
                 }
         );
 
-        registrar.playBidirectional(
+        registrar.playToServer(
                 AltStateC2SPacket.TYPE,
                 AltStateC2SPacket.CODEC,
                 (payload, context) -> {

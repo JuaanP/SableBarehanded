@@ -90,6 +90,10 @@ public class BarehandedConfigScreen {
                 ServerConfig.INSTANCE.preventGrabbingSubLevelsWithUngrabbableBlocks,
                 SERVER_DEFAULTS.preventGrabbingSubLevelsWithUngrabbableBlocks,
                 v -> ServerConfig.INSTANCE.preventGrabbingSubLevelsWithUngrabbableBlocks = v);
+        addBoolean(grab, eb, "allowHeldSubLevelInteraction",
+                ServerConfig.INSTANCE.allowHeldSubLevelInteraction,
+                SERVER_DEFAULTS.allowHeldSubLevelInteraction,
+                v -> ServerConfig.INSTANCE.allowHeldSubLevelInteraction = v);
 
         server.addEntry(grab.build());
     }
@@ -254,6 +258,8 @@ public class BarehandedConfigScreen {
         addDouble(advanced, eb, "swayStiffnessEdgeFactor", 0.0, 10.0, ServerConfig.INSTANCE.swayStiffnessEdgeFactor, SERVER_DEFAULTS.swayStiffnessEdgeFactor, v -> ServerConfig.INSTANCE.swayStiffnessEdgeFactor = v);
         addDouble(advanced, eb, "swayStiffnessEdgeRangeFactor", 0.0, 10.0, ServerConfig.INSTANCE.swayStiffnessEdgeRangeFactor, SERVER_DEFAULTS.swayStiffnessEdgeRangeFactor, v -> ServerConfig.INSTANCE.swayStiffnessEdgeRangeFactor = v);
         addDouble(advanced, eb, "freePivotDampingMultiplier", 0.0, 100.0, ServerConfig.INSTANCE.freePivotDampingMultiplier, SERVER_DEFAULTS.freePivotDampingMultiplier, v -> ServerConfig.INSTANCE.freePivotDampingMultiplier = v);
+        addDouble(advanced, eb, "maxReleaseLinearSpeed", 0.5, 30.0, ServerConfig.INSTANCE.maxReleaseLinearSpeed, SERVER_DEFAULTS.maxReleaseLinearSpeed, v -> ServerConfig.INSTANCE.maxReleaseLinearSpeed = v);
+        addDouble(advanced, eb, "maxReleaseAngularSpeed", 0.1, 15.0, ServerConfig.INSTANCE.maxReleaseAngularSpeed, SERVER_DEFAULTS.maxReleaseAngularSpeed, v -> ServerConfig.INSTANCE.maxReleaseAngularSpeed = v);
 
         server.addEntry(advanced.build());
     }

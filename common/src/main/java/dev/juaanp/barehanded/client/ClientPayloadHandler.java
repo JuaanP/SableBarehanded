@@ -14,8 +14,16 @@ import java.util.Set;
 import java.util.UUID;
 
 public class ClientPayloadHandler {
-    public static final Set<UUID> GRABBING_PLAYERS = new HashSet<>();
-    public static final Set<UUID> ASSEMBLING_PLAYERS = new java.util.HashSet<>();
+public static final Set< UUID > GRABBING_PLAYERS = new HashSet< UUID >();
+public static final Set< UUID > ASSEMBLING_PLAYERS = new HashSet< UUID >();
+public static void reset() {
+    clear();
+}
+
+public static void clear() {
+    GRABBING_PLAYERS.clear();
+    ASSEMBLING_PLAYERS.clear();
+}
 
     public static void handleStartGrabbingAnimation(StartGrabbingAnimationPacket packet) {
         Player player = getPlayerFromId(packet.entityId());

@@ -10,6 +10,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -23,55 +24,59 @@ import org.joml.Vector3f;
 
 public class RenderAnimationHandler {
 
-    public static void renderGrabArm(
-            AbstractClientPlayer player, InteractionHand hand,
-            float swingProgress, float equippedProgress, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer,
-            int combinedLight, EntityRenderDispatcher dispatcher, float ease) {
+public static void renderGrabArm(
+        AbstractClientPlayer player, InteractionHand hand,
+        float swingProgress, float equippedProgress, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer,
+        int combinedLight, EntityRenderDispatcher dispatcher, float ease) {
 
-        if (ClientConfig.INSTANCE.hideFirstPersonArms || ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
+    if (ClientConfig.INSTANCE.hideFirstPersonArms || ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
+    if (dispatcher == null) return;
+    EntityRenderer<? super AbstractClientPlayer> renderer = dispatcher.getRenderer(player);
+    if (!(renderer instanceof PlayerRenderer playerRenderer)) return;
 
-        boolean isMainHand = (hand == InteractionHand.MAIN_HAND);
-        boolean isVanillaVisible = isMainHand || !stack.isEmpty();
-        boolean needsSwapOffset = !stack.isEmpty() || !isVanillaVisible;
+    boolean isMainHand = (hand == InteractionHand.MAIN_HAND);
+    boolean isVanillaVisible = isMainHand || !stack.isEmpty();
+    boolean needsSwapOffset = !stack.isEmpty() || !isVanillaVisible;
 
-        HumanoidArm arm = isMainHand ? player.getMainArm() : player.getMainArm().getOpposite();
-        boolean isRight = (arm == HumanoidArm.RIGHT);
-        float side = isRight ? 1.0F : -1.0F;
+    HumanoidArm arm = isMainHand ? player.getMainArm() : player.getMainArm().getOpposite();
+    boolean isRight = (arm == HumanoidArm.RIGHT);
+    float side = isRight ? 1.0F : -1.0F;
 
-        PoseStack vanillaStack = new PoseStack();
-        vanillaStack.translate(side * 0.64F, -0.6F + equippedProgress * -0.6F, -0.72F);
-        vanillaStack.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
-        vanillaStack.translate(side * -1.0F, 3.6F, 3.5F);
-        vanillaStack.mulPose(Axis.ZP.rotationDegrees(side * 120.0F));
-        vanillaStack.mulPose(Axis.XP.rotationDegrees(200.0F));
-        vanillaStack.mulPose(Axis.YP.rotationDegrees(side * -135.0F));
-        vanillaStack.translate(side * 5.6F, 0.0F, 0.0F);
-        Matrix4f matVanilla = vanillaStack.last().pose();
+    PoseStack vanillaStack = new PoseStack();
+    vanillaStack.translate(side * 0.64F, -0.6F + equippedProgress * -0.6F, -0.72F);
+    vanillaStack.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
+    vanillaStack.translate(side * -1.0F, 3.6F, 3.5F);
+    vanillaStack.mulPose(Axis.ZP.rotationDegrees(side * 120.0F));
+    vanillaStack.mulPose(Axis.XP.rotationDegrees(200.0F));
+    vanillaStack.mulPose(Axis.YP.rotationDegrees(side * -135.0F));
+    vanillaStack.translate(side * 5.6F, 0.0F, 0.0F);
+    Matrix4f matVanilla = vanillaStack.last().pose();
 
-        PoseStack customStack = new PoseStack();
-        customStack.translate(
-                side * (float) ClientConfig.INSTANCE.grabArmOffsetX,
-                (float) ClientConfig.INSTANCE.grabArmOffsetY + equippedProgress * -0.6F,
-                (float) ClientConfig.INSTANCE.grabArmOffsetZ
-        );
-        customStack.mulPose(Axis.XP.rotationDegrees(-60.0F));
-        customStack.mulPose(Axis.YP.rotationDegrees(side * 5.0F));
-        customStack.mulPose(Axis.ZP.rotationDegrees(side * 15.0F));
-        customStack.mulPose(Axis.YP.rotationDegrees(side * 200.0F));
-        Matrix4f matCustom = customStack.last().pose();
+    PoseStack customStack = new PoseStack();
+    customStack.translate(
+            side * (float) ClientConfig.INSTANCE.grabArmOffsetX,
+            (float) ClientConfig.INSTANCE.grabArmOffsetY + equippedProgress * -0.6F,
+            (float) ClientConfig.INSTANCE.grabArmOffsetZ
+    );
+    customStack.mulPose(Axis.XP.rotationDegrees(-60.0F));
+    customStack.mulPose(Axis.YP.rotationDegrees(side * 5.0F));
+    customStack.mulPose(Axis.ZP.rotationDegrees(side * 15.0F));
+    customStack.mulPose(Axis.YP.rotationDegrees(side * 200.0F));
+    Matrix4f matCustom = customStack.last().pose();
 
-        Vector3f transVanilla = matVanilla.getTranslation(new Vector3f());
-        Vector3f transCustom = matCustom.getTranslation(new Vector3f());
-        Quaternionf rotVanilla = matVanilla.getNormalizedRotation(new Quaternionf());
-        Quaternionf rotCustom = matCustom.getNormalizedRotation(new Quaternionf());
+    Vector3f transVanilla = matVanilla.getTranslation(new Vector3f());
+    Vector3f transCustom = matCustom.getTranslation(new Vector3f());
+    Quaternionf rotVanilla = matVanilla.getNormalizedRotation(new Quaternionf());
+    Quaternionf rotCustom = matCustom.getNormalizedRotation(new Quaternionf());
 
-        Vector3f lerpedTrans = transVanilla.lerp(transCustom, ease);
-        Quaternionf slerpedRot = rotVanilla.slerp(rotCustom, ease);
+    Vector3f lerpedTrans = transVanilla.lerp(transCustom, ease);
+    Quaternionf slerpedRot = rotVanilla.slerp(rotCustom, ease);
 
-        float customArmYOffset = needsSwapOffset ? -(1.0F - ease) * 1.5F : 0.0F;
-        float dip = (float) Math.sin(ease * Math.PI);
+    float customArmYOffset = needsSwapOffset ? -(1.0F - ease) * 1.5F : 0.0F;
+    float dip = (float) Math.sin(ease * Math.PI);
 
-        poseStack.pushPose();
+    poseStack.pushPose();
+    try {
         poseStack.translate(lerpedTrans.x(), lerpedTrans.y() - (0.8F * dip) + customArmYOffset, lerpedTrans.z());
         poseStack.mulPose(Axis.XP.rotationDegrees(50.0F * dip));
 
@@ -83,7 +88,6 @@ public class RenderAnimationHandler {
 
         poseStack.mulPose(slerpedRot);
 
-        PlayerRenderer playerRenderer = (PlayerRenderer) dispatcher.getRenderer(player);
         PlayerModel<AbstractClientPlayer> model = playerRenderer.getModel();
 
         ModelPart armPart = isRight ? model.rightArm : model.leftArm;
@@ -109,50 +113,55 @@ public class RenderAnimationHandler {
         float defaultY = isSlim ? 2.5F : 2.0F;
         float defaultX = isRight ? -5.0F : 5.0F;
 
-        armPart.x = defaultX;
-        armPart.y = defaultY;
-        armPart.z = 0.0F;
-        armPart.xRot = 0.0F;
-        armPart.yRot = 0.0F;
-        armPart.zRot = 0.0F;
-        armPart.visible = true;
+        boolean prevRenderingCustomArm = ClientRenderState.isRenderingCustomArm;
+        try {
+            armPart.x = defaultX;
+            armPart.y = defaultY;
+            armPart.z = 0.0F;
+            armPart.xRot = 0.0F;
+            armPart.yRot = 0.0F;
+            armPart.zRot = 0.0F;
+            armPart.visible = true;
 
-        sleevePart.x = defaultX;
-        sleevePart.y = defaultY;
-        sleevePart.z = 0.0F;
-        sleevePart.xRot = 0.0F;
-        sleevePart.yRot = 0.0F;
-        sleevePart.zRot = 0.0F;
-        sleevePart.visible = true;
+            sleevePart.x = defaultX;
+            sleevePart.y = defaultY;
+            sleevePart.z = 0.0F;
+            sleevePart.xRot = 0.0F;
+            sleevePart.yRot = 0.0F;
+            sleevePart.zRot = 0.0F;
+            sleevePart.visible = true;
 
-        ClientRenderState.isRenderingCustomArm = true;
+            ClientRenderState.isRenderingCustomArm = true;
 
-        ResourceLocation texture = playerRenderer.getTextureLocation(player);
+            ResourceLocation texture = playerRenderer.getTextureLocation(player);
 
-        VertexConsumer solidBuffer = buffer.getBuffer(RenderType.entitySolid(texture));
-        armPart.render(poseStack, solidBuffer, combinedLight, OverlayTexture.NO_OVERLAY);
+            VertexConsumer solidBuffer = buffer.getBuffer(RenderType.entitySolid(texture));
+            armPart.render(poseStack, solidBuffer, combinedLight, OverlayTexture.NO_OVERLAY);
 
-        VertexConsumer translucentBuffer = buffer.getBuffer(RenderType.entityTranslucent(texture));
-        sleevePart.render(poseStack, translucentBuffer, combinedLight, OverlayTexture.NO_OVERLAY);
+            VertexConsumer translucentBuffer = buffer.getBuffer(RenderType.entityTranslucent(texture));
+            sleevePart.render(poseStack, translucentBuffer, combinedLight, OverlayTexture.NO_OVERLAY);
+        } finally {
+            ClientRenderState.isRenderingCustomArm = prevRenderingCustomArm;
 
-        ClientRenderState.isRenderingCustomArm = false;
+            armPart.x = oldArmPosX;
+            armPart.y = oldArmPosY;
+            armPart.z = oldArmPosZ;
+            armPart.xRot = oldArmRotX;
+            armPart.yRot = oldArmRotY;
+            armPart.zRot = oldArmRotZ;
+            armPart.visible = oldArmVisible;
 
-        armPart.x = oldArmPosX;
-        armPart.y = oldArmPosY;
-        armPart.z = oldArmPosZ;
-        armPart.xRot = oldArmRotX;
-        armPart.yRot = oldArmRotY;
-        armPart.zRot = oldArmRotZ;
-        armPart.visible = oldArmVisible;
-
-        sleevePart.x = oldSleevePosX;
-        sleevePart.y = oldSleevePosY;
-        sleevePart.z = oldSleevePosZ;
-        sleevePart.xRot = oldSleeveRotX;
-        sleevePart.yRot = oldSleeveRotY;
-        sleevePart.zRot = oldSleeveRotZ;
-        sleevePart.visible = oldSleeveVisible;
-
+            sleevePart.x = oldSleevePosX;
+            sleevePart.y = oldSleevePosY;
+            sleevePart.z = oldSleevePosZ;
+            sleevePart.xRot = oldSleeveRotX;
+            sleevePart.yRot = oldSleeveRotY;
+            sleevePart.zRot = oldSleeveRotZ;
+            sleevePart.visible = oldSleeveVisible;
+        }
+    } finally {
         poseStack.popPose();
     }
+}
+
 }

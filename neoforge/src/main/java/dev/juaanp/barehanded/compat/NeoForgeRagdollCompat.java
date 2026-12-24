@@ -5,6 +5,9 @@ import dev.juaanp.barehanded.config.ServerConfig;
 import dev.leo.sableplayerragdoll.api.RagdollAPI;
 import dev.leo.sableplayerragdoll.api.RagdollSession;
 import dev.leo.sableplayerragdoll.mob.MobRagdollAssembly;
+import dev.leo.sableplayerragdoll.mob.MobRagdollSavedData;
+import dev.leo.sableplayerragdoll.mob.block.entity.MobRagdollPartBlockEntity;
+import dev.leo.sableplayerragdoll.physics.RagdollSessionManager;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -17,9 +20,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 
+import java.util.Map;
 import java.util.UUID;
 
 public final class NeoForgeRagdollCompat implements IRagdollCompat {
@@ -82,63 +87,113 @@ public final class NeoForgeRagdollCompat implements IRagdollCompat {
         }
     }
 
-    private LivingEntity findMobRagdollEntity(ServerSubLevel subLevel) {
-        try {
-            ServerLevel level = (ServerLevel) subLevel.getLevel();
-            for (Entity entity : level.getAllEntities()) {
-                if (entity instanceof LivingEntity living && RagdollAPI.isMobRagdolled(living)) {
-                    if (MobRagdollAssembly.isConverted(living.getUUID())
-                            && MobRagdollAssembly.isRagdollPart(subLevel.getUniqueId())) {
-                        return living;
-                    }
+private LivingEntity findMobRagdollEntity(ServerSubLevel subLevel) {
+if (subLevel == null || !(subLevel.getLevel() instanceof ServerLevel level)) {
+return null;
+}
+return findMobRagdollEntity(level, subLevel);
+}
+
+
+private LivingEntity findMobRagdollEntity(ServerLevel level, ServerSubLevel subLevel) {
+    if (level == null || subLevel == null) return null;
+    try {
+        UUID ownerId = findMobRagdollOwnerId(level, subLevel);
+        if (ownerId == null) return null;
+        Entity entity = level.getEntity(ownerId);
+        if (entity instanceof LivingEntity living && RagdollAPI.isMobRagdolled(living)) {
+            return living;
+        }
+    } catch (Throwable t) {
+        Constants.LOG.warn("[Barehanded] Failed to find mob ragdoll entity", t);
+    }
+    return null;
+}
+
+private UUID findMobRagdollOwnerId(ServerLevel level, ServerSubLevel subLevel) {
+    UUID subLevelId = subLevel.getUniqueId();
+    try {
+        MobRagdollSavedData savedData = MobRagdollSavedData.get(level);
+        if (savedData != null) {
+            for (Map.Entry<UUID, MobRagdollSavedData.Entry> entry : savedData.entries().entrySet()) {
+                MobRagdollSavedData.Entry data = entry.getValue();
+                if (data != null && data.partIds() != null && data.partIds().containsValue(subLevelId)) {
+                    return entry.getKey();
                 }
             }
-        } catch (Throwable t) {
-            Constants.LOG.warn("[Barehanded] Failed to find mob ragdoll entity", t);
         }
-        return null;
+    } catch (Throwable t) {
+        Constants.LOG.warn("[Barehanded] Failed to query MobRagdollSavedData for sublevel {}", subLevelId, t);
     }
 
-    private double getMobSize(LivingEntity mob) {
-        double width = mob.getBbWidth();
-        double height = mob.getBbHeight();
-        return Math.max(width, height);
-    }
-
-    @Override
-    public boolean containsRagdollBlocks(ServerSubLevel subLevel) {
-        if (!loaded || subLevel == null || subLevel.isRemoved()) return false;
-        if (subLevel.getPlot() == null) return false;
-
+    if (subLevel.getPlot() != null) {
         try {
-            ServerLevel level = (ServerLevel) subLevel.getLevel();
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
             for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
                 BoundingBox3ic bounds = chunk.getBoundingBox();
                 if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
+                int baseX = chunk.getPos().getMinBlockX();
+                int baseZ = chunk.getPos().getMinBlockZ();
                 for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
                     for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                         for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                            BlockPos pos = new BlockPos(
-                                    x + chunk.getPos().getMinBlockX(), y,
-                                    z + chunk.getPos().getMinBlockZ()
-                            );
-                            BlockState state = level.getBlockState(pos);
-                            if (!state.isAir()) {
-                                ResourceLocation blockId = state.getBlock()
-                                        .builtInRegistryHolder().key().location();
-                                if (RAGDOLL_MOD_ID.equals(blockId.getNamespace())) {
-                                    return true;
-                                }
+                            cursor.set(x + baseX, y, z + baseZ);
+                            BlockEntity blockEntity = level.getBlockEntity(cursor);
+                            if (blockEntity instanceof MobRagdollPartBlockEntity partBe && partBe.sourceEntityId() != null) {
+                                return partBe.sourceEntityId();
                             }
                         }
                     }
                 }
             }
         } catch (Throwable t) {
-            Constants.LOG.warn("[Barehanded] Failed to check ragdoll blocks in sublevel", t);
+            Constants.LOG.warn("[Barehanded] Failed to inspect mob ragdoll part block entities", t);
         }
-        return false;
     }
+    return null;
+}
+
+private double getMobSize(LivingEntity mob) {
+    double width = mob.getBbWidth();
+    double height = mob.getBbHeight();
+    return Math.max(width, height);
+}
+
+@Override
+public boolean containsRagdollBlocks(ServerSubLevel subLevel) {
+    if (!loaded || subLevel == null || subLevel.isRemoved()) return false;
+    if (subLevel.getPlot() == null) return false;
+    if (!(subLevel.getLevel() instanceof ServerLevel level)) return false;
+
+    try {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
+            BoundingBox3ic bounds = chunk.getBoundingBox();
+            if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
+            int baseX = chunk.getPos().getMinBlockX();
+            int baseZ = chunk.getPos().getMinBlockZ();
+            for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+                for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                    for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                        pos.set(x + baseX, y, z + baseZ);
+                        BlockState state = level.getBlockState(pos);
+                        if (!state.isAir()) {
+                            ResourceLocation blockId = state.getBlock()
+                                    .builtInRegistryHolder().key().location();
+                            if (RAGDOLL_MOD_ID.equals(blockId.getNamespace())) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } catch (Throwable t) {
+        Constants.LOG.warn("[Barehanded] Failed to check ragdoll blocks in sublevel", t);
+    }
+    return false;
+}
+
 
     @Override
     public boolean isAnyRagdollSubLevel(ServerSubLevel subLevel) {
@@ -162,11 +217,26 @@ public final class NeoForgeRagdollCompat implements IRagdollCompat {
         return false;
     }
 
-    private boolean releasePlayerRagdoll(ServerLevel level, ServerSubLevel subLevel) {
-        UUID playerId = extractPlayerIdFromSubLevel(subLevel);
-        if (playerId != null) {
-            ServerPlayer player = level.getServer().getPlayerList().getPlayer(playerId);
-            if (player != null) {
+private boolean releasePlayerRagdoll(ServerLevel level, ServerSubLevel subLevel) {
+UUID playerId = extractPlayerIdFromSubLevel(subLevel);
+if (playerId != null) {
+ServerPlayer player = level.getServer().getPlayerList().getPlayer(playerId);
+if (player != null) {
+RagdollSession session = RagdollAPI.activeSession(player);
+if (session != null) {
+session.release();
+return true;
+}
+}
+}
+
+
+    UUID torsoId = RagdollAPI.torsoSubLevelId(subLevel.getUniqueId());
+    if (torsoId != null) {
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            if (!RagdollAPI.isRagdolled(player)) continue;
+            ServerSubLevel activeTorso = RagdollSessionManager.activeRagdollForPlayer(level, player.getUUID());
+            if (activeTorso != null && torsoId.equals(activeTorso.getUniqueId())) {
                 RagdollSession session = RagdollAPI.activeSession(player);
                 if (session != null) {
                     session.release();
@@ -174,65 +244,70 @@ public final class NeoForgeRagdollCompat implements IRagdollCompat {
                 }
             }
         }
-        return false;
     }
+    return false;
+}
 
-    private UUID extractPlayerIdFromSubLevel(ServerSubLevel subLevel) {
-        try {
-            CompoundTag tag = subLevel.getUserDataTag();
-            if (tag != null && tag.hasUUID(PLAYER_ID_NBT_KEY)) {
-                return tag.getUUID(PLAYER_ID_NBT_KEY);
-            }
-        } catch (Throwable t) {
-            Constants.LOG.warn("[Barehanded] Failed to read playerId from subLevel NBT", t);
+private UUID extractPlayerIdFromSubLevel(ServerSubLevel subLevel) {
+    try {
+        CompoundTag tag = subLevel.getUserDataTag();
+        if (tag != null && tag.hasUUID(PLAYER_ID_NBT_KEY)) {
+            return tag.getUUID(PLAYER_ID_NBT_KEY);
         }
-        return null;
+    } catch (Throwable t) {
+        Constants.LOG.warn("[Barehanded] Failed to read playerId from subLevel NBT", t);
     }
+    return null;
+}
 
-    private boolean releaseMobRagdoll(ServerLevel level, ServerSubLevel subLevel) {
-        for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof LivingEntity living && RagdollAPI.isMobRagdolled(living)) {
-                if (isMobRagdollOwner(living, subLevel)) {
-                    RagdollAPI.releaseMob(living);
-                    return true;
+private boolean releaseMobRagdoll(ServerLevel level, ServerSubLevel subLevel) {
+    LivingEntity owner = findMobRagdollEntity(level, subLevel);
+    if (owner != null) {
+        RagdollAPI.releaseMob(owner);
+        return true;
+    }
+    return false;
+}
+
+@Override
+public boolean isPlayerRidingOwnRagdoll(Player player, ServerSubLevel targetSubLevel) {
+    if (!loaded || player == null || targetSubLevel == null) return false;
+    try {
+        Entity vehicle = player.getVehicle();
+        if (vehicle != null && vehicle.getClass().getName().contains("RagdollSeatEntity")) {
+            return true;
+        }
+
+        if (isPlayerRagdollSubLevel(targetSubLevel)) {
+            UUID ownerId = extractPlayerIdFromSubLevel(targetSubLevel);
+            if (player.getUUID().equals(ownerId)) {
+                return true;
+            }
+            if (player instanceof ServerPlayer serverPlayer && RagdollAPI.isRagdolled(serverPlayer)) {
+                UUID targetTorsoId = RagdollAPI.torsoSubLevelId(targetSubLevel.getUniqueId());
+                if (targetTorsoId != null && targetSubLevel.getLevel() instanceof ServerLevel level) {
+                    ServerSubLevel activeTorso = RagdollSessionManager.activeRagdollForPlayer(level, serverPlayer.getUUID());
+                    if (activeTorso != null && targetTorsoId.equals(activeTorso.getUniqueId())) {
+                        return true;
+                    }
                 }
             }
         }
-        return false;
-    }
 
-    private boolean isMobRagdollOwner(LivingEntity entity, ServerSubLevel subLevel) {
-        try {
-            return MobRagdollAssembly.isConverted(entity.getUUID())
-                    && MobRagdollAssembly.isRagdollPart(subLevel.getUniqueId());
-        } catch (Throwable t) {
-            return false;
+        dev.ryanhcode.sable.sublevel.SubLevel trackingSubLevel =
+                dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player);
+        if (trackingSubLevel instanceof ServerSubLevel serverTracking) {
+            boolean trackingIsRagdoll = isPlayerRagdollSubLevel(serverTracking) || isMobRagdollSubLevel(serverTracking);
+            if (trackingIsRagdoll && (isPlayerRagdollSubLevel(targetSubLevel) || isMobRagdollSubLevel(targetSubLevel))) {
+                return true;
+            }
         }
+    } catch (Throwable t) {
+        Constants.LOG.warn("[Barehanded] Failed to check if player is riding own ragdoll", t);
     }
+    return false;
+}
 
-    @Override
-    public boolean isPlayerRidingOwnRagdoll(Player player, ServerSubLevel targetSubLevel) {
-        if (!loaded || player == null || targetSubLevel == null) return false;
-        try {
-            dev.ryanhcode.sable.sublevel.SubLevel trackingSubLevel =
-                    dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player);
-            if (trackingSubLevel instanceof ServerSubLevel serverTracking) {
-                if (isAnyRagdollSubLevel(serverTracking) && isAnyRagdollSubLevel(targetSubLevel)) {
-                    return true;
-                }
-            }
-            Entity vehicle = player.getVehicle();
-            if (vehicle != null) {
-                String className = vehicle.getClass().getName();
-                if (className.contains("RagdollSeatEntity")) {
-                    return true;
-                }
-            }
-        } catch (Throwable t) {
-            Constants.LOG.warn("[Barehanded] Failed to check if player is riding own ragdoll", t);
-        }
-        return false;
-    }
 
     @Override
     public boolean isLocalPlayerRidingRagdoll(Player player) {

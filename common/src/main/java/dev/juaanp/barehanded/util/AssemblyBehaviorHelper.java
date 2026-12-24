@@ -27,203 +27,240 @@ import java.util.Set;
 
 public class AssemblyBehaviorHelper {
 
-    public static boolean isIgnored(Level level, BlockPos pos, BlockState state) {
-        if (state.isAir()) return true;
+private static final int DEFAULT_BFS_CAP = 4096;
 
-        if (state.is(Constants.Tags.GRABBABLE)) return false;
+public static boolean isIgnored(Level level, BlockPos pos, BlockState state) {
+    if (state.isAir()) return true;
 
-        if (dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(state)) {
-            if (dev.juaanp.barehanded.compat.TreeModCompatHelper.getEffectiveMode() == ServerConfig.TreeAssemblyMode.BLOCK) {
-                return true;
-            }
-        }
+    if (state.is(Constants.Tags.GRABBABLE)) return false;
 
-        if (state.is(Constants.Tags.UNGRABBABLE)) return true;
-
-        if (ServerConfig.INSTANCE.useWhitelistMode) {
+    if (dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(state)) {
+        if (dev.juaanp.barehanded.compat.TreeModCompatHelper.getEffectiveMode() == ServerConfig.TreeAssemblyMode.BLOCK) {
             return true;
         }
-        if (state.is(Blocks.SPAWNER)) {
-            return !ServerConfig.INSTANCE.allowGrabbingSpawners;
-        }
-        if (state.getDestroySpeed(level, pos) < 0.0F) {
-            if (!ServerConfig.INSTANCE.allowGrabbingUnbreakableBlocks) {
-                return true;
-            }
-            if (!state.getFluidState().isEmpty() && !state.isSolidRender(level, pos)) return true;
-            return false;
-        }
-        if (!state.getFluidState().isEmpty() && !state.isSolidRender(level, pos)) {
+    }
+
+    if (state.is(Constants.Tags.UNGRABBABLE)) return true;
+
+    if (ServerConfig.INSTANCE.useWhitelistMode) {
+        return true;
+    }
+    if (state.is(Blocks.SPAWNER)) {
+        return !ServerConfig.INSTANCE.allowGrabbingSpawners;
+    }
+    if (state.getDestroySpeed(level, pos) < 0.0F) {
+        if (!ServerConfig.INSTANCE.allowGrabbingUnbreakableBlocks) {
             return true;
         }
+        if (!state.getFluidState().isEmpty() && !state.isSolidRender(level, pos)) return true;
         return false;
     }
-
-    public static boolean isFastLift(Level level, BlockPos pos, BlockState state) {
-        return state.hasBlockEntity() && !state.isCollisionShapeFullBlock(level, pos);
+    if (!state.getFluidState().isEmpty() && !state.isSolidRender(level, pos)) {
+        return true;
     }
+    return false;
+}
 
-    public static List<BlockPos> getConnectedBlocks(Level level, BlockPos pos) {
-        List<BlockPos> blocks = new ArrayList<>();
-        blocks.add(pos);
-        BlockState baseState = level.getBlockState(pos);
+public static boolean isFastLift(Level level, BlockPos pos, BlockState state) {
+    return state.hasBlockEntity() && !state.isCollisionShapeFullBlock(level, pos);
+}
 
-        if (baseState.getBlock() instanceof ChestBlock) {
-            var type = baseState.getValue(ChestBlock.TYPE);
-            if (type != ChestType.SINGLE) {
-                BlockPos other = pos.relative(ChestBlock.getConnectedDirection(baseState));
-                if (level.getBlockState(other).is(baseState.getBlock())) {
-                    blocks.add(other);
-                }
-            }
-        } else {
-            addMultiblockPartners(level, pos, baseState, blocks);
-        }
+public static List<BlockPos> getConnectedBlocks(Level level, BlockPos pos) {
+    BlockState baseState = level.getBlockState(pos);
+    List<BlockPos> blocks = getMultiblockGroup(level, pos, baseState);
 
-        Set<BlockPos> assembly = new java.util.LinkedHashSet<>(blocks);
-        Queue<BlockPos> queue = new LinkedList<>(blocks);
+    int configLimit = ServerConfig.INSTANCE.blockLimit;
+    int maxLimit = configLimit > 0 ? configLimit : DEFAULT_BFS_CAP;
 
-        LevelReader simulatedLevel = (LevelReader) Proxy.newProxyInstance(
-                LevelReader.class.getClassLoader(),
-                new Class<?>[]{LevelReader.class},
-                (proxy, method, args) -> {
-                    if (args != null && args.length == 1 && args[0] instanceof BlockPos p) {
-                        if (assembly.contains(p)) {
-                            Class<?> returnType = method.getReturnType();
-                            if (returnType == BlockState.class) {
-                                return Blocks.AIR.defaultBlockState();
-                            } else if (returnType == net.minecraft.world.level.material.FluidState.class) {
-                                return Fluids.EMPTY.defaultFluidState();
-                            } else if (returnType == net.minecraft.world.level.block.entity.BlockEntity.class) {
-                                return null;
-                            }
+    Set<BlockPos> assembly = new java.util.LinkedHashSet<>(blocks);
+    Queue<BlockPos> queue = new LinkedList<>(blocks);
+
+    LevelReader simulatedLevel = (LevelReader) Proxy.newProxyInstance(
+            LevelReader.class.getClassLoader(),
+            new Class<?>[]{LevelReader.class},
+            (proxy, method, args) -> {
+                if (args != null && args.length == 1 && args[0] instanceof BlockPos p) {
+                    if (assembly.contains(p)) {
+                        Class<?> returnType = method.getReturnType();
+                        if (returnType == BlockState.class) {
+                            return Blocks.AIR.defaultBlockState();
+                        } else if (returnType == net.minecraft.world.level.material.FluidState.class) {
+                            return Fluids.EMPTY.defaultFluidState();
+                        } else if (returnType == net.minecraft.world.level.block.entity.BlockEntity.class) {
+                            return null;
                         }
                     }
-                    try {
-                        return method.invoke(level, args);
-                    } catch (InvocationTargetException e) {
-                        throw e.getCause();
-                    }
                 }
-        );
+                try {
+                    return method.invoke(level, args);
+                } catch (InvocationTargetException e) {
+                    throw e.getCause();
+                }
+            }
+    );
 
-        while (!queue.isEmpty()) {
-            BlockPos current = queue.poll();
-            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
-                BlockPos adj = current.relative(dir);
-                if (assembly.contains(adj)) continue;
+    while (!queue.isEmpty() && assembly.size() < maxLimit) {
+        BlockPos current = queue.poll();
+        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            if (assembly.size() >= maxLimit) break;
 
-                BlockState adjState = level.getBlockState(adj);
+            BlockPos adj = current.relative(dir);
+            if (assembly.contains(adj)) continue;
 
-                if (isIgnored(level, adj, adjState)) continue;
+            BlockState adjState = level.getBlockState(adj);
 
-                if (adjState.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) continue;
+            if (isIgnored(level, adj, adjState)) continue;
 
-                if (!adjState.canSurvive(simulatedLevel, adj)) {
-                    assembly.add(adj);
-                    queue.add(adj);
+            if (adjState.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) continue;
+
+            if (!adjState.canSurvive(simulatedLevel, adj)) {
+                List<BlockPos> adjGroup = getMultiblockGroup(level, adj, adjState);
+                List<BlockPos> toAdd = new ArrayList<>(adjGroup.size());
+                boolean groupValid = true;
+                for (BlockPos member : adjGroup) {
+                    if (assembly.contains(member)) continue;
+                    BlockState memberState = member.equals(adj) ? adjState : level.getBlockState(member);
+                    if (isIgnored(level, member, memberState)) {
+                        groupValid = false;
+                        break;
+                    }
+                    toAdd.add(member);
+                }
+                if (!groupValid) continue;
+                if (assembly.size() + toAdd.size() > maxLimit) {
+                    continue;
+                }
+                for (BlockPos member : toAdd) {
+                    assembly.add(member);
+                    queue.add(member);
                 }
             }
         }
-
-        List<BlockPos> result = new ArrayList<>(assembly);
-        int limit = ServerConfig.INSTANCE.blockLimit;
-
-        if (limit > 0 && result.size() > limit) {
-            return result.subList(0, limit);
-        }
-
-        return result;
     }
 
-    /**
-     * Collects all block positions that belong to a newly physics-placed block (e.g., doors, beds, tall plants).
-     * Double chests are detached back into single chests so placing next to a world chest does not steal it.
-     */
-    public static List<BlockPos> getPlacedMultiblockBlocks(Level level, BlockPos pos) {
-        List<BlockPos> blocks = new ArrayList<>();
-        BlockState baseState = level.getBlockState(pos);
-        if (baseState.isAir()) return blocks;
+    return new ArrayList<>(assembly);
+}
 
-        blocks.add(pos);
+private static List<BlockPos> getMultiblockGroup(Level level, BlockPos pos, BlockState baseState) {
+    List<BlockPos> group = new ArrayList<>(2);
+    group.add(pos);
 
-        if (baseState.getBlock() instanceof ChestBlock && baseState.hasProperty(ChestBlock.TYPE)) {
-            ChestType type = baseState.getValue(ChestBlock.TYPE);
-            if (type != ChestType.SINGLE) {
-                BlockPos neighborPos = pos.relative(ChestBlock.getConnectedDirection(baseState));
-                BlockState neighborState = level.getBlockState(neighborPos);
-                if (neighborState.is(baseState.getBlock()) && neighborState.hasProperty(ChestBlock.TYPE)
-                        && neighborState.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-                    level.setBlock(neighborPos, neighborState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 2);
-                }
-                level.setBlock(pos, baseState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 2);
+    if (baseState.getBlock() instanceof ChestBlock && baseState.hasProperty(ChestBlock.TYPE)) {
+        var type = baseState.getValue(ChestBlock.TYPE);
+        if (type != ChestType.SINGLE) {
+            BlockPos other = pos.relative(ChestBlock.getConnectedDirection(baseState));
+            if (level.getBlockState(other).is(baseState.getBlock())) {
+                group.add(other);
             }
-            return blocks;
         }
+    } else {
+        addMultiblockPartners(level, pos, baseState, group);
+    }
 
-        addMultiblockPartners(level, pos, baseState, blocks);
+    return group;
+}
+
+/**
+ * Collects all block positions that belong to a newly physics-placed block (e.g., doors, beds, tall plants).
+ * Double chests are detached back into single chests so placing next to a world chest does not steal it.
+ */
+public static List<BlockPos> getPlacedMultiblockBlocks(Level level, BlockPos pos) {
+    List<BlockPos> blocks = new ArrayList<>();
+    BlockState baseState = level.getBlockState(pos);
+    if (baseState.isAir()) return blocks;
+
+    blocks.add(pos);
+
+    if (baseState.getBlock() instanceof ChestBlock && baseState.hasProperty(ChestBlock.TYPE)) {
+        ChestType type = baseState.getValue(ChestBlock.TYPE);
+        if (type != ChestType.SINGLE) {
+            BlockPos neighborPos = pos.relative(ChestBlock.getConnectedDirection(baseState));
+            BlockState neighborState = level.getBlockState(neighborPos);
+            if (neighborState.is(baseState.getBlock()) && neighborState.hasProperty(ChestBlock.TYPE)
+                    && neighborState.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                level.setBlock(neighborPos, neighborState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 2);
+            }
+            level.setBlock(pos, baseState.setValue(ChestBlock.TYPE, ChestType.SINGLE), 2);
+        }
         return blocks;
     }
 
-    private static void addMultiblockPartners(Level level, BlockPos pos, BlockState baseState, List<BlockPos> blocks) {
-        Block baseBlock = baseState.getBlock();
-        if (baseState.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
-            DoubleBlockHalf half = baseState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF);
-            BlockPos other = half == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
-            if (level.getBlockState(other).is(baseBlock)) {
-                blocks.add(other);
-            }
-        } else if (baseBlock instanceof BedBlock && baseState.hasProperty(BedBlock.PART) && baseState.hasProperty(BedBlock.FACING)) {
-            BedPart part = baseState.getValue(BedBlock.PART);
-            var facing = baseState.getValue(BedBlock.FACING);
-            BlockPos other = part == BedPart.HEAD ? pos.relative(facing.getOpposite()) : pos.relative(facing);
-            if (level.getBlockState(other).is(baseBlock)) {
-                blocks.add(other);
-            }
+    addMultiblockPartners(level, pos, baseState, blocks);
+    return blocks;
+}
+
+private static void addMultiblockPartners(Level level, BlockPos pos, BlockState baseState, List<BlockPos> blocks) {
+    Block baseBlock = baseState.getBlock();
+    if (baseState.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+        DoubleBlockHalf half = baseState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF);
+        BlockPos other = half == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+        if (level.getBlockState(other).is(baseBlock)) {
+            blocks.add(other);
+        }
+    } else if (baseBlock instanceof BedBlock && baseState.hasProperty(BedBlock.PART) && baseState.hasProperty(BedBlock.FACING)) {
+        BedPart part = baseState.getValue(BedBlock.PART);
+        var facing = baseState.getValue(BedBlock.FACING);
+        BlockPos other = part == BedPart.HEAD ? pos.relative(facing.getOpposite()) : pos.relative(facing);
+        if (level.getBlockState(other).is(baseBlock)) {
+            blocks.add(other);
         }
     }
+}
 
-    public static int calculateAssemblyTicks(Player player, Level level, List<BlockPos> blocks) {
-        boolean isCreativeSuper = player.isCreative() && ServerConfig.INSTANCE.creativeSuperStrength;
-        if (isCreativeSuper) return 1;
+public static int calculateAssemblyTicks(Player player, Level level, List<BlockPos> blocks) {
+    if (blocks == null || blocks.isEmpty()) return 1;
 
-        int totalTicks = 0;
-        for (BlockPos pos : blocks) {
-            BlockState state = level.getBlockState(pos);
-            if (isFastLift(level, pos, state)) {
-                totalTicks += ServerConfig.INSTANCE.fastLiftAssemblyTicks;
-            } else {
-                float progressPerTick = state.getDestroyProgress(player, level, pos);
+    boolean isCreativeSuper = player.isCreative() && ServerConfig.INSTANCE.creativeSuperStrength;
+    if (isCreativeSuper) return 1;
 
-                if (dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(state)) {
-                    float standardLogProgress = getStandardLogDestroyProgress(player, level, pos, state);
-                    if (progressPerTick > standardLogProgress || progressPerTick >= 0.1F) {
-                        progressPerTick = standardLogProgress;
-                    }
+    long totalTicks = 0;
+    for (BlockPos pos : blocks) {
+        BlockState state = level.getBlockState(pos);
+        if (isFastLift(level, pos, state)) {
+            totalTicks += Math.max(1, ServerConfig.INSTANCE.fastLiftAssemblyTicks);
+        } else {
+            float progressPerTick = state.getDestroyProgress(player, level, pos);
+
+            if (dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(state)) {
+                float standardLogProgress = getStandardLogDestroyProgress(player, level, pos, state);
+                if (progressPerTick > standardLogProgress || progressPerTick >= 0.1F) {
+                    progressPerTick = standardLogProgress;
                 }
+            }
 
-                if (progressPerTick <= 0.0F) return Integer.MAX_VALUE;
+            if (progressPerTick <= 0.0F) {
+                if ((ServerConfig.INSTANCE.allowGrabbingUnbreakableBlocks || state.is(Constants.Tags.GRABBABLE))
+                        && !isIgnored(level, pos, state)) {
+                    totalTicks += Math.max(ServerConfig.INSTANCE.fastLiftAssemblyTicks, 60);
+                } else {
+                    return Integer.MAX_VALUE;
+                }
+            } else {
                 int vanillaTicks = (int) Math.ceil(1.0F / progressPerTick);
                 totalTicks += vanillaTicks;
             }
         }
-
-        double strengthMulti = EncumbranceHelper.getStrengthMultiplier(player);
-        int result = (int) Math.max(1, (totalTicks / strengthMulti) / ServerConfig.INSTANCE.barehandedAssemblySpeedMultiplier);
-
-        if (blocks.size() == 1 && dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(level.getBlockState(blocks.get(0)))) {
-            return Math.max(result, 20);
-        }
-
-        return result;
     }
 
-    private static float getStandardLogDestroyProgress(Player player, Level level, BlockPos pos, BlockState state) {
-        float hardness = 2.0F;
-        boolean canHarvest = player.hasCorrectToolForDrops(state) || state.is(net.minecraft.tags.BlockTags.LOGS);
-        float speed = player.getDestroySpeed(state);
-        if (speed <= 0.0F) speed = 1.0F;
-        int i = canHarvest ? 30 : 100;
-        return speed / hardness / (float) i;
+    double strengthMulti = Math.max(0.01, EncumbranceHelper.getStrengthMultiplier(player));
+    double speedMulti = Math.max(0.01, ServerConfig.INSTANCE.barehandedAssemblySpeedMultiplier);
+    double scaled = (totalTicks / strengthMulti) / speedMulti;
+    int result = scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.max(1L, Math.round(scaled));
+
+    if (blocks.size() == 1 && dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(level.getBlockState(blocks.get(0)))) {
+        return Math.max(result, 20);
     }
+
+    return result;
+}
+
+private static float getStandardLogDestroyProgress(Player player, Level level, BlockPos pos, BlockState state) {
+    float hardness = 2.0F;
+    boolean canHarvest = player.hasCorrectToolForDrops(state) || state.is(net.minecraft.tags.BlockTags.LOGS);
+    float speed = player.getDestroySpeed(state);
+    if (speed <= 0.0F) speed = 1.0F;
+    int i = canHarvest ? 30 : 100;
+    return speed / hardness / (float) i;
+}
+
 }

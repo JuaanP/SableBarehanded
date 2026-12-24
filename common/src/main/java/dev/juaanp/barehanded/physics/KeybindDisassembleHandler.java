@@ -81,10 +81,16 @@ public class KeybindDisassembleHandler {
             }
         }
 
-        if (alignedToWorld && ServerConfig.INSTANCE.showDisassembleMessages) {
-            player.displayClientMessage(
-                    Component.translatable("message.barehanded.disassemble.cannot_place_here")
-                            .withStyle(ChatFormatting.RED), true);
+        if (ServerConfig.INSTANCE.showDisassembleMessages) {
+            if (alignedToWorld) {
+                player.displayClientMessage(
+                        Component.translatable("message.barehanded.disassemble.cannot_place_here")
+                                .withStyle(ChatFormatting.RED), true);
+            } else {
+                player.displayClientMessage(
+                        Component.translatable("message.barehanded.disassemble.not_aligned")
+                                .withStyle(ChatFormatting.RED), true);
+            }
         }
     }
 }

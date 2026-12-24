@@ -11,50 +11,60 @@ import java.util.Map;
 public final class SimulatedCompatHelper {
     private static final String SIMULATED_MOD_ID = "simulated";
 
-    private static Boolean simulatedLoaded;
+private static volatile Boolean simulatedLoaded;
 
-    private static boolean clientReflectionInitialized = false;
-    private static Method holdIsActiveMethod;
-    private static Method holdStopMethod;
 
-    private static boolean serverReflectionInitialized = false;
-    private static Field holdingPlayersField;
+private static volatile boolean clientReflectionInitialized = false;
+private static volatile Method holdIsActiveMethod;
+private static volatile Method holdStopMethod;
 
-    private SimulatedCompatHelper() {}
+private static volatile boolean serverReflectionInitialized = false;
+private static volatile Field holdingPlayersField;
 
-    public static boolean isSimulatedLoaded() {
-        if (simulatedLoaded == null) {
-            simulatedLoaded = Services.PLATFORM.isModLoaded(SIMULATED_MOD_ID);
-        }
-        return simulatedLoaded;
+private SimulatedCompatHelper() {}
+
+public static boolean isSimulatedLoaded() {
+    Boolean loaded = simulatedLoaded;
+    if (loaded == null) {
+        loaded = Services.PLATFORM.isModLoaded(SIMULATED_MOD_ID);
+        simulatedLoaded = loaded;
     }
+    return loaded;
+}
 
-    private static void initClientReflection() {
+private static void initClientReflection() {
+    if (clientReflectionInitialized) return;
+    synchronized (SimulatedCompatHelper.class) {
         if (clientReflectionInitialized) return;
+        if (isSimulatedLoaded()) {
+            try {
+                Class<?> managerClass = Class.forName("dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager");
+                holdIsActiveMethod = managerClass.getMethod("isActive");
+                holdStopMethod = managerClass.getMethod("stop");
+            } catch (Throwable t) {
+                Constants.LOG.warn("[Barehanded] Failed to initialize Simulated client hold compat", t);
+            }
+        }
         clientReflectionInitialized = true;
-        if (!isSimulatedLoaded()) return;
-
-        try {
-            Class<?> managerClass = Class.forName("dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager");
-            holdIsActiveMethod = managerClass.getMethod("isActive");
-            holdStopMethod = managerClass.getMethod("stop");
-        } catch (Throwable t) {
-            Constants.LOG.warn("[Barehanded] Failed to initialize Simulated client hold compat", t);
-        }
     }
+}
 
-    private static void initServerReflection() {
+private static void initServerReflection() {
+    if (serverReflectionInitialized) return;
+    synchronized (SimulatedCompatHelper.class) {
         if (serverReflectionInitialized) return;
-        serverReflectionInitialized = true;
-        if (!isSimulatedLoaded()) return;
-
-        try {
-            Class<?> handlerClass = Class.forName("dev.simulated_team.simulated.content.blocks.handle.ServerHandleHoldingHandler");
-            holdingPlayersField = handlerClass.getField("holdingPlayers");
-        } catch (Throwable t) {
-            Constants.LOG.warn("[Barehanded] Failed to initialize Simulated server handle compat", t);
+        if (isSimulatedLoaded()) {
+            try {
+                Class<?> handlerClass = Class.forName("dev.simulated_team.simulated.content.blocks.handle.ServerHandleHoldingHandler");
+                holdingPlayersField = handlerClass.getField("holdingPlayers");
+            } catch (Throwable t) {
+                Constants.LOG.warn("[Barehanded] Failed to initialize Simulated server handle compat", t);
+            }
         }
+        serverReflectionInitialized = true;
     }
+}
+
 
     public static boolean isClientHoldInteractionActive() {
         if (!isSimulatedLoaded()) return false;
