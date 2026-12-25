@@ -22,15 +22,26 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+/**
+ * Renders the custom first-person grabbing arm with smooth transition, swing blending, and state restoration.
+ */
 public class RenderAnimationHandler {
 
-public static void renderGrabArm(
+    /**
+     * Renders a single grabbing arm in first-person, safely restoring pose stack and player model state.
+     */
+    public static void renderGrabArm(
         AbstractClientPlayer player, InteractionHand hand,
         float swingProgress, float equippedProgress, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer,
         int combinedLight, EntityRenderDispatcher dispatcher, float ease) {
 
-    if (ClientConfig.INSTANCE.hideFirstPersonArms || ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
-    if (dispatcher == null) return;
+    if (player == null || hand == null || poseStack == null || buffer == null || dispatcher == null) return;
+    if (ClientConfig.INSTANCE == null || ClientConfig.INSTANCE.hideFirstPersonArms || ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
+    if (stack == null) stack = ItemStack.EMPTY;
+    float safeEase = Float.isFinite(ease) ? Mth.clamp(ease, 0.0F, 1.0F) : 0.0F;
+    float safeEquipped = Float.isFinite(equippedProgress) ? equippedProgress : 0.0F;
+    float safeSwing = Float.isFinite(swingProgress) ? Mth.clamp(swingProgress, 0.0F, 1.0F) : 0.0F;
+    ease = safeEase; equippedProgress = safeEquipped; swingProgress = safeSwing;
     EntityRenderer<? super AbstractClientPlayer> renderer = dispatcher.getRenderer(player);
     if (!(renderer instanceof PlayerRenderer playerRenderer)) return;
 
@@ -38,7 +49,8 @@ public static void renderGrabArm(
     boolean isVanillaVisible = isMainHand || !stack.isEmpty();
     boolean needsSwapOffset = !stack.isEmpty() || !isVanillaVisible;
 
-    HumanoidArm arm = isMainHand ? player.getMainArm() : player.getMainArm().getOpposite();
+    HumanoidArm mainArm = player.getMainArm() != null ? player.getMainArm() : HumanoidArm.RIGHT;
+    HumanoidArm arm = isMainHand ? mainArm : mainArm.getOpposite();
     boolean isRight = (arm == HumanoidArm.RIGHT);
     float side = isRight ? 1.0F : -1.0F;
 
@@ -54,9 +66,9 @@ public static void renderGrabArm(
 
     PoseStack customStack = new PoseStack();
     customStack.translate(
-            side * (float) ClientConfig.INSTANCE.grabArmOffsetX,
-            (float) ClientConfig.INSTANCE.grabArmOffsetY + equippedProgress * -0.6F,
-            (float) ClientConfig.INSTANCE.grabArmOffsetZ
+            side * (Double.isFinite(ClientConfig.INSTANCE.grabArmOffsetX) ? (float) ClientConfig.INSTANCE.grabArmOffsetX : 0.0F),
+            (Double.isFinite(ClientConfig.INSTANCE.grabArmOffsetY) ? (float) ClientConfig.INSTANCE.grabArmOffsetY : 0.0F) + equippedProgress * -0.6F,
+            (Double.isFinite(ClientConfig.INSTANCE.grabArmOffsetZ) ? (float) ClientConfig.INSTANCE.grabArmOffsetZ : 0.0F)
     );
     customStack.mulPose(Axis.XP.rotationDegrees(-60.0F));
     customStack.mulPose(Axis.YP.rotationDegrees(side * 5.0F));
@@ -107,8 +119,14 @@ float sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
 
         PlayerModel<AbstractClientPlayer> model = playerRenderer.getModel();
 
+        if (model == null) return;
+
         ModelPart armPart = isRight ? model.rightArm : model.leftArm;
         ModelPart sleevePart = isRight ? model.rightSleeve : model.leftSleeve;
+        if (armPart == null || sleevePart == null) return;
+
+        ResourceLocation texture = playerRenderer.getTextureLocation(player);
+        if (texture == null) return;
 
         float oldArmRotX = armPart.xRot;
         float oldArmRotY = armPart.yRot;
@@ -126,7 +144,7 @@ float sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
         float oldSleevePosZ = sleevePart.z;
         boolean oldSleeveVisible = sleevePart.visible;
 
-        boolean isSlim = player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
+        boolean isSlim = player.getSkin() != null && player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
         float defaultY = isSlim ? 2.5F : 2.0F;
         float defaultX = isRight ? -5.0F : 5.0F;
 
@@ -149,8 +167,6 @@ float sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
             sleevePart.visible = true;
 
             ClientRenderState.isRenderingCustomArm = true;
-
-            ResourceLocation texture = playerRenderer.getTextureLocation(player);
 
             VertexConsumer solidBuffer = buffer.getBuffer(RenderType.entitySolid(texture));
             armPart.render(poseStack, solidBuffer, combinedLight, OverlayTexture.NO_OVERLAY);

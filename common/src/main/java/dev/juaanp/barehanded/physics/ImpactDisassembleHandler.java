@@ -25,46 +25,70 @@ private static final Map<UUID, Vector3d> calculatedVelocities = new HashMap<>();
 private static final double M_S_TO_B_T = 1.0 / 20.0;
 private static final double TICKS_PER_SECOND = 20.0;
 
-/**
- * @return true if the grab session was ended or is no longer active for this sub-level
- */
+// Evaluates whether the held subLevel experienced an intentional high-speed impact
+// this tick and disassembles or merges it if criteria are met.
+// Returns true if the grab session was ended or is no longer active for this sub-level.
 public static boolean checkImpact(ServerPlayer player, ServerSubLevel subLevel, GrabSession grab) {
-    if (!ServerConfig.INSTANCE.enableImpactDisassemble || !ServerGrabManager.isClientDisassemblyEnabled(player)) {
-        return false;
-    }
+if (player == null || subLevel == null || grab == null) {
+return false;
+}
+UUID subLevelId = subLevel.getUniqueId();
+if (subLevel.isRemoved()) {
+cleanup(subLevelId);
+return true;
+}
+if (!ServerConfig.INSTANCE.enableImpactDisassemble || !ServerGrabManager.isClientDisassemblyEnabled(player)) {
+return false;
+}
 
-    GrabSession currentGrab = ServerGrabManager.getGrabSession(player);
-    if (currentGrab != grab || currentGrab.subLevel != subLevel) {
-        cleanup(subLevel.getUniqueId());
-        return true;
-    }
+GrabSession currentGrab = ServerGrabManager.getGrabSession(player);
+if (currentGrab != grab || currentGrab.subLevel != subLevel) {
+cleanup(subLevelId);
+return true;
+}
 
-    grab.impactTicks++;
+grab.impactTicks++;
 
-    UUID subLevelId = subLevel.getUniqueId();
-    Vector3d currentPosition = subLevel.logicalPose().position();
+if (subLevel.logicalPose() == null) {
+cleanup(subLevelId);
+return false;
+}
+Vector3d currentPosition = subLevel.logicalPose().position();
+if (currentPosition == null
+|| !Double.isFinite(currentPosition.x)
+|| !Double.isFinite(currentPosition.y)
+|| !Double.isFinite(currentPosition.z)) {
+cleanup(subLevelId);
+return false;
+}
 
-    if (grab.isRotating || player.isShiftKeyDown() || player.containerMenu != player.inventoryMenu) {
-        previousPositions.put(subLevelId, new Vector3d(currentPosition));
-        calculatedVelocities.remove(subLevelId);
-        return false;
-    }
+if (grab.isRotating || player.isShiftKeyDown() || player.containerMenu != player.inventoryMenu) {
+previousPositions.put(subLevelId, new Vector3d(currentPosition));
+calculatedVelocities.remove(subLevelId);
+return false;
+}
 
-    Vector3d previousPosition = previousPositions.get(subLevelId);
+Vector3d previousPosition = previousPositions.get(subLevelId);
 
-    if (previousPosition == null || grab.impactTicks == 1) {
-        previousPositions.put(subLevelId, new Vector3d(currentPosition));
-        calculatedVelocities.remove(subLevelId);
-        return false;
-    }
+if (previousPosition == null || grab.impactTicks == 1) {
+previousPositions.put(subLevelId, new Vector3d(currentPosition));
+calculatedVelocities.remove(subLevelId);
+return false;
+}
 
-    Vector3d previousVelocity = calculatedVelocities.get(subLevelId);
-    Vector3d positionDelta = new Vector3d(currentPosition).sub(previousPosition);
-    Vector3d currentVelocity = positionDelta.mul(TICKS_PER_SECOND);
+Vector3d previousVelocity = calculatedVelocities.get(subLevelId);
+Vector3d positionDelta = new Vector3d(currentPosition).sub(previousPosition);
+Vector3d currentVelocity = positionDelta.mul(TICKS_PER_SECOND);
+if (!Double.isFinite(currentVelocity.x)
+|| !Double.isFinite(currentVelocity.y)
+|| !Double.isFinite(currentVelocity.z)) {
+previousPositions.put(subLevelId, new Vector3d(currentPosition));
+calculatedVelocities.remove(subLevelId);
+return false;
+}
 
-    previousPositions.put(subLevelId, new Vector3d(currentPosition));
-    calculatedVelocities.put(subLevelId, new Vector3d(currentVelocity));
-
+previousPositions.put(subLevelId, new Vector3d(currentPosition));
+calculatedVelocities.put(subLevelId, new Vector3d(currentVelocity));
     if (grab.impactTicks < 8) return false;
     if (previousVelocity == null) return false;
 
@@ -83,7 +107,7 @@ public static boolean checkImpact(ServerPlayer player, ServerSubLevel subLevel, 
         return false;
     }
 
-    ServerLevel level = (ServerLevel) player.level();
+if (!(player.level() instanceof ServerLevel level)) return false;
     double rotTol = ServerConfig.INSTANCE.impactRotationTolerance;
     double posTol = ServerConfig.INSTANCE.impactPositionTolerance;
 
@@ -117,24 +141,30 @@ public static boolean checkImpact(ServerPlayer player, ServerSubLevel subLevel, 
 }
 
 private static boolean meetsImpactCriteria(Vector3d previousVelocity, Vector3d currentVelocity, ServerSubLevel subLevel) {
-    double prevSpeedMS = previousVelocity.length();
-    double currSpeedMS = currentVelocity.length();
-    if (!Double.isFinite(prevSpeedMS) || !Double.isFinite(currSpeedMS)) return false;
+if (previousVelocity == null || currentVelocity == null || subLevel == null) return false;
+double prevSpeedMS = previousVelocity.length();
+double currSpeedMS = currentVelocity.length();
+if (!Double.isFinite(prevSpeedMS) || !Double.isFinite(currSpeedMS)) return false;
 
-    double prevSpeedBT = prevSpeedMS * M_S_TO_B_T;
-    if (prevSpeedBT < ServerConfig.INSTANCE.impactMinSpeed) return false;
+double prevSpeedBT = prevSpeedMS * M_S_TO_B_T;
+if (prevSpeedBT < ServerConfig.INSTANCE.impactMinSpeed) return false;
 
-    double speedReductionMS = prevSpeedMS - currSpeedMS;
-    boolean hasBounced = currSpeedMS > 0.05 && currentVelocity.dot(previousVelocity) < -0.1 * prevSpeedMS * currSpeedMS;
-    boolean hasSlowedDown = currSpeedMS < prevSpeedMS * (1.0 - ServerConfig.INSTANCE.impactSlowdownRatio);
+double speedReductionMS = prevSpeedMS - currSpeedMS;
+boolean hasBounced = currSpeedMS > 0.05 && currentVelocity.dot(previousVelocity) < -0.1 * prevSpeedMS * currSpeedMS;
+boolean hasSlowedDown = currSpeedMS < prevSpeedMS * (1.0 - ServerConfig.INSTANCE.impactSlowdownRatio);
 
-    if (!hasBounced && !hasSlowedDown) return false;
+if (!hasBounced && !hasSlowedDown) return false;
 
-    double deltaV_MS = hasBounced ? (prevSpeedMS + currSpeedMS) : Math.max(speedReductionMS, 0.0);
-    if (deltaV_MS <= 0.5) return false;
+double deltaV_MS = hasBounced ? (prevSpeedMS + currSpeedMS) : Math.max(speedReductionMS, 0.0);
+if (deltaV_MS <= 0.5) return false;
 
-    double impactForce = subLevel.getMassTracker().getMass() * deltaV_MS;
-    return impactForce >= ServerConfig.INSTANCE.impactForceThreshold;
+var massTracker = subLevel.getMassTracker();
+if (massTracker == null) return false;
+double mass = massTracker.getMass();
+if (!Double.isFinite(mass) || mass <= 0.0) return false;
+
+double impactForce = mass * deltaV_MS;
+return Double.isFinite(impactForce) && impactForce >= ServerConfig.INSTANCE.impactForceThreshold;
 }
 
 private static boolean performDisassemble(ServerLevel level, ServerPlayer player,
@@ -164,14 +194,17 @@ private static boolean performDisassemble(ServerLevel level, ServerPlayer player
     return success;
 }
 
+// Removes cached impact tracking state for the given sub-level UUID.
 public static void cleanup(UUID subLevelId) {
-    previousPositions.remove(subLevelId);
-    calculatedVelocities.remove(subLevelId);
+if (subLevelId == null) return;
+previousPositions.remove(subLevelId);
+calculatedVelocities.remove(subLevelId);
 }
 
+// Clears all cached impact tracking state across all sub-levels.
 public static void clearAll() {
-    previousPositions.clear();
-    calculatedVelocities.clear();
+previousPositions.clear();
+calculatedVelocities.clear();
 }
 
 }

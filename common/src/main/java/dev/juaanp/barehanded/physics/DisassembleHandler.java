@@ -1,5 +1,6 @@
 package dev.juaanp.barehanded.physics;
 
+import dev.juaanp.barehanded.api.BarehandedEvents;
 import dev.juaanp.barehanded.compat.RagdollCompatService;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.util.BlockReplacementHelper;
@@ -68,7 +69,7 @@ private static final Quaterniond[] CARDINAL_Y_ROTATIONS = new Quaterniond[] {
 
 private static void moveBlocksSafely(ServerLevel sourceLevel, ServerLevel destLevel, ServerSubLevel sourceSubLevel,
                                      SubLevelAssemblyHelper.AssemblyTransform transform, List<BlockPos> blocks) {
-    if (blocks == null || blocks.isEmpty()) return;
+if (sourceLevel == null || destLevel == null || transform == null || blocks == null || blocks.isEmpty()) return;
 
     BlockPos firstBlock = blocks.get(0);
     int minChunkX = Integer.MAX_VALUE;
@@ -86,18 +87,20 @@ private static void moveBlocksSafely(ServerLevel sourceLevel, ServerLevel destLe
         if (cz > maxChunkZ) maxChunkZ = cz;
     }
 
-    SubLevel destSubLevel = Sable.HELPER.getContaining(destLevel, transform.apply(firstBlock));
-    if (destSubLevel != null) {
-        LevelPlot destPlot = destSubLevel.getPlot();
-        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-                ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
-                if (destPlot.getChunkHolder(destPlot.toLocal(chunkPos)) == null) {
-                    destPlot.newEmptyChunk(chunkPos);
-                }
-            }
-        }
-    }
+SubLevel destSubLevel = Sable.HELPER.getContaining(destLevel, transform.apply(firstBlock));
+if (destSubLevel != null) {
+LevelPlot destPlot = destSubLevel.getPlot();
+if (destPlot != null) {
+for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+if (destPlot.getChunkHolder(destPlot.toLocal(chunkPos)) == null) {
+destPlot.newEmptyChunk(chunkPos);
+}
+}
+}
+}
+}
 
     List<BlockTransferEntry> solidBlocks = new ArrayList<>();
     List<BlockTransferEntry> dependentBlocks = new ArrayList<>();
@@ -243,10 +246,9 @@ private static void moveBlocksSafely(ServerLevel sourceLevel, ServerLevel destLe
         }
     }
 
-    BlockState stoneState = Blocks.STONE.defaultBlockState();
-    for (BlockTransferEntry entry : removalOrder) {
-        destLevel.sendBlockUpdated(entry.srcPos(), stoneState, airState, 3);
-    }
+for (BlockTransferEntry entry : removalOrder) {
+sourceLevel.sendBlockUpdated(entry.srcPos(), entry.srcState(), airState, Block.UPDATE_ALL);
+}
 }
 
 private static double getMinCardinalAngleDegrees(Quaterniond orientation) {
@@ -265,94 +267,120 @@ private static double getMinCardinalAngleDegrees(Quaterniond orientation) {
     return minAngle;
 }
 
+// Finds all non-removed sub-levels whose bounding boxes are within 1 block of source,
+// sorted by squared distance between bounding-box centers (closest first).
 public static List<ServerSubLevel> findTargetSubLevels(ServerLevel level, ServerSubLevel source) {
-    List<ServerSubLevel> candidates = new ArrayList<>();
-    SubLevelContainer container = SubLevelContainer.getContainer(level);
-    if (container == null) return candidates;
+List<ServerSubLevel> candidates = new ArrayList<>();
+if (level == null || source == null || source.isRemoved()) return candidates;
+SubLevelContainer container = SubLevelContainer.getContainer(level);
+if (container == null) return candidates;
 
-    double margin = 1.0;
-    BoundingBox3dc sourceBounds = source.boundingBox();
-    if (sourceBounds == null) return candidates;
+double margin = 1.0;
+BoundingBox3dc sourceBounds = source.boundingBox();
+if (sourceBounds == null) return candidates;
 
-    double sourceCenterX = (sourceBounds.minX() + sourceBounds.maxX()) * 0.5;
-    double sourceCenterY = (sourceBounds.minY() + sourceBounds.maxY()) * 0.5;
-    double sourceCenterZ = (sourceBounds.minZ() + sourceBounds.maxZ()) * 0.5;
-
-    for (SubLevel sl : container.getAllSubLevels()) {
-        if (sl == source || sl.isRemoved() || !(sl instanceof ServerSubLevel target)) continue;
-
-        BoundingBox3dc targetBounds = target.boundingBox();
-        if (targetBounds == null) continue;
-
-        if (sourceBounds.minX() <= targetBounds.maxX() + margin && sourceBounds.maxX() >= targetBounds.minX() - margin &&
-                sourceBounds.minY() <= targetBounds.maxY() + margin && sourceBounds.maxY() >= targetBounds.minY() - margin &&
-                sourceBounds.minZ() <= targetBounds.maxZ() + margin && sourceBounds.maxZ() >= targetBounds.minZ() - margin) {
-            candidates.add(target);
-        }
-    }
-
-    candidates.sort(Comparator.comparingDouble(target -> {
-        BoundingBox3dc tb = target.boundingBox();
-        if (tb == null) return Double.MAX_VALUE;
-        double dx = ((tb.minX() + tb.maxX()) * 0.5) - sourceCenterX;
-        double dy = ((tb.minY() + tb.maxY()) * 0.5) - sourceCenterY;
-        double dz = ((tb.minZ() + tb.maxZ()) * 0.5) - sourceCenterZ;
-        return dx * dx + dy * dy + dz * dz;
-    }));
-    return candidates;
+double sourceCenterX = (sourceBounds.minX() + sourceBounds.maxX()) * 0.5;
+double sourceCenterY = (sourceBounds.minY() + sourceBounds.maxY()) * 0.5;
+double sourceCenterZ = (sourceBounds.minZ() + sourceBounds.maxZ()) * 0.5;
+if (!Double.isFinite(sourceCenterX) || !Double.isFinite(sourceCenterY) || !Double.isFinite(sourceCenterZ)) {
+return candidates;
 }
 
+for (SubLevel sl : container.getAllSubLevels()) {
+if (sl == source || sl.isRemoved() || !(sl instanceof ServerSubLevel target)) continue;
+
+ BoundingBox3dc targetBounds = target.boundingBox();
+ if (targetBounds == null) continue;
+
+ if (sourceBounds.minX() <= targetBounds.maxX() + margin && sourceBounds.maxX() >= targetBounds.minX() - margin &&
+         sourceBounds.minY() <= targetBounds.maxY() + margin && sourceBounds.maxY() >= targetBounds.minY() - margin &&
+         sourceBounds.minZ() <= targetBounds.maxZ() + margin && sourceBounds.maxZ() >= targetBounds.minZ() - margin) {
+     candidates.add(target);
+ }
+
+}
+
+candidates.sort(Comparator.comparingDouble(target -> {
+BoundingBox3dc tb = target.boundingBox();
+if (tb == null) return Double.MAX_VALUE;
+double dx = ((tb.minX() + tb.maxX()) * 0.5) - sourceCenterX;
+double dy = ((tb.minY() + tb.maxY()) * 0.5) - sourceCenterY;
+double dz = ((tb.minZ() + tb.maxZ()) * 0.5) - sourceCenterZ;
+double distSq = dx * dx + dy * dy + dz * dz;
+return Double.isFinite(distSq) ? distSq : Double.MAX_VALUE;
+}));
+return candidates;
+}
+
+// Returns the closest merge-candidate sub-level near source, or null if none exist.
 public static ServerSubLevel findTargetSubLevel(ServerLevel level, ServerSubLevel source) {
-    List<ServerSubLevel> targets = findTargetSubLevels(level, source);
-    return targets.isEmpty() ? null : targets.get(0);
+List<ServerSubLevel> targets = findTargetSubLevels(level, source);
+return targets.isEmpty() ? null : targets.get(0);
 }
 
+// Attempts to merge source into target using the configured impact tolerances and showing error messages to player on failure.
 public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubLevel source, ServerSubLevel target, ServerPlayer player) {
-    return disassembleIntoSubLevel(
-            worldLevel, source, target, player,
-            ServerConfig.INSTANCE.impactRotationTolerance,
-            ServerConfig.INSTANCE.impactPositionTolerance,
-            true
-    );
+return disassembleIntoSubLevel(
+worldLevel, source, target, player,
+ServerConfig.INSTANCE.impactRotationTolerance,
+ServerConfig.INSTANCE.impactPositionTolerance,
+true
+);
 }
 
+// Attempts to merge all blocks and tracking points from source into target.
+// Returns true if the merge succeeded and source was removed.
 public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubLevel source, ServerSubLevel target,
-                                             ServerPlayer player, double rotationTolerance, double positionTolerance,
-                                             boolean showErrorMessages) {
-    if (source.isRemoved() || target.isRemoved()) return false;
+ServerPlayer player, double rotationTolerance, double positionTolerance,
+boolean showErrorMessages) {
+if (worldLevel == null || source == null || target == null || source == target
+|| source.isRemoved() || target.isRemoved()) {
+return false;
+}
 
-    var ragdollCompat = RagdollCompatService.get();
-    if (ragdollCompat != null && (ragdollCompat.isAnyRagdollSubLevel(source) || ragdollCompat.isAnyRagdollSubLevel(target))) {
-        if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
-            player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.cannot_merge_ragdolls")
-                            .withStyle(net.minecraft.ChatFormatting.RED), true);
-        }
-        return false;
-    }
+double safeRotTol = Double.isFinite(rotationTolerance) ? Math.max(0.0, rotationTolerance) : 0.0;
+double safePosTol = Double.isFinite(positionTolerance) ? Math.max(0.0, positionTolerance) : 0.0;
+boolean notifyPlayer = player != null && showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages;
 
-    BlockPos sourceAnchor = getFirstSolidBlockPos(source);
-    if (sourceAnchor == null) return false;
+var ragdollCompat = RagdollCompatService.get();
+if (ragdollCompat != null && (ragdollCompat.isAnyRagdollSubLevel(source) || ragdollCompat.isAnyRagdollSubLevel(target))) {
+if (notifyPlayer) {
+player.displayClientMessage(
+net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.cannot_merge_ragdolls")
+.withStyle(net.minecraft.ChatFormatting.RED), true);
+}
+return false;
+}
 
-    BlockState placedBlockState = ((ServerLevel) source.getLevel()).getBlockState(sourceAnchor);
+if (player != null && !BarehandedEvents.fireBeforeDisassemble(player, source)) {
+    return false;
+}
 
-    Rotation relativeRot = getRelativeRotation(source, target);
-    if (!isRelativelyAligned(source, target, rotationTolerance, positionTolerance)) {
-        if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_alignment").withStyle(net.minecraft.ChatFormatting.RED), true);
-        }
-        return false;
-    }
+if (!(source.getLevel() instanceof ServerLevel plotLevel)) return false;
 
-    Vector3d localAnchor = new Vector3d(sourceAnchor.getX() + 0.5, sourceAnchor.getY() + 0.5, sourceAnchor.getZ() + 0.5);
-    Vector3d globalAnchor = source.logicalPose().transformPosition(localAnchor);
-    Vector3d targetLocalAnchor = target.logicalPose().transformPositionInverse(new Vector3d(globalAnchor));
+LevelPlot sourcePlot = source.getPlot();
+LevelPlot targetPlot = target.getPlot();
+if (sourcePlot == null || targetPlot == null) return false;
 
-    BlockPos targetPlotAnchor = BlockPos.containing(targetLocalAnchor.x, targetLocalAnchor.y, targetLocalAnchor.z);
+BlockPos sourceAnchor = getFirstSolidBlockPos(source);
+if (sourceAnchor == null) return false;
 
-    LevelPlot sourcePlot = source.getPlot();
-    LevelPlot targetPlot = target.getPlot();
-    ServerLevel plotLevel = (ServerLevel) source.getLevel();
+BlockState placedBlockState = plotLevel.getBlockState(sourceAnchor);
+
+Rotation relativeRot = getRelativeRotation(source, target);
+if (!isRelativelyAligned(source, target, safeRotTol, safePosTol)) {
+if (notifyPlayer) {
+player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_alignment").withStyle(net.minecraft.ChatFormatting.RED), true);
+}
+return false;
+}
+
+Vector3d localAnchor = new Vector3d(sourceAnchor.getX() + 0.5, sourceAnchor.getY() + 0.5, sourceAnchor.getZ() + 0.5);
+Vector3d globalAnchor = source.logicalPose().transformPosition(localAnchor);
+Vector3d targetLocalAnchor = target.logicalPose().transformPositionInverse(new Vector3d(globalAnchor));
+if (!isFinite(globalAnchor) || !isFinite(targetLocalAnchor)) return false;
+
+BlockPos targetPlotAnchor = BlockPos.containing(targetLocalAnchor.x, targetLocalAnchor.y, targetLocalAnchor.z);
 
     ObjectArrayList<BlockPos> blocks = new ObjectArrayList<>();
     for (PlotChunkHolder chunk : sourcePlot.getLoadedChunks()) {
@@ -378,28 +406,28 @@ public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubL
     ObjectArrayList<BlockPos> blocksToDestroy = new ObjectArrayList<>();
     for (BlockPos p : blocks) {
         BlockPos tp = transform.apply(p);
-        if (!plotLevel.isInWorldBounds(tp) || !targetPlot.contains(tp.getX() + 0.5, tp.getZ() + 0.5)) {
-            if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
-            }
-            return false;
-        }
-        BlockState targetState = plotLevel.getBlockState(tp);
-        if (!targetState.isAir()) {
-            boolean replaceable = targetState.canBeReplaced()
-                    || (ServerConfig.INSTANCE.impactBreakReplaceableBlocks
-                    && BlockReplacementHelper.isReplaceable(targetState, plotLevel, tp));
-            if (replaceable) {
-                if (!blocksToDestroy.contains(tp)) {
-                    blocksToDestroy.add(tp);
-                }
-            } else {
-                if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
-                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
-                }
-                return false;
-            }
-        }
+if (!plotLevel.isInWorldBounds(tp) || !targetPlot.contains(tp.getX() + 0.5, tp.getZ() + 0.5)) {
+if (notifyPlayer) {
+player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
+}
+return false;
+}
+BlockState targetState = plotLevel.getBlockState(tp);
+if (!targetState.isAir()) {
+boolean replaceable = targetState.canBeReplaced()
+|| (ServerConfig.INSTANCE.impactBreakReplaceableBlocks
+&& BlockReplacementHelper.isReplaceable(targetState, plotLevel, tp));
+if (replaceable) {
+if (!blocksToDestroy.contains(tp)) {
+blocksToDestroy.add(tp);
+}
+} else {
+if (notifyPlayer) {
+player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
+}
+return false;
+}
+}
     }
 
     boolean hasSupport = false;
@@ -423,9 +451,9 @@ public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubL
     }
 
     if (!hasSupport) {
-        if (showErrorMessages && ServerConfig.INSTANCE.showDisassembleMessages) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_no_support").withStyle(net.minecraft.ChatFormatting.RED), true);
-        }
+if (notifyPlayer) {
+player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_no_support").withStyle(net.minecraft.ChatFormatting.RED), true);
+}
         return false;
     }
 
@@ -438,21 +466,30 @@ public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubL
         plotLevel.destroyBlock(pos, false);
     }
 
-    ((ServerLevelPlot) sourcePlot).kickAllEntities();
-    moveBlocksSafely(plotLevel, plotLevel, source, transform, blocks);
+if (sourcePlot instanceof ServerLevelPlot serverSourcePlot) {
+serverSourcePlot.kickAllEntities();
+}
+moveBlocksSafely(plotLevel, plotLevel, source, transform, blocks);
 
-    BoundingBox3i plotBounds = new BoundingBox3i(sourcePlot.getBoundingBox());
-    SubLevelAssemblyHelper.moveTrackingPoints(worldLevel, plotBounds, target, transform);
+BoundingBox3i plotBounds = new BoundingBox3i(sourcePlot.getBoundingBox());
+SubLevelAssemblyHelper.moveTrackingPoints(worldLevel, plotBounds, target, transform);
 
-    source.markRemoved();
+source.markRemoved();
 
-    dev.ryanhcode.sable.api.physics.PhysicsPipeline pipeline = ((ServerSubLevelContainer) SubLevelContainer.getContainer(worldLevel)).physicsSystem().getPipeline();
+SubLevelContainer container = SubLevelContainer.getContainer(worldLevel);
+dev.ryanhcode.sable.api.physics.PhysicsPipeline pipeline =
+        container instanceof ServerSubLevelContainer serverContainer ? serverContainer.physicsSystem().getPipeline() : null;
+if (pipeline != null) {
     pipeline.wakeUp(target);
+}
 
-    target.getPlot().updateBoundingBox();
-    target.updateBoundingBox();
-    target.updateMergedMassData(1.0f);
+target.getPlot().updateBoundingBox();
+target.updateBoundingBox();
+target.updateMergedMassData(1.0f);
+if (pipeline != null) {
     pipeline.onStatsChanged(target);
+}
+
 
     BlockPos soundPos = BlockPos.containing(globalAnchor.x, globalAnchor.y, globalAnchor.z);
     if (placedBlockState != null && !placedBlockState.isAir()) {
@@ -460,38 +497,49 @@ public static boolean disassembleIntoSubLevel(ServerLevel worldLevel, ServerSubL
         worldLevel.playSound(null, soundPos, placedSound.getPlaceSound(), SoundSource.BLOCKS, 1.5f, 0.8f);
         spawnPlacementParticles(worldLevel, soundPos, Direction.UP, placedBlockState);
     } else {
-        worldLevel.playSound(null, soundPos, net.minecraft.sounds.SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
-    }
+worldLevel.playSound(null, soundPos, net.minecraft.sounds.SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
+}
 
-    return true;
+if (player != null) {
+    BarehandedEvents.fireOnDisassemble(player, source);
+}
+
+return true;
+
+}
+
+private static boolean isFinite(Vector3d v) {
+return v != null && Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFinite(v.z);
 }
 
 private static Rotation getRelativeRotation(ServerSubLevel source, ServerSubLevel target) {
-    Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
-    Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
-    double yaw = Math.atan2(2.0 * (rel.y * rel.w - rel.x * rel.z), 1.0 - 2.0 * (rel.y * rel.y + rel.x * rel.x));
-    double degrees = (Math.toDegrees(yaw) + 360) % 360;
-    if (degrees >= 315 || degrees < 45) return Rotation.NONE;
-    if (degrees >= 45 && degrees < 135) return Rotation.CLOCKWISE_90;
-    if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
-    return Rotation.COUNTERCLOCKWISE_90;
+Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
+Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
+double yaw = Math.atan2(2.0 * (rel.y * rel.w - rel.x * rel.z), 1.0 - 2.0 * (rel.y * rel.y + rel.x * rel.x));
+if (!Double.isFinite(yaw)) return Rotation.NONE;
+double degrees = (Math.toDegrees(yaw) + 360) % 360;
+if (degrees >= 315 || degrees < 45) return Rotation.NONE;
+if (degrees >= 45 && degrees < 135) return Rotation.CLOCKWISE_90;
+if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
+return Rotation.COUNTERCLOCKWISE_90;
 }
 
 private static boolean isRelativelyAligned(ServerSubLevel source, ServerSubLevel target, double rotTol, double posTol) {
-    Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
-    Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
+if (source == null || target == null || !Double.isFinite(rotTol) || !Double.isFinite(posTol)) return false;
+Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
+Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
 
-    double rotDev = getMinCardinalAngleDegrees(rel);
-    if (rotDev > rotTol) return false;
+double rotDev = getMinCardinalAngleDegrees(rel);
+if (rotDev > rotTol) return false;
 
-    if (posTol >= 1.0) return true;
+if (posTol >= 1.0) return true;
 
-    BlockPos sAnchor = getFirstSolidBlockPos(source);
-    if (sAnchor == null) return false;
-    Vector3d localAnchor = new Vector3d(sAnchor.getX() + 0.5, sAnchor.getY() + 0.5, sAnchor.getZ() + 0.5);
-    Vector3d globalAnchor = source.logicalPose().transformPosition(localAnchor);
-
-    Vector3d targetLocal = target.logicalPose().transformPositionInverse(new Vector3d(globalAnchor));
+BlockPos sAnchor = getFirstSolidBlockPos(source);
+if (sAnchor == null) return false;
+Vector3d localAnchor = new Vector3d(sAnchor.getX() + 0.5, sAnchor.getY() + 0.5, sAnchor.getZ() + 0.5);
+Vector3d globalAnchor = source.logicalPose().transformPosition(localAnchor);
+Vector3d targetLocal = target.logicalPose().transformPositionInverse(new Vector3d(globalAnchor));
+if (!isFinite(targetLocal)) return false;
 
     double fracX = Math.abs(targetLocal.x - Math.floor(targetLocal.x));
     double fracY = Math.abs(targetLocal.y - Math.floor(targetLocal.y));
@@ -508,34 +556,57 @@ private static boolean isRelativelyAligned(ServerSubLevel source, ServerSubLevel
     return goodCoords >= 2;
 }
 
+// Disassembles subLevel back into worldLevel at disassemblyGoal without extra replaceable blocks to clear.
 public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLevel,
-                                  BlockPos subLevelAnchor, BlockPos disassemblyGoal, Rotation rotation,
-                                  BlockState impactedBlock, Direction impactFace, BlockState placedBlockState) {
-    return disassemble(worldLevel, subLevel, subLevelAnchor, disassemblyGoal, rotation,
-            impactedBlock, impactFace, placedBlockState, null);
+BlockPos subLevelAnchor, BlockPos disassemblyGoal, Rotation rotation,
+BlockState impactedBlock, Direction impactFace, BlockState placedBlockState) {
+return disassemble(worldLevel, subLevel, subLevelAnchor, disassemblyGoal, rotation,
+impactedBlock, impactFace, placedBlockState, null);
 }
 
+// Disassembles subLevel back into worldLevel if all target positions are in world bounds,
+// unobstructed (or replaceable), and supported by at least one adjacent solid block.
+// Returns true if the sub-level was disassembled and removed.
 public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLevel,
-                                  BlockPos subLevelAnchor, BlockPos disassemblyGoal, Rotation rotation,
-                                  BlockState impactedBlock, Direction impactFace, BlockState placedBlockState,
-                                  List<BlockPos> extraBlocksToBreak) {
-    if (subLevel.isRemoved()) return false;
+BlockPos subLevelAnchor, BlockPos disassemblyGoal, Rotation rotation,
+BlockState impactedBlock, Direction impactFace, BlockState placedBlockState,
+List<BlockPos> extraBlocksToBreak) {
+return disassemble(worldLevel, subLevel, subLevelAnchor, disassemblyGoal, rotation,
+impactedBlock, impactFace, placedBlockState, extraBlocksToBreak, null);
+}
 
-    var ragdollCompat = RagdollCompatService.get();
-    if (ragdollCompat != null && (ragdollCompat.isAnyRagdollSubLevel(subLevel) || ragdollCompat.containsRagdollBlocks(subLevel))) {
-        return false;
-    }
+// Disassembles subLevel back into worldLevel, firing BarehandedEvents before/after hooks when player is non-null.
+public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLevel,
+BlockPos subLevelAnchor, BlockPos disassemblyGoal, Rotation rotation,
+BlockState impactedBlock, Direction impactFace, BlockState placedBlockState,
+List<BlockPos> extraBlocksToBreak, ServerPlayer player) {
+if (worldLevel == null || subLevel == null || subLevelAnchor == null || disassemblyGoal == null
+|| rotation == null || subLevel.isRemoved()) {
+return false;
+}
 
-    BoundingBox3i plotBounds = new BoundingBox3i(subLevel.getPlot().getBoundingBox());
+var ragdollCompat = RagdollCompatService.get();
+if (ragdollCompat != null && (ragdollCompat.isAnyRagdollSubLevel(subLevel) || ragdollCompat.containsRagdollBlocks(subLevel))) {
+    return false;
+}
 
-    int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
-    SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(
-            subLevelAnchor, disassemblyGoal, angle, rotation, worldLevel
-    );
+if (player != null && !BarehandedEvents.fireBeforeDisassemble(player, subLevel)) {
+    return false;
+}
 
-    ObjectArrayList<BlockPos> blocks = new ObjectArrayList<>();
-    LevelPlot plot = subLevel.getPlot();
-    ServerLevel subLevelLevel = (ServerLevel) subLevel.getLevel();
+LevelPlot plot = subLevel.getPlot();
+if (plot == null || !(subLevel.getLevel() instanceof ServerLevel subLevelLevel)) {
+return false;
+}
+
+BoundingBox3i plotBounds = new BoundingBox3i(plot.getBoundingBox());
+
+int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
+SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(
+subLevelAnchor, disassemblyGoal, angle, rotation, worldLevel
+);
+
+ObjectArrayList<BlockPos> blocks = new ObjectArrayList<>();
 
     for (PlotChunkHolder chunk : plot.getLoadedChunks()) {
         BoundingBox3ic localChunkBounds = chunk.getBoundingBox();
@@ -560,14 +631,14 @@ public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLeve
 
         for (BlockPos plotPos : blocks) {
             BlockPos worldPos = transform.apply(plotPos);
-            if (Sable.HELPER.getContaining(worldLevel, worldPos) != null) {
-                return false;
-            }
+if (!worldLevel.isInWorldBounds(worldPos) || Sable.HELPER.getContaining(worldLevel, worldPos) != null) {
+return false;
+}
             BlockState existingState = worldLevel.getBlockState(worldPos);
 
             if (!existingState.isAir()) {
-                if (ServerConfig.INSTANCE.impactBreakReplaceableBlocks &&
-                        BlockReplacementHelper.isReplaceable(existingState, worldLevel, worldPos)) {
+                if (existingState.canBeReplaced() || (ServerConfig.INSTANCE.impactBreakReplaceableBlocks &&
+                        BlockReplacementHelper.isReplaceable(existingState, worldLevel, worldPos))) {
                     if (!blocksToDestroy.contains(worldPos)) {
                         blocksToDestroy.add(worldPos);
                     }
@@ -588,13 +659,13 @@ public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLeve
 
         if (!hasSupport) return false;
 
-        if (ServerConfig.INSTANCE.impactBreakReplaceableBlocks && extraBlocksToBreak != null) {
+        if (extraBlocksToBreak != null) {
             for (BlockPos pos : extraBlocksToBreak) {
                 if (Sable.HELPER.getContaining(worldLevel, pos) != null) {
                     continue;
                 }
                 if (!blocksToDestroy.contains(pos) &&
-                        BlockReplacementHelper.isReplaceable(worldLevel.getBlockState(pos), worldLevel, pos)) {
+                        (worldLevel.getBlockState(pos).canBeReplaced() || (ServerConfig.INSTANCE.impactBreakReplaceableBlocks && BlockReplacementHelper.isReplaceable(worldLevel.getBlockState(pos), worldLevel, pos)))) {
                     blocksToDestroy.add(pos);
                 }
             }
@@ -606,7 +677,9 @@ public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLeve
             }
         }
 
-        ((ServerLevelPlot) plot).kickAllEntities();
+if (plot instanceof ServerLevelPlot serverPlot) {
+serverPlot.kickAllEntities();
+}
         moveBlocksSafely(subLevelLevel, worldLevel, subLevel, transform, blocks);
         SubLevelAssemblyHelper.moveTrackingPoints(worldLevel, plotBounds, null, transform);
         subLevel.markRemoved();
@@ -632,10 +705,15 @@ public static boolean disassemble(ServerLevel worldLevel, ServerSubLevel subLeve
         Direction placementFace = hasImpactEffects ? impactFace.getOpposite() : Direction.UP;
         spawnPlacementParticles(worldLevel, disassemblyGoal, placementFace, placedBlockState);
     } else if (!hasImpactEffects) {
-        worldLevel.playSound(null, disassemblyGoal, net.minecraft.sounds.SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
-    }
+worldLevel.playSound(null, disassemblyGoal, net.minecraft.sounds.SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
+}
 
-    return true;
+if (player != null) {
+    BarehandedEvents.fireOnDisassemble(player, subLevel);
+}
+
+return true;
+
 }
 
 private static boolean hasAdjacentSolidBlock(ServerLevel level, BlockPos pos, ObjectArrayList<BlockPos> blocksToDestroy) {
@@ -649,83 +727,106 @@ private static boolean hasAdjacentSolidBlock(ServerLevel level, BlockPos pos, Ob
     return false;
 }
 
+// Computes the anchor, world goal position, and cardinal rotation for an impact disassembly against targetWorldBlock along impactFace.
 public static PlacementResult computePlacement(ServerSubLevel subLevel, Direction impactFace, BlockPos targetWorldBlock) {
-    BoundingBox3dc bounds = subLevel.boundingBox();
-    Vec3 faceCenterWorld = getFaceCenter(bounds, impactFace);
-    Vector3d localContactPoint = subLevel.logicalPose().transformPositionInverse(new Vector3d(faceCenterWorld.x, faceCenterWorld.y, faceCenterWorld.z));
-
-    BlockPos plotAnchor = findNearestSolidPlotBlock(subLevel, localContactPoint);
-    if (plotAnchor == null) plotAnchor = BlockPos.containing(localContactPoint.x, localContactPoint.y, localContactPoint.z);
-
-    Vec3 targetFaceCenter = Vec3.atCenterOf(targetWorldBlock).add(
-            impactFace.getOpposite().getStepX() * 0.5,
-            impactFace.getOpposite().getStepY() * 0.5,
-            impactFace.getOpposite().getStepZ() * 0.5
-    );
-
-    Vector3d plotAnchorCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
-    Vector3d offset = new Vector3d(localContactPoint).sub(plotAnchorCenter);
-
-    Rotation rotation = getSubLevelRotation(subLevel);
-    int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
-    double angleRad = angle * Math.PI / 2.0;
-
-    double cos = Math.cos(angleRad);
-    double sin = Math.sin(angleRad);
-    Vector3d rotatedOffset = new Vector3d(
-            offset.x * cos + offset.z * sin, offset.y,
-            -offset.x * sin + offset.z * cos
-    );
-
-    Vector3d disassemblyGoalCenter = new Vector3d(targetFaceCenter.x, targetFaceCenter.y, targetFaceCenter.z).sub(rotatedOffset);
-    BlockPos disassemblyGoal = BlockPos.containing(disassemblyGoalCenter.x, disassemblyGoalCenter.y, disassemblyGoalCenter.z);
-
-    return new PlacementResult(plotAnchor, disassemblyGoal, rotation);
+if (subLevel == null || impactFace == null || targetWorldBlock == null) {
+return new PlacementResult(BlockPos.ZERO, targetWorldBlock != null ? targetWorldBlock : BlockPos.ZERO, Rotation.NONE);
+}
+BoundingBox3dc bounds = subLevel.boundingBox();
+Vec3 faceCenterWorld = getFaceCenter(bounds, impactFace);
+Vector3d localContactPoint = subLevel.logicalPose().transformPositionInverse(new Vector3d(faceCenterWorld.x, faceCenterWorld.y, faceCenterWorld.z));
+if (!isFinite(localContactPoint)) {
+return computePlacementAtCurrentPosition(subLevel);
 }
 
+BlockPos plotAnchor = findNearestSolidPlotBlock(subLevel, localContactPoint);
+if (plotAnchor == null) plotAnchor = BlockPos.containing(localContactPoint.x, localContactPoint.y, localContactPoint.z);
+
+Vec3 targetFaceCenter = Vec3.atCenterOf(targetWorldBlock).add(
+impactFace.getOpposite().getStepX() * 0.5,
+impactFace.getOpposite().getStepY() * 0.5,
+impactFace.getOpposite().getStepZ() * 0.5
+);
+
+Vector3d plotAnchorCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
+Vector3d offset = new Vector3d(localContactPoint).sub(plotAnchorCenter);
+
+Rotation rotation = getSubLevelRotation(subLevel);
+int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
+double angleRad = angle * Math.PI / 2.0;
+
+double cos = Math.cos(angleRad);
+double sin = Math.sin(angleRad);
+Vector3d rotatedOffset = new Vector3d(
+offset.x * cos + offset.z * sin, offset.y,
+-offset.x * sin + offset.z * cos
+);
+
+Vector3d disassemblyGoalCenter = new Vector3d(targetFaceCenter.x, targetFaceCenter.y, targetFaceCenter.z).sub(rotatedOffset);
+BlockPos disassemblyGoal = isFinite(disassemblyGoalCenter)
+? BlockPos.containing(disassemblyGoalCenter.x, disassemblyGoalCenter.y, disassemblyGoalCenter.z)
+: targetWorldBlock;
+
+return new PlacementResult(plotAnchor, disassemblyGoal, rotation);
+}
+
+// Computes placement anchored at the sub-level's first non-air block in its current world pose.
 public static PlacementResult computePlacementAtCurrentPosition(ServerSubLevel subLevel) {
-    BlockPos plotAnchor = getFirstSolidBlockPos(subLevel);
-    if (plotAnchor == null) plotAnchor = BlockPos.ZERO;
+if (subLevel == null) {
+return new PlacementResult(BlockPos.ZERO, BlockPos.ZERO, Rotation.NONE);
+}
+BlockPos plotAnchor = getFirstSolidBlockPos(subLevel);
+if (plotAnchor == null) plotAnchor = BlockPos.ZERO;
 
-    Vector3d localCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
-    Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
+Vector3d localCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
+Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
 
-    BlockPos disassemblyGoal = BlockPos.containing(worldCenter.x, worldCenter.y, worldCenter.z);
-    Rotation rotation = getSubLevelRotation(subLevel);
+BlockPos disassemblyGoal = isFinite(worldCenter)
+? BlockPos.containing(worldCenter.x, worldCenter.y, worldCenter.z)
+: BlockPos.ZERO;
+Rotation rotation = getSubLevelRotation(subLevel);
 
-    return new PlacementResult(plotAnchor, disassemblyGoal, rotation);
+return new PlacementResult(plotAnchor, disassemblyGoal, rotation);
 }
 
+// Returns the position of the first non-air block found in subLevel's loaded plot chunks, or null if empty or unavailable.
 public static BlockPos getFirstSolidBlockPos(ServerSubLevel subLevel) {
-    ServerLevel subLevelLevel = (ServerLevel) subLevel.getLevel();
-    for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
-        BoundingBox3ic bounds = chunk.getBoundingBox();
-        if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
-        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    BlockPos pos = new BlockPos(x + chunk.getPos().getMinBlockX(), y, z + chunk.getPos().getMinBlockZ());
-                    if (!subLevelLevel.getBlockState(pos).isAir()) {
-                        return pos;
-                    }
-                }
-            }
-        }
-    }
-    return null;
+if (subLevel == null || !(subLevel.getLevel() instanceof ServerLevel subLevelLevel)) return null;
+LevelPlot plot = subLevel.getPlot();
+if (plot == null) return null;
+for (PlotChunkHolder chunk : plot.getLoadedChunks()) {
+BoundingBox3ic bounds = chunk.getBoundingBox();
+if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
+for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+BlockPos pos = new BlockPos(x + chunk.getPos().getMinBlockX(), y, z + chunk.getPos().getMinBlockZ());
+if (!subLevelLevel.getBlockState(pos).isAir()) {
+return pos;
+}
+}
+}
+}
+}
+return null;
 }
 
+// Returns the BlockState of the first non-air block in subLevel, or null if none exists.
 public static BlockState getFirstBlockState(ServerSubLevel subLevel) {
-    BlockPos pos = getFirstSolidBlockPos(subLevel);
-    if (pos != null) {
-        return ((ServerLevel) subLevel.getLevel()).getBlockState(pos);
-    }
-    return null;
+if (subLevel == null || !(subLevel.getLevel() instanceof ServerLevel subLevelLevel)) return null;
+BlockPos pos = getFirstSolidBlockPos(subLevel);
+if (pos != null) {
+return subLevelLevel.getBlockState(pos);
+}
+return null;
 }
 
 private static BlockPos findNearestSolidPlotBlock(ServerSubLevel subLevel, Vector3d targetLocal) {
-    LevelPlot plot = subLevel.getPlot();
-    ServerLevel subLevelLevel = (ServerLevel) subLevel.getLevel();
+if (subLevel == null || targetLocal == null || !(subLevel.getLevel() instanceof ServerLevel subLevelLevel)) {
+return null;
+}
+LevelPlot plot = subLevel.getPlot();
+if (plot == null) return null;
     BlockPos nearest = null;
     double minDist = Double.MAX_VALUE;
 
@@ -783,41 +884,52 @@ private static void spawnImpactParticles(ServerLevel level, BlockPos pos, Direct
     }
 }
 
+// Returns the center point of the specified face on bounds, or Vec3.ZERO if bounds is null.
 public static Vec3 getFaceCenter(BoundingBox3dc bounds, Direction face) {
-    double x = (bounds.minX() + bounds.maxX()) / 2.0;
-    double y = (bounds.minY() + bounds.maxY()) / 2.0;
-    double z = (bounds.minZ() + bounds.maxZ()) / 2.0;
-    if (face == Direction.EAST) x = bounds.maxX();
-    else if (face == Direction.WEST) x = bounds.minX();
-    else if (face == Direction.UP) y = bounds.maxY();
-    else if (face == Direction.DOWN) y = bounds.minY();
-    else if (face == Direction.SOUTH) z = bounds.maxZ();
-    else if (face == Direction.NORTH) z = bounds.minZ();
-    return new Vec3(x, y, z);
+if (bounds == null) return Vec3.ZERO;
+double x = (bounds.minX() + bounds.maxX()) / 2.0;
+double y = (bounds.minY() + bounds.maxY()) / 2.0;
+double z = (bounds.minZ() + bounds.maxZ()) / 2.0;
+if (face == Direction.EAST) x = bounds.maxX();
+else if (face == Direction.WEST) x = bounds.minX();
+else if (face == Direction.UP) y = bounds.maxY();
+else if (face == Direction.DOWN) y = bounds.minY();
+else if (face == Direction.SOUTH) z = bounds.maxZ();
+else if (face == Direction.NORTH) z = bounds.minZ();
+return new Vec3(x, y, z);
 }
 
+// Returns the nearest cardinal Y Rotation corresponding to subLevel's current orientation.
 public static Rotation getSubLevelRotation(ServerSubLevel subLevel) {
-    Quaterniond q = subLevel.logicalPose().orientation();
-    double yaw = Math.atan2(2.0 * (q.y * q.w - q.x * q.z), 1.0 - 2.0 * (q.y * q.y + q.x * q.x));
-    double degrees = (Math.toDegrees(yaw) + 360) % 360;
-    if (degrees >= 315 || degrees < 45) return Rotation.NONE;
-    if (degrees >= 45 && degrees < 135) return Rotation.CLOCKWISE_90;
-    if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
-    return Rotation.COUNTERCLOCKWISE_90;
+if (subLevel == null || subLevel.logicalPose() == null) return Rotation.NONE;
+Quaterniond q = subLevel.logicalPose().orientation();
+if (q == null) return Rotation.NONE;
+double yaw = Math.atan2(2.0 * (q.y * q.w - q.x * q.z), 1.0 - 2.0 * (q.y * q.y + q.x * q.x));
+if (!Double.isFinite(yaw)) return Rotation.NONE;
+double degrees = (Math.toDegrees(yaw) + 360) % 360;
+if (degrees >= 315 || degrees < 45) return Rotation.NONE;
+if (degrees >= 45 && degrees < 135) return Rotation.CLOCKWISE_90;
+if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
+return Rotation.COUNTERCLOCKWISE_90;
 }
 
+// Checks whether subLevel is aligned to the world block grid within the given tolerances.
 public static boolean isAlignedToGrid(ServerSubLevel subLevel, double rotationTolerance, double positionTolerance) {
-    Quaterniond orientation = subLevel.logicalPose().orientation();
-    double rotationDeviation = getMinCardinalAngleDegrees(orientation);
-    if (rotationDeviation > rotationTolerance) return false;
+if (subLevel == null || subLevel.logicalPose() == null
+|| !Double.isFinite(rotationTolerance) || !Double.isFinite(positionTolerance)) {
+return false;
+}
+Quaterniond orientation = subLevel.logicalPose().orientation();
+double rotationDeviation = getMinCardinalAngleDegrees(orientation);
+if (rotationDeviation > rotationTolerance) return false;
 
-    if (positionTolerance >= 1.0) return true;
+if (positionTolerance >= 1.0) return true;
 
-    BlockPos anchor = getFirstSolidBlockPos(subLevel);
-    if (anchor == null) anchor = BlockPos.ZERO;
-    Vector3d localCenter = new Vector3d(anchor.getX() + 0.5, anchor.getY() + 0.5, anchor.getZ() + 0.5);
-    Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
-
+BlockPos anchor = getFirstSolidBlockPos(subLevel);
+if (anchor == null) anchor = BlockPos.ZERO;
+Vector3d localCenter = new Vector3d(anchor.getX() + 0.5, anchor.getY() + 0.5, anchor.getZ() + 0.5);
+Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
+if (!isFinite(worldCenter)) return false;
     double fracX = Math.abs(worldCenter.x - Math.floor(worldCenter.x));
     double fracY = Math.abs(worldCenter.y - Math.floor(worldCenter.y));
     double fracZ = Math.abs(worldCenter.z - Math.floor(worldCenter.z));
@@ -833,24 +945,27 @@ public static boolean isAlignedToGrid(ServerSubLevel subLevel, double rotationTo
     return goodCoords >= 2;
 }
 
+// Counts the number of non-air blocks across all loaded plot chunks of subLevel.
 public static int getBlockCount(ServerSubLevel subLevel) {
-    ServerLevel subLevelLevel = (ServerLevel) subLevel.getLevel();
-    int count = 0;
-    for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
-        BoundingBox3ic bounds = chunk.getBoundingBox();
-        if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
-        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    BlockPos pos = new BlockPos(x + chunk.getPos().getMinBlockX(), y, z + chunk.getPos().getMinBlockZ());
-                    if (!subLevelLevel.getBlockState(pos).isAir()) {
-                        count++;
-                    }
-                }
-            }
-        }
-    }
-    return count;
+if (subLevel == null || !(subLevel.getLevel() instanceof ServerLevel subLevelLevel)) return 0;
+LevelPlot plot = subLevel.getPlot();
+if (plot == null) return 0;
+int count = 0;
+for (PlotChunkHolder chunk : plot.getLoadedChunks()) {
+BoundingBox3ic bounds = chunk.getBoundingBox();
+if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
+for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+BlockPos pos = new BlockPos(x + chunk.getPos().getMinBlockX(), y, z + chunk.getPos().getMinBlockZ());
+if (!subLevelLevel.getBlockState(pos).isAir()) {
+count++;
+}
+}
+}
+}
+}
+return count;
 }
 
 }

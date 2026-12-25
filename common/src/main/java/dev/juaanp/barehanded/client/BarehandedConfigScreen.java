@@ -27,7 +27,7 @@ public class BarehandedConfigScreen {
             if (mc.player != null && mc.getConnection() != null) {
                 dev.juaanp.barehanded.platform.Services.NETWORK.sendClientPreferences(ClientConfig.INSTANCE.enableClientDisassembly);
             }
-            if (mc.player != null && (mc.hasSingleplayerServer() || mc.player.hasPermissions(2))) {
+if (mc.player != null && mc.getConnection() != null && (mc.hasSingleplayerServer() || mc.player.hasPermissions(2))) {
                 String json = new com.google.gson.Gson().toJson(ServerConfig.INSTANCE);
                 dev.juaanp.barehanded.platform.Services.NETWORK.sendUpdateServerConfig(json);
             }
@@ -238,7 +238,7 @@ public class BarehandedConfigScreen {
         addDouble(advanced, eb, "stiffness", 1.0, 10000000.0, ServerConfig.INSTANCE.stiffness, SERVER_DEFAULTS.stiffness, v -> ServerConfig.INSTANCE.stiffness = v);
         addDouble(advanced, eb, "damping", 1.0, 10000000.0, ServerConfig.INSTANCE.damping, SERVER_DEFAULTS.damping, v -> ServerConfig.INSTANCE.damping = v);
         addDouble(advanced, eb, "angularDamping", 1.0, 10000000.0, ServerConfig.INSTANCE.angularDamping, SERVER_DEFAULTS.angularDamping, v -> ServerConfig.INSTANCE.angularDamping = v);
-        addDouble(advanced, eb, "creativeStrengthMultiplier", 1.0, 100000.0, ServerConfig.INSTANCE.creativeStrengthMultiplier, SERVER_DEFAULTS.creativeStrengthMultiplier, v -> ServerConfig.INSTANCE.creativeStrengthMultiplier = v);
+addDouble(advanced, eb, "creativeStrengthMultiplier", 1.0, 10000.0, ServerConfig.INSTANCE.creativeStrengthMultiplier, SERVER_DEFAULTS.creativeStrengthMultiplier, v -> ServerConfig.INSTANCE.creativeStrengthMultiplier = v);
         addDouble(advanced, eb, "speedStiffnessMultiplierFactor", 0.0, 100000.0, ServerConfig.INSTANCE.speedStiffnessMultiplierFactor, SERVER_DEFAULTS.speedStiffnessMultiplierFactor, v -> ServerConfig.INSTANCE.speedStiffnessMultiplierFactor = v);
         addDouble(advanced, eb, "maxSpeedStiffnessMultiplier", 1.0, 10004.0, ServerConfig.INSTANCE.maxSpeedStiffnessMultiplier, SERVER_DEFAULTS.maxSpeedStiffnessMultiplier, v -> ServerConfig.INSTANCE.maxSpeedStiffnessMultiplier = v);
         addDouble(advanced, eb, "baseAngularForceFactor", 0.0, 1.0, ServerConfig.INSTANCE.baseAngularForceFactor, SERVER_DEFAULTS.baseAngularForceFactor, v -> ServerConfig.INSTANCE.baseAngularForceFactor = v);
@@ -312,11 +312,14 @@ public class BarehandedConfigScreen {
                 SERVER_DEFAULTS.sableRagdollsCompatMobRagdollMaxSize,
                 v -> ServerConfig.INSTANCE.sableRagdollsCompatMobRagdollMaxSize = v);
 
-        var treeEnum = eb.startEnumSelector(
-                        Component.translatable("config.barehanded.option.treeAssemblyMode"),
-                        ServerConfig.TreeAssemblyMode.class,
-                        ServerConfig.INSTANCE.treeAssemblyMode
-                )
+ServerConfig.TreeAssemblyMode currentTreeMode = ServerConfig.INSTANCE.treeAssemblyMode != null
+? ServerConfig.INSTANCE.treeAssemblyMode
+: SERVER_DEFAULTS.treeAssemblyMode;
+var treeEnum = eb.startEnumSelector(
+Component.translatable("config.barehanded.option.treeAssemblyMode"),
+ServerConfig.TreeAssemblyMode.class,
+currentTreeMode
+)
                 .setDefaultValue(SERVER_DEFAULTS.treeAssemblyMode)
                 .setTooltip(Component.translatable("config.barehanded.option.treeAssemblyMode.tooltip"))
                 .setSaveConsumer(v -> ServerConfig.INSTANCE.treeAssemblyMode = v)

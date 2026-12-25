@@ -29,8 +29,11 @@ public class AssemblyBehaviorHelper {
 
 private static final int DEFAULT_BFS_CAP = 4096;
 
+/**
+ * Returns true if the given block state should be ignored during assembly/grabbing.
+ */
 public static boolean isIgnored(Level level, BlockPos pos, BlockState state) {
-    if (state.isAir()) return true;
+    if (level == null || pos == null || state == null || state.isAir()) return true;
 
     if (state.is(Constants.Tags.GRABBABLE)) return false;
 
@@ -61,11 +64,19 @@ public static boolean isIgnored(Level level, BlockPos pos, BlockState state) {
     return false;
 }
 
+/**
+ * Returns true if the block entity is non-full-cube and qualifies for fast-lift assembly timing.
+ */
 public static boolean isFastLift(Level level, BlockPos pos, BlockState state) {
+    if (level == null || pos == null || state == null) return false;
     return state.hasBlockEntity() && !state.isCollisionShapeFullBlock(level, pos);
 }
 
+/**
+ * Collects the multiblock group and any adjacent dependent blocks that would break if detached.
+ */
 public static List<BlockPos> getConnectedBlocks(Level level, BlockPos pos) {
+    if (level == null || pos == null) return new ArrayList<>();
     BlockState baseState = level.getBlockState(pos);
     List<BlockPos> blocks = getMultiblockGroup(level, pos, baseState);
 
@@ -166,6 +177,7 @@ private static List<BlockPos> getMultiblockGroup(Level level, BlockPos pos, Bloc
  */
 public static List<BlockPos> getPlacedMultiblockBlocks(Level level, BlockPos pos) {
     List<BlockPos> blocks = new ArrayList<>();
+    if (level == null || pos == null) return blocks;
     BlockState baseState = level.getBlockState(pos);
     if (baseState.isAir()) return blocks;
 
@@ -207,14 +219,18 @@ private static void addMultiblockPartners(Level level, BlockPos pos, BlockState 
     }
 }
 
+/**
+ * Calculates the number of ticks required for the player to detach/assemble the given blocks.
+ */
 public static int calculateAssemblyTicks(Player player, Level level, List<BlockPos> blocks) {
-    if (blocks == null || blocks.isEmpty()) return 1;
+    if (player == null || level == null || blocks == null || blocks.isEmpty()) return 1;
 
     boolean isCreativeSuper = player.isCreative() && ServerConfig.INSTANCE.creativeSuperStrength;
     if (isCreativeSuper) return 1;
 
     long totalTicks = 0;
     for (BlockPos pos : blocks) {
+        if (pos == null) continue;
         BlockState state = level.getBlockState(pos);
         if (isFastLift(level, pos, state)) {
             totalTicks += Math.max(1, ServerConfig.INSTANCE.fastLiftAssemblyTicks);
@@ -228,7 +244,8 @@ public static int calculateAssemblyTicks(Player player, Level level, List<BlockP
                 }
             }
 
-            if (progressPerTick <= 0.0F) {
+            if (progressPerTick > 0.0F && Float.isInfinite(progressPerTick)) continue;
+            if (!Float.isFinite(progressPerTick) || progressPerTick <= 0.0F) {
                 if ((ServerConfig.INSTANCE.allowGrabbingUnbreakableBlocks || state.is(Constants.Tags.GRABBABLE))
                         && !isIgnored(level, pos, state)) {
                     totalTicks += Math.max(ServerConfig.INSTANCE.fastLiftAssemblyTicks, 60);
@@ -242,10 +259,12 @@ public static int calculateAssemblyTicks(Player player, Level level, List<BlockP
         }
     }
 
-    double strengthMulti = Math.max(0.01, EncumbranceHelper.getStrengthMultiplier(player));
-    double speedMulti = Math.max(0.01, ServerConfig.INSTANCE.barehandedAssemblySpeedMultiplier);
+    double rawStrength = EncumbranceHelper.getStrengthMultiplier(player);
+    double strengthMulti = Double.isFinite(rawStrength) ? Math.max(0.01, rawStrength) : 1.0;
+    double rawSpeed = ServerConfig.INSTANCE.barehandedAssemblySpeedMultiplier;
+    double speedMulti = Double.isFinite(rawSpeed) ? Math.max(0.01, rawSpeed) : 1.0;
     double scaled = (totalTicks / strengthMulti) / speedMulti;
-    int result = scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.max(1L, Math.round(scaled));
+    int result = (!Double.isFinite(scaled) || scaled >= Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(1L, Math.round(scaled));
 
     if (blocks.size() == 1 && dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(level.getBlockState(blocks.get(0)))) {
         return Math.max(result, 20);
@@ -258,7 +277,7 @@ private static float getStandardLogDestroyProgress(Player player, Level level, B
     float hardness = 2.0F;
     boolean canHarvest = player.hasCorrectToolForDrops(state) || state.is(net.minecraft.tags.BlockTags.LOGS);
     float speed = player.getDestroySpeed(state);
-    if (speed <= 0.0F) speed = 1.0F;
+    if (!Float.isFinite(speed) || speed <= 0.0F) speed = 1.0F;
     int i = canHarvest ? 30 : 100;
     return speed / hardness / (float) i;
 }

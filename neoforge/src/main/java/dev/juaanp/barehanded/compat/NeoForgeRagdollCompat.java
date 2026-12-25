@@ -13,6 +13,7 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -178,8 +179,7 @@ public boolean containsRagdollBlocks(ServerSubLevel subLevel) {
                         pos.set(x + baseX, y, z + baseZ);
                         BlockState state = level.getBlockState(pos);
                         if (!state.isAir()) {
-                            ResourceLocation blockId = state.getBlock()
-                                    .builtInRegistryHolder().key().location();
+ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
                             if (RAGDOLL_MOD_ID.equals(blockId.getNamespace())) {
                                 return true;
                             }

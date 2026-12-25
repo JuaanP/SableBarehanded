@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 19;
+public static final int CONFIG_VERSION = 20;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -111,12 +111,12 @@ public double impactSlowdownRatio = 0.25;
 public boolean impactRequireIntentionalThrow = true;
 public double impactThrowSpeedRatio = 2.0;
 public boolean impactBreakReplaceableBlocks = true;
-public double impactRotationTolerance = 32.0;
-public double impactPositionTolerance = 0.42;
+public double impactRotationTolerance = 45.0;
+public double impactPositionTolerance = 0.5;
 
 public boolean enableKeybindDisassemble = true;
 public boolean showDisassembleMessages = true;
-public double keybindRotationTolerance = 45.0;
+public double keybindRotationTolerance = 55.0;
 public double keybindPositionTolerance = 0.5;
 
 public boolean ignoreCollisionsGrabEverything = false;
@@ -299,10 +299,10 @@ public void sanitize() {
     impactContactDistance = sanitizeDouble(impactContactDistance, 1.5, 0.0, 10.0);
 impactSlowdownRatio = sanitizeDouble(impactSlowdownRatio, 0.25, 0.01, 0.50);
 impactThrowSpeedRatio = sanitizeDouble(impactThrowSpeedRatio, 2.0, 1.0, 5.0);
-impactRotationTolerance = sanitizeDouble(impactRotationTolerance, 32.0, 0.0, 45.0);
-impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.42, 0.0, 0.5);
+impactRotationTolerance = sanitizeDouble(impactRotationTolerance, 45.0, 0.0, 90.0);
+impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.5, 0.0, 0.5);
 
-    keybindRotationTolerance = sanitizeDouble(keybindRotationTolerance, 45.0, 0.0, 45.0);
+    keybindRotationTolerance = sanitizeDouble(keybindRotationTolerance, 55.0, 0.0, 90.0);
     keybindPositionTolerance = sanitizeDouble(keybindPositionTolerance, 0.5, 0.0, 0.5);
 
     selfCollisionIgnoreDistanceSq = sanitizeDouble(selfCollisionIgnoreDistanceSq, 4.0, 0.0, 1000.0);
@@ -409,7 +409,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -490,6 +490,11 @@ loaded.weightPenaltyMultiplier = 0.40;
 if (Math.abs(loaded.heavyObjectMaxForceFactor - 0.4) < 1e-6) {
 loaded.heavyObjectMaxForceFactor = 0.0;
 }
+}
+if (oldVersion <= 19) {
+    if (Math.abs(loaded.impactRotationTolerance - 32.0) < 1e-6) loaded.impactRotationTolerance = 45.0;
+    if (Math.abs(loaded.impactPositionTolerance - 0.42) < 1e-6) loaded.impactPositionTolerance = 0.5;
+    if (Math.abs(loaded.keybindRotationTolerance - 45.0) < 1e-6) loaded.keybindRotationTolerance = 55.0;
 }
 loaded.configVersion = CONFIG_VERSION;
 loaded.sanitize();

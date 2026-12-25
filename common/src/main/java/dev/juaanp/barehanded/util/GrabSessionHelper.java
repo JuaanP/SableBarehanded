@@ -1,9 +1,11 @@
 package dev.juaanp.barehanded.util;
 
+import dev.juaanp.barehanded.Constants;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,11 +33,13 @@ private static Set<ResourceLocation> getSurfBlocks() {
                         ResourceLocation loc = ResourceLocation.parse(blockName);
                         cache.add(loc);
                     }
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        dangerousBlockCache = cache;
+} catch (Exception e) {
+Constants.LOG.warn("[Barehanded] Invalid ResourceLocation in surfMechanicalBlocks: '{}'", blockName, e);
+}
+}
+}
+cache = Set.copyOf(cache);
+dangerousBlockCache = cache;
     }
     return cache;
 }
@@ -64,8 +68,7 @@ public static boolean containsSurfMechanicalBlocks(ServerSubLevel subLevel) {
                     BlockState state = level.getBlockState(pos);
                     if (state.isAir()) continue;
 
-                    ResourceLocation blockId = state.getBlock().builtInRegistryHolder()
-                            .key().location();
+ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 
                     if (dangerousBlocks.contains(blockId)) {
                         return true;

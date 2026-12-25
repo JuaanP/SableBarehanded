@@ -1,6 +1,51 @@
 # Sable: Barehanded
 
-### Grab and rotate Sable sub-levels using your bare hands.
+Grab, rotate, assemble, disassemble, and throw Sable sub-levels using your bare hands.
+
+## Features
+
+- **Spring-Based Grabbing & Carrying:** Critically damped spring tracking with mass-aware torque/inertia scaling, separate vertical lift and horizontal drag forces, and a close-carry leverage bonus.
+- **Throwing & Release Caps:** Encumbrance-scaled throw velocity on release with configurable linear and angular speed caps (`throwVelocityMultiplier`, `maxReleaseLinearSpeed`, `maxReleaseAngularSpeed`).
+- **Turntable & Snap Rotation:** Rotate held objects smoothly with the mouse, or snap them to the world grid (24-state 90 deg cube snap / YXZ Euler snap) or relative angles with mass-scaled smooth snap slew.
+- **Assembling & Rip-Off:** Pull connected blocks out of the world into physics sub-levels, or tear individual blocks off an existing sub-level.
+- **Disassembling & Slamming:** Return held sub-levels to the world grid (falling back to merging into a nearby sub-level if world placement fails), merge explicitly into another sub-level, or slam them intentionally into world blocks.
+- **Physics Block Placement:** Toggle a mode that places blocks directly as physics sub-levels.
+- **Held-Sublevel Interaction:** Interact with blocks and containers on a held sub-level when enabled (`allowHeldSubLevelInteraction`).
+- **Encumbrance, Tethering & Exhaustion:** Object weight dynamically scales movement speed, jump/sneak restrictions, camera sensitivity, physical arm tether recoil, and hunger drain. Optional health and hunger strength scaling is also available.
+- **In-Game Config & Tags:** Client and server config screens (`barehanded-client.json` v12, `barehanded-server.json` v19) with auto-backups/migrations and tag support (`#barehanded:grabbable`, `#barehanded:ungrabbable`, `#barehanded:tree_logs`).
+
+## Controls
+
+All keybinds are customizable in Minecraft Controls under **Barehanded**.
+
+| Input | Action |
+| :--- | :--- |
+| `Left Click + Right Click` | Grab a sub-level (hold either button after grabbing to keep holding) |
+| `G` | Toggle grab / detach (assemble) a world block into a sub-level |
+| `ALT + G` | Rip a single block off a sub-level |
+| `R` | Hold to rotate the grabbed sub-level with the mouse |
+| `ALT` | Modifier key (pivot / priority) |
+| `V` | Cycle snap rotation angle / mode |
+| `Q` | Disassemble grabbed sub-level (world-grid first, falls back to sub-level merge) |
+| `ALT + Q` | Explicitly merge grabbed sub-level into another sub-level |
+| `X` | Toggle Physics Placement mode |
+| `Scroll Wheel` / `-` / `=` | Pull held object closer or push it further away |
+
+## Configuration
+
+- **Server (`config/barehanded-server.json`, v19):** Grab force, distance, reach bonus, block/disassemble limits, whitelist/unbreakable/spawner rules, held-sublevel interaction, rotation/snap slew and angle defaults, throw velocity caps, heavy drag and close-carry leverage bonus, impact/keybind disassembly tolerances, encumbrance/tethering/exhaustion curves, collision filters, and compat options (`treeAssemblyMode`, `sableRagdollsCompat*`).
+- **Client (`config/barehanded-client.json`, v12):** Rotation/scroll sensitivities and inversion, pivot/movement lock options, arm offsets and transition tuning, visual shake, HUD toggles, assembly/disassembly client toggles, and `unsneakOnTreeBreak`.
+
+Outdated configs are automatically migrated when supported or backed up to `.backup` before resetting to defaults.
+
+## Compatibility
+
+- **Sable:** `>=2.0.0` on both Fabric and NeoForge.
+- **Rendering & Animation Mods:** Compatibility fixes for *First Person Model*, *ImmediatelyFast*, *Vista*, *Punchy*, and *Better Combat*.
+- **Sable: Ragdolls:** Blocks assembling/disassembling ragdoll parts and provides configurable player/mob ragdoll grab limits.
+- **Simulated & Create:** Mechanical bearing prop-surfing protection (`surfMechanicalBlocks`) and optional *Simulated* handle compatibility.
+- **Tree-Felling Mods:** Compatible with *Tree Physics*, *FallingTree*, *TreeChop*, *Dynamic Trees*, and custom logs via `#barehanded:tree_logs` and `treeAssemblyMode`.
+- **Controllers:** Analog trigger reading avoids dropping grabs or breaking controller state.
 
 ## For Developers
 
@@ -8,7 +53,7 @@ Other mods can use the API to intercept, force, or react to player interactions.
 
 ### Setup (build.gradle)
 
-Add the Modrinth Maven repository and the Sable: Grab dependency to your `build.gradle`:
+Add the Modrinth Maven repository and the Sable: Barehanded dependency to your `build.gradle`:
 
 ```gradle
 repositories {
