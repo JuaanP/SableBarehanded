@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 20;
+public static final int CONFIG_VERSION = 21;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -124,7 +124,7 @@ public boolean ignoreCollisionsGrabEntities = false;
 public boolean ignoreCollisionsGrabOtherPlayers = false;
 public boolean ignoreCollisionsGrabSelf = false;
 public double selfCollisionIgnoreDistanceSq = 4.0;
-public int disassembleBlockLimit = 6;
+public int disassembleBlockLimit = 8;
 
 public boolean ignoreCollisionsRotationEverything = false;
 public boolean ignoreCollisionsRotationEntities = true;
@@ -409,7 +409,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -495,6 +495,9 @@ if (oldVersion <= 19) {
     if (Math.abs(loaded.impactRotationTolerance - 32.0) < 1e-6) loaded.impactRotationTolerance = 45.0;
     if (Math.abs(loaded.impactPositionTolerance - 0.42) < 1e-6) loaded.impactPositionTolerance = 0.5;
     if (Math.abs(loaded.keybindRotationTolerance - 45.0) < 1e-6) loaded.keybindRotationTolerance = 55.0;
+}
+if (oldVersion <= 20) {
+    if (loaded.disassembleBlockLimit == 6) loaded.disassembleBlockLimit = 8;
 }
 loaded.configVersion = CONFIG_VERSION;
 loaded.sanitize();

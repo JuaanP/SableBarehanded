@@ -2,25 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-25
 
 ### Added
-- **Snap Rotation & Toggle Keybind (`V`):** Added `SNAP_TOGGLE_KEY` (`V` by default) to cycle snap rotation angles with network sync (`RotateGrabPacket`), 24-state 90 deg world-grid snapping / YXZ Euler snap with persistent world-grid lock, mass-scaled smooth snap slew, and a HUD snap indicator.
-- **Throwing & Release Velocity Caps:** Added `throwVelocityMultiplier` (`1.25`), `maxReleaseLinearSpeed` (`12.0`), and `maxReleaseAngularSpeed` (`4.0`) with encumbrance-scaled release throw velocity and anti-yeet clamping.
-- **Heavy-Physics & Leverage Configs (v19):** Added `snapSlewBaseSpeed` (`8.5`), `heavyRotationMinSpeed` (`1.1`), `heavyDragHorizontalFactor` (`1.35`), and `closeCarryLeverageBonus` (`0.25`) with automatic server config migration from v13-v18 to v19.
-- **Held-Sublevel Interaction:** Added `allowHeldSubLevelInteraction` with HUD hints, post-release input gating, and first-person/third-person right-arm swinging animations while interacting with a held sub-level.
-- **Config Screen & Localization:** Exposed v17-v19 snap rotation, throw velocity, and heavy-physics options in `BarehandedConfigScreen` with localized tooltips in `en_us.json`.
+- **Snap Rotation & Toggle Keybind (V):** Added SNAP_TOGGLE_KEY (V by default) to cycle snap rotation angles with network sync (RotateGrabPacket), 24-state 90 deg world-grid snapping / YXZ Euler snap with persistent world-grid lock, mass-scaled smooth snap slew, and a HUD snap indicator.
+- **Throwing & Release Velocity Caps:** Added throwVelocityMultiplier (1.25), maxReleaseLinearSpeed (12.0), and maxReleaseAngularSpeed (4.0) with encumbrance-scaled release throw velocity and anti-yeet clamping.
+- **Heavy-Physics & Leverage Configs (v19):** Added snapSlewBaseSpeed (8.5), heavyRotationMinSpeed (1.1), heavyDragHorizontalFactor (1.35), and closeCarryLeverageBonus (0.25) with automatic server config migration from v13-v18 to v19.
+- **Held-Sublevel Interaction:** Added allowHeldSubLevelInteraction with tightened HUD hints, post-release input gating, reliable right-click interaction on held sub-levels, and first-person/third-person right-arm swinging animations.
+- **Disassembly API Hooks:** Added and wired BarehandedEvents.onBeforeDisassemble and BarehandedEvents.onDisassemble hooks with Throwable isolation and error logging.
+- **Config Screen & Localization:** Exposed v17-v19 snap rotation, throw velocity, and heavy-physics options in BarehandedConfigScreen with localized tooltips, added all 27 new v17-v19 keys across all 30 non-English locales (404/404 keys matching en_us.json), and fixed the rotationRebuildThreshold.threshold typo in zh_cn, zh_hk, and zh_tw.
 
 ### Changed
-- **Core Grab Physics Overhaul (v17-v19):** Tuned critically damped tracking (`damping: 48.0`), mass-aware turntable/snap rotation (`maxRotationSpeed: 0.22`, `rotationMassDampingFactor: 0.04`), honest torque/inertia scaling, vertical lift vs. horizontal drag split, and close-carry leverage bonus.
-- **Encumbrance Tuning:** Updated `weightPenaltyMultiplier` (`0.40`) and `heavyObjectMaxForceFactor` (`0.0`) along with a refined encumbrance movement penalty curve.
-- **Impact Disassembly Tuning:** Adjusted `impactSlowdownRatio` (`0.25`), `impactRotationTolerance` (`32.0`), and `impactPositionTolerance` (`0.42`) alongside stricter `PlayerIntentValidator` checks for reliable intentional camera-flick slamming.
-- **API & Compat Hardening:** Wired `BarehandedEvents.fireOnGrab`, improved `NeoForgeRagdollCompat` performance and owner matching, and updated platform entrypoints for clean lifecycle cleanup.
+- **Core Grab Physics Overhaul (v17-v19):** Tuned critically damped tracking (damping: 48.0), mass-aware turntable/snap rotation (maxRotationSpeed: 0.22, rotationMassDampingFactor: 0.04), honest torque/inertia scaling, vertical lift vs. horizontal drag split, and close-carry leverage bonus.
+- **Snap-Mode Trigger & Axis Gating:** Switched snap mode to accumulate raw yaw/pitch (independent of mass slew) with a gentle angle-scaled trigger (0.14 + (clampedSnapDeg / 90.0) * 0.18), dominant-axis gating, and accumulator resets on snap to prevent runaway or wrong-axis follow-up snaps.
+- **Default Disassembly Limit:** Raised the default server disassembly limit from 6 to 8.
+- **Encumbrance Tuning:** Updated weightPenaltyMultiplier (0.40) and heavyObjectMaxForceFactor (0.0) along with a refined encumbrance movement penalty curve.
+- **Impact Disassembly Tuning:** Adjusted impactSlowdownRatio (0.25), impactRotationTolerance (32.0), and impactPositionTolerance (0.42) alongside stricter PlayerIntentValidator checks for reliable intentional camera-flick slamming.
+- **API & Compat Hardening:** Wired BarehandedEvents.fireOnGrab and hardened BarehandedAPI/BarehandedEvents with Throwable isolation and Constants.LOG.error, improved NeoForgeRagdollCompat performance and owner matching, replaced deprecated block key lookups with BuiltInRegistries.BLOCK.getKey, made GrabSessionHelper cache sets immutable (Set.copyOf), and updated platform entrypoints for clean lifecycle cleanup.
 
 ### Fixed
-- **Physics & Alignment:** Fixed `GrabPhysicsController` clamping `localOffset` relative to anchor origin, used actual `VoxelShape` centers for asymmetric blocks when grabbing, fixed 3D quaternion alignment and merge bounds during disassembly, and corrected `relativeOrientation` and tension threshold ordering.
+- **24-State Cube Disassembly & Sublevel Merging:** Implemented exact 3x3 integer rotation matrix alignment and safe directional/axis/facing BlockState property remapping for axis-aligned cube disassembly and sub-level merging, plus relaxed grid alignment tolerance.
+- **Fragile Blocks & Replaceable Flora:** Added fragile/non-full attached block partitioning (structuralBlocks vs. fragileToDrop), clean Block.getDrops popping without double drops, structural-only support checks in DisassembleHandler, and replaceable grass/flora clearing during assemble and disassemble.
+- **Multiblock Rip-Off Staging:** Added findStagingOrigin/canPlaceAllAt fallback search, Block.UPDATE_SUPPRESS_DROPS staging flags to prevent flora duplication, and isEmptyBlock handling in the simulated level proxy during rip-off assembly.
+- **Physics & Alignment:** Fixed GrabPhysicsController clamping localOffset relative to anchor origin, used actual VoxelShape centers for asymmetric blocks when grabbing, fixed 3D quaternion alignment and merge bounds during disassembly, and corrected relativeOrientation and tension threshold ordering.
 - **Duplication & Exploits:** Fixed item duplication during sub-level disassemble/merge and dependent block rip-off; added atomic rip-off handling, BFS caps, unbreakable assembly tick guards, payload NaN/Inf guards, physics place reach checks, and dedicated-server collision safety.
-- **Client Rendering, Input & Config:** Fixed HUD element overlap, added `PlayerRenderer` `instanceof` guards and `try/finally` state cleanup, reset arm transitions and input states on disconnect/menu hold, deduplicated `ClientGhostState`, enforced `JAVA_21` mixin compatibility, and added config sanitization guards.
+- **Client Rendering, Input & Config:** Fixed HUD element overlap, added PlayerRenderer instanceof guards and try/finally state cleanup, reset arm transitions and input states on disconnect/menu hold, deduplicated ClientGhostState, enforced JAVA_21 mixin compatibility, and added config sanitization guards.
 
 ## [1.6.7]
 
