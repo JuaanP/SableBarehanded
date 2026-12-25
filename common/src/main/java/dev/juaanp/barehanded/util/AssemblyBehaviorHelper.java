@@ -99,6 +99,8 @@ public static List<BlockPos> getConnectedBlocks(Level level, BlockPos pos) {
                             return Fluids.EMPTY.defaultFluidState();
                         } else if (returnType == net.minecraft.world.level.block.entity.BlockEntity.class) {
                             return null;
+                        } else if (returnType == boolean.class && "isEmptyBlock".equals(method.getName())) {
+                            return true;
                         }
                     }
                 }

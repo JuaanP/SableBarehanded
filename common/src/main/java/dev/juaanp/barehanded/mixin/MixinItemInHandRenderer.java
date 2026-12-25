@@ -114,8 +114,10 @@ private void barehanded_onRenderHandsWithItems(float partialTicks, PoseStack pos
     float ease = barehanded_calculateSmoothStep(t);
     float vanillaT = Mth.clamp(t * VANILLA_HIDE_MULTIPLIER, 0.0F, 1.0F);
 
-    float mainSwing = player.swingingArm == InteractionHand.MAIN_HAND ? player.getAttackAnim(partialTicks) : 0.0F;
-    float offSwing = player.swingingArm == InteractionHand.OFF_HAND ? player.getAttackAnim(partialTicks) : 0.0F;
+    float rawAttackAnim = player.getAttackAnim(partialTicks);
+    float attackAnim = Float.isFinite(rawAttackAnim) ? Mth.clamp(rawAttackAnim, 0.0F, 1.0F) : 0.0F;
+    float mainSwing = (player.swingingArm == null || player.swingingArm == InteractionHand.MAIN_HAND) ? attackAnim : 0.0F;
+    float offSwing = player.swingingArm == InteractionHand.OFF_HAND ? attackAnim : 0.0F;
 
     poseStack.pushPose();
     try {

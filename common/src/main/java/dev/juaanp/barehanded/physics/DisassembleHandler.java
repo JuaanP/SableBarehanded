@@ -32,7 +32,18 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.BasePressurePlateBlock;
+import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.BaseTorchBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
@@ -196,7 +207,7 @@ destPlot.newEmptyChunk(chunkPos);
                     listener.afterMove(sourceLevel, destLevel, srcState, srcPos, dstPos);
                 }
 
-                sourceLevel.onBlockStateChange(dstPos, airState, srcState);
+                destLevel.onBlockStateChange(dstPos, airState, dstState);
             } catch (Exception e) {
                 Sable.LOGGER.error("Failed to move block {} at {} to {}", srcState, srcPos, dstPos, e);
             }
@@ -403,35 +414,49 @@ BlockPos targetPlotAnchor = BlockPos.containing(targetLocalAnchor.x, targetLocal
             sourceAnchor, targetPlotAnchor, angle, relativeRot, plotLevel
     );
 
+    ObjectArrayList<BlockPos> structuralBlocks = new ObjectArrayList<>();
+    ObjectArrayList<BlockPos> fragileToDrop = new ObjectArrayList<>();
+    for (BlockPos p : blocks) {
+        if (!isClearableObstacle(plotLevel.getBlockState(p), plotLevel, p)) {
+            structuralBlocks.add(p);
+        }
+    }
+    boolean hasStructural = !structuralBlocks.isEmpty();
     ObjectArrayList<BlockPos> blocksToDestroy = new ObjectArrayList<>();
     for (BlockPos p : blocks) {
+        boolean isFragile = isClearableObstacle(plotLevel.getBlockState(p), plotLevel, p);
         BlockPos tp = transform.apply(p);
-if (!plotLevel.isInWorldBounds(tp) || !targetPlot.contains(tp.getX() + 0.5, tp.getZ() + 0.5)) {
-if (notifyPlayer) {
-player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
-}
-return false;
-}
-BlockState targetState = plotLevel.getBlockState(tp);
-if (!targetState.isAir()) {
-boolean replaceable = targetState.canBeReplaced()
-|| (ServerConfig.INSTANCE.impactBreakReplaceableBlocks
-&& BlockReplacementHelper.isReplaceable(targetState, plotLevel, tp));
-if (replaceable) {
-if (!blocksToDestroy.contains(tp)) {
-blocksToDestroy.add(tp);
-}
-} else {
-if (notifyPlayer) {
-player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
-}
-return false;
-}
-}
+        if (!plotLevel.isInWorldBounds(tp) || !targetPlot.contains(tp.getX() + 0.5, tp.getZ() + 0.5)) {
+            if (isFragile && hasStructural) {
+                fragileToDrop.add(p);
+                continue;
+            }
+            if (notifyPlayer) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
+            }
+            return false;
+        }
+        BlockState targetState = plotLevel.getBlockState(tp);
+        if (!targetState.isAir()) {
+            boolean replaceable = isClearableObstacle(targetState, plotLevel, tp);
+            if (replaceable) {
+                if (!blocksToDestroy.contains(tp)) {
+                    blocksToDestroy.add(tp);
+                }
+            } else if (isFragile && hasStructural) {
+                fragileToDrop.add(p);
+            } else {
+                if (notifyPlayer) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_overlapping").withStyle(net.minecraft.ChatFormatting.RED), true);
+                }
+                return false;
+            }
+        }
     }
 
     boolean hasSupport = false;
-    for (BlockPos p : blocks) {
+    ObjectArrayList<BlockPos> supportCandidates = hasStructural ? structuralBlocks : blocks;
+    for (BlockPos p : supportCandidates) {
         BlockPos tp = transform.apply(p);
         for (Direction dir : Direction.values()) {
             BlockPos adjacent = tp.relative(dir);
@@ -442,7 +467,7 @@ return false;
                 continue;
             }
             BlockState adjacentState = plotLevel.getBlockState(adjacent);
-            if (!adjacentState.isAir() && !adjacentState.canBeReplaced()) {
+            if (!isClearableObstacle(adjacentState, plotLevel, adjacent) && adjacentState.getFluidState().isEmpty()) {
                 hasSupport = true;
                 break;
             }
@@ -457,19 +482,28 @@ player.displayClientMessage(net.minecraft.network.chat.Component.translatable("m
         return false;
     }
 
-    for (BlockPos p : blocks) {
+    ObjectArrayList<BlockPos> blocksToMove = fragileToDrop.isEmpty() ? blocks : new ObjectArrayList<>(blocks.size());
+    if (!fragileToDrop.isEmpty()) {
+        for (BlockPos p : blocks) {
+            if (!fragileToDrop.contains(p)) {
+                blocksToMove.add(p);
+            }
+        }
+    }
+    for (BlockPos p : blocksToMove) {
         BlockPos tp = transform.apply(p);
         targetPlot.expandIfNecessary(tp);
     }
 
     for (BlockPos pos : blocksToDestroy) {
-        plotLevel.destroyBlock(pos, false);
+        plotLevel.destroyBlock(pos, true);
     }
 
 if (sourcePlot instanceof ServerLevelPlot serverSourcePlot) {
 serverSourcePlot.kickAllEntities();
 }
-moveBlocksSafely(plotLevel, plotLevel, source, transform, blocks);
+    moveBlocksSafely(plotLevel, plotLevel, source, transform, blocksToMove);
+    dropAndRemoveFragileBlocks(plotLevel, worldLevel, fragileToDrop, BlockPos.containing(globalAnchor.x, globalAnchor.y, globalAnchor.z), target, transform);
 
 BoundingBox3i plotBounds = new BoundingBox3i(sourcePlot.getBoundingBox());
 SubLevelAssemblyHelper.moveTrackingPoints(worldLevel, plotBounds, target, transform);
@@ -515,6 +549,8 @@ return v != null && Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFin
 private static Rotation getRelativeRotation(ServerSubLevel source, ServerSubLevel target) {
 Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
 Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
+if (!Double.isFinite(rel.lengthSquared()) || rel.lengthSquared() < 1e-12) return Rotation.NONE;
+rel.normalize();
 double yaw = Math.atan2(2.0 * (rel.y * rel.w - rel.x * rel.z), 1.0 - 2.0 * (rel.y * rel.y + rel.x * rel.x));
 if (!Double.isFinite(yaw)) return Rotation.NONE;
 double degrees = (Math.toDegrees(yaw) + 360) % 360;
@@ -627,21 +663,35 @@ ObjectArrayList<BlockPos> blocks = new ObjectArrayList<>();
     }
 
     if (!blocks.isEmpty()) {
+        ObjectArrayList<BlockPos> structuralBlocks = new ObjectArrayList<>();
+        ObjectArrayList<BlockPos> fragileToDrop = new ObjectArrayList<>();
+        for (BlockPos plotPos : blocks) {
+            if (!isClearableObstacle(subLevelLevel.getBlockState(plotPos), subLevelLevel, plotPos)) {
+                structuralBlocks.add(plotPos);
+            }
+        }
+        boolean hasStructural = !structuralBlocks.isEmpty();
         ObjectArrayList<BlockPos> blocksToDestroy = new ObjectArrayList<>();
 
         for (BlockPos plotPos : blocks) {
+            boolean isFragile = isClearableObstacle(subLevelLevel.getBlockState(plotPos), subLevelLevel, plotPos);
             BlockPos worldPos = transform.apply(plotPos);
-if (!worldLevel.isInWorldBounds(worldPos) || Sable.HELPER.getContaining(worldLevel, worldPos) != null) {
-return false;
-}
+            if (!worldLevel.isInWorldBounds(worldPos) || Sable.HELPER.getContaining(worldLevel, worldPos) != null) {
+                if (isFragile && hasStructural) {
+                    fragileToDrop.add(plotPos);
+                    continue;
+                }
+                return false;
+            }
             BlockState existingState = worldLevel.getBlockState(worldPos);
 
             if (!existingState.isAir()) {
-                if (existingState.canBeReplaced() || (ServerConfig.INSTANCE.impactBreakReplaceableBlocks &&
-                        BlockReplacementHelper.isReplaceable(existingState, worldLevel, worldPos))) {
+                if (isClearableObstacle(existingState, worldLevel, worldPos)) {
                     if (!blocksToDestroy.contains(worldPos)) {
                         blocksToDestroy.add(worldPos);
                     }
+                } else if (isFragile && hasStructural) {
+                    fragileToDrop.add(plotPos);
                 } else {
                     return false;
                 }
@@ -649,7 +699,8 @@ return false;
         }
 
         boolean hasSupport = false;
-        for (BlockPos plotPos : blocks) {
+        ObjectArrayList<BlockPos> supportCandidates = hasStructural ? structuralBlocks : blocks;
+        for (BlockPos plotPos : supportCandidates) {
             BlockPos worldPos = transform.apply(plotPos);
             if (hasAdjacentSolidBlock(worldLevel, worldPos, blocksToDestroy)) {
                 hasSupport = true;
@@ -665,7 +716,7 @@ return false;
                     continue;
                 }
                 if (!blocksToDestroy.contains(pos) &&
-                        (worldLevel.getBlockState(pos).canBeReplaced() || (ServerConfig.INSTANCE.impactBreakReplaceableBlocks && BlockReplacementHelper.isReplaceable(worldLevel.getBlockState(pos), worldLevel, pos)))) {
+                        isClearableObstacle(worldLevel.getBlockState(pos), worldLevel, pos)) {
                     blocksToDestroy.add(pos);
                 }
             }
@@ -680,7 +731,16 @@ return false;
 if (plot instanceof ServerLevelPlot serverPlot) {
 serverPlot.kickAllEntities();
 }
-        moveBlocksSafely(subLevelLevel, worldLevel, subLevel, transform, blocks);
+        ObjectArrayList<BlockPos> blocksToMove = fragileToDrop.isEmpty() ? blocks : new ObjectArrayList<>(blocks.size());
+        if (!fragileToDrop.isEmpty()) {
+            for (BlockPos plotPos : blocks) {
+                if (!fragileToDrop.contains(plotPos)) {
+                    blocksToMove.add(plotPos);
+                }
+            }
+        }
+        moveBlocksSafely(subLevelLevel, worldLevel, subLevel, transform, blocksToMove);
+        dropAndRemoveFragileBlocks(subLevelLevel, worldLevel, fragileToDrop, disassemblyGoal, null, transform);
         SubLevelAssemblyHelper.moveTrackingPoints(worldLevel, plotBounds, null, transform);
         subLevel.markRemoved();
     } else {
@@ -716,15 +776,96 @@ return true;
 
 }
 
+private static boolean isClearableObstacle(BlockState state, ServerLevel level, BlockPos pos) {
+    if (state == null || level == null || pos == null) return false;
+    if (state.isAir() || state.canBeReplaced()) return true;
+    if (ServerConfig.INSTANCE.impactBreakReplaceableBlocks && BlockReplacementHelper.isReplaceable(state, level, pos)) return true;
+    if (state.hasBlockEntity()) return false;
+    float destroySpeed = state.getDestroySpeed(level, pos);
+    if (!Float.isFinite(destroySpeed) || destroySpeed < 0.0f) return false;
+    if (state.isCollisionShapeFullBlock(level, pos)) return false;
+    Block block = state.getBlock();
+    if (block instanceof FaceAttachedHorizontalDirectionalBlock
+            || block instanceof BasePressurePlateBlock
+            || block instanceof RedStoneWireBlock
+            || block instanceof BaseTorchBlock
+            || block instanceof BushBlock
+            || block instanceof DiodeBlock
+            || block instanceof CarpetBlock
+            || block instanceof BaseRailBlock
+            || block instanceof SnowLayerBlock
+            || block instanceof SugarCaneBlock
+            || block instanceof VineBlock) {
+        return true;
+    }
+    if (state.getCollisionShape(level, pos).isEmpty()) return true;
+    return state.getPistonPushReaction() == PushReaction.DESTROY;
+}
+
 private static boolean hasAdjacentSolidBlock(ServerLevel level, BlockPos pos, ObjectArrayList<BlockPos> blocksToDestroy) {
     for (Direction dir : Direction.values()) {
         BlockPos adjacent = pos.relative(dir);
         if (blocksToDestroy != null && blocksToDestroy.contains(adjacent)) continue;
 
         BlockState state = level.getBlockState(adjacent);
-        if (!state.isAir() && state.isCollisionShapeFullBlock(level, adjacent)) return true;
+        if (!isClearableObstacle(state, level, adjacent) && state.getFluidState().isEmpty()) return true;
     }
     return false;
+}
+
+private static void dropAndRemoveFragileBlocks(ServerLevel sourceLevel, ServerLevel dropLevel, ObjectArrayList<BlockPos> fragileToDrop, BlockPos fallbackWorldPos, ServerSubLevel targetSubLevel, SubLevelAssemblyHelper.AssemblyTransform transform) {
+    if (sourceLevel == null || dropLevel == null || fragileToDrop == null || fragileToDrop.isEmpty()) return;
+    BlockState airState = Blocks.AIR.defaultBlockState();
+    for (BlockPos srcPos : fragileToDrop) {
+        BlockState srcState = sourceLevel.getBlockState(srcPos);
+        if (srcState.isAir()) continue;
+        BlockPos dropPos = resolveFragileDropPos(dropLevel, targetSubLevel, transform, srcPos, fallbackWorldPos);
+        if (dropPos != null) {
+            BlockEntity be = sourceLevel.getBlockEntity(srcPos);
+            List<net.minecraft.world.item.ItemStack> drops = Block.getDrops(srcState, sourceLevel, srcPos, be);
+            for (net.minecraft.world.item.ItemStack stack : drops) {
+                if (!stack.isEmpty()) {
+                    Block.popResource(dropLevel, dropPos, stack);
+                }
+            }
+        }
+        sourceLevel.setBlock(srcPos, airState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+}
+
+private static BlockPos resolveFragileDropPos(ServerLevel dropLevel, ServerSubLevel targetSubLevel, SubLevelAssemblyHelper.AssemblyTransform transform, BlockPos srcPos, BlockPos fallbackWorldPos) {
+    BlockPos candidate = null;
+    if (targetSubLevel == null) {
+        candidate = transform.apply(srcPos);
+    } else {
+        BlockPos tp = transform.apply(srcPos);
+        Vector3d wp = targetSubLevel.logicalPose().transformPosition(new Vector3d(tp.getX() + 0.5, tp.getY() + 0.5, tp.getZ() + 0.5));
+        if (isFinite(wp)) {
+            candidate = BlockPos.containing(wp.x, wp.y, wp.z);
+        }
+    }
+    if (candidate != null && isValidFragileDropPos(dropLevel, candidate)) return candidate;
+    if (candidate != null) {
+        for (Direction dir : Direction.values()) {
+            BlockPos adj = candidate.relative(dir);
+            if (isValidFragileDropPos(dropLevel, adj)) return adj;
+        }
+    }
+    if (fallbackWorldPos != null && isValidFragileDropPos(dropLevel, fallbackWorldPos)) return fallbackWorldPos;
+    if (fallbackWorldPos != null && isValidFragileDropPos(dropLevel, fallbackWorldPos.above())) return fallbackWorldPos.above();
+    if (fallbackWorldPos != null) {
+        for (Direction dir : Direction.values()) {
+            BlockPos adj = fallbackWorldPos.relative(dir);
+            if (isValidFragileDropPos(dropLevel, adj)) return adj;
+        }
+    }
+    return fallbackWorldPos;
+}
+
+private static boolean isValidFragileDropPos(ServerLevel level, BlockPos pos) {
+    if (level == null || pos == null || !level.isInWorldBounds(pos)) return false;
+    if (Sable.HELPER.getContaining(level, pos) != null) return false;
+    return isClearableObstacle(level.getBlockState(pos), level, pos);
 }
 
 // Computes the anchor, world goal position, and cardinal rotation for an impact disassembly against targetWorldBlock along impactFace.
@@ -794,6 +935,7 @@ public static BlockPos getFirstSolidBlockPos(ServerSubLevel subLevel) {
 if (subLevel == null || !(subLevel.getLevel() instanceof ServerLevel subLevelLevel)) return null;
 LevelPlot plot = subLevel.getPlot();
 if (plot == null) return null;
+BlockPos fallback = null;
 for (PlotChunkHolder chunk : plot.getLoadedChunks()) {
 BoundingBox3ic bounds = chunk.getBoundingBox();
 if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
@@ -801,14 +943,16 @@ for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
 for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
 BlockPos pos = new BlockPos(x + chunk.getPos().getMinBlockX(), y, z + chunk.getPos().getMinBlockZ());
-if (!subLevelLevel.getBlockState(pos).isAir()) {
-return pos;
+BlockState st = subLevelLevel.getBlockState(pos);
+if (!st.isAir()) {
+if (st.isCollisionShapeFullBlock(subLevelLevel, pos)) return pos;
+if (fallback == null) fallback = pos;
 }
 }
 }
 }
 }
-return null;
+return fallback;
 }
 
 // Returns the BlockState of the first non-air block in subLevel, or null if none exists.
@@ -829,6 +973,8 @@ LevelPlot plot = subLevel.getPlot();
 if (plot == null) return null;
     BlockPos nearest = null;
     double minDist = Double.MAX_VALUE;
+    BlockPos nearestFallback = null;
+    double minFallbackDist = Double.MAX_VALUE;
 
     for (PlotChunkHolder chunk : plot.getLoadedChunks()) {
         BoundingBox3ic localChunkBounds = chunk.getBoundingBox();
@@ -841,13 +987,17 @@ if (plot == null) return null;
                     BlockState state = subLevelLevel.getBlockState(pos);
                     if (!state.isAir()) {
                         double dist = pos.distToCenterSqr(targetLocal.x, targetLocal.y, targetLocal.z);
-                        if (dist < minDist) { minDist = dist; nearest = pos; }
+                        if (state.isCollisionShapeFullBlock(subLevelLevel, pos)) {
+                            if (dist < minDist) { minDist = dist; nearest = pos; }
+                        } else if (dist < minFallbackDist) {
+                            minFallbackDist = dist; nearestFallback = pos;
+                        }
                     }
                 }
             }
         }
     }
-    return nearest;
+    return nearest != null ? nearest : nearestFallback;
 }
 
 private static void spawnPlacementParticles(ServerLevel level, BlockPos pos, Direction face, BlockState state) {
@@ -902,8 +1052,9 @@ return new Vec3(x, y, z);
 // Returns the nearest cardinal Y Rotation corresponding to subLevel's current orientation.
 public static Rotation getSubLevelRotation(ServerSubLevel subLevel) {
 if (subLevel == null || subLevel.logicalPose() == null) return Rotation.NONE;
-Quaterniond q = subLevel.logicalPose().orientation();
-if (q == null) return Rotation.NONE;
+Quaterniond raw = subLevel.logicalPose().orientation();
+if (raw == null || !Double.isFinite(raw.lengthSquared()) || raw.lengthSquared() < 1e-12) return Rotation.NONE;
+Quaterniond q = new Quaterniond(raw).normalize();
 double yaw = Math.atan2(2.0 * (q.y * q.w - q.x * q.z), 1.0 - 2.0 * (q.y * q.y + q.x * q.x));
 if (!Double.isFinite(yaw)) return Rotation.NONE;
 double degrees = (Math.toDegrees(yaw) + 360) % 360;

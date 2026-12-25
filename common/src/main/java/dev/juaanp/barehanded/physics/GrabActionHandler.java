@@ -352,6 +352,13 @@ private static void ripBlockOffAndGrab(Player player, ServerSubLevel serverSubLe
     Vector3d globalCenter = serverSubLevel.logicalPose().transformPosition(localCenter);
     BlockPos mainGlobalPos = BlockPos.containing(globalCenter.x, globalCenter.y, globalCenter.z);
 
+    ServerLevel worldLevel = (ServerLevel) player.level();
+    BlockPos stagingMainPos = findStagingOrigin(worldLevel, mainGlobalPos, localBlocksToRip, mainLocalPos);
+    if (stagingMainPos == null) {
+        Services.NETWORK.sendStopGrabbingAnimation(player);
+        return;
+    }
+
     int count = localBlocksToRip.size();
     BlockPos[] globalBlocksToRip = new BlockPos[count];
     for (int i = 0; i < count; i++) {
@@ -359,24 +366,7 @@ private static void ripBlockOffAndGrab(Player player, ServerSubLevel serverSubLe
         int offsetX = ripPos.getX() - mainLocalPos.getX();
         int offsetY = ripPos.getY() - mainLocalPos.getY();
         int offsetZ = ripPos.getZ() - mainLocalPos.getZ();
-        globalBlocksToRip[i] = mainGlobalPos.offset(offsetX, offsetY, offsetZ);
-    }
-
-    ServerLevel worldLevel = (ServerLevel) player.level();
-
-    boolean canPlaceAll = true;
-    for (BlockPos globalPos : globalBlocksToRip) {
-        if (!worldLevel.isInWorldBounds(globalPos)
-                || !worldLevel.getBlockState(globalPos).canBeReplaced()
-                || Sable.HELPER.getContaining(worldLevel, globalPos) != null) {
-            canPlaceAll = false;
-            break;
-        }
-    }
-
-    if (!canPlaceAll) {
-        Services.NETWORK.sendStopGrabbingAnimation(player);
-        return;
+        globalBlocksToRip[i] = stagingMainPos.offset(offsetX, offsetY, offsetZ);
     }
 
     BlockState[] statesToRip = new BlockState[count];
@@ -416,7 +406,7 @@ private static void ripBlockOffAndGrab(Player player, ServerSubLevel serverSubLe
     });
 
     int removeFlags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
-    int placeFlags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    int placeFlags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     for (int idx : removalOrder) {
         BlockPos ripPos = localBlocksToRip.get(idx);
         if (subLevelLevel.getBlockEntity(ripPos) != null) {
@@ -448,7 +438,7 @@ private static void ripBlockOffAndGrab(Player player, ServerSubLevel serverSubLe
 
     SubLevel newSubLevel = SubLevelAssemblyHelper.assembleBlocks(
             worldLevel,
-            mainGlobalPos,
+            stagingMainPos,
             orderedGlobalBlocks,
             BoundingBox3i.from(orderedGlobalBlocks)
     );
@@ -523,6 +513,45 @@ private static void ripBlockOffAndGrab(Player player, ServerSubLevel serverSubLe
         }
     }
     Services.NETWORK.sendStopGrabbingAnimation(player);
+}
+
+private static BlockPos findStagingOrigin(ServerLevel worldLevel, BlockPos preferredOrigin, java.util.List<BlockPos> localBlocks, BlockPos mainLocalPos) {
+    if (canPlaceAllAt(worldLevel, preferredOrigin, localBlocks, mainLocalPos)) {
+        return preferredOrigin;
+    }
+    int[] dyOrder = {0, 1, 2, 3, 4, -1, -2};
+    for (int dist = 1; dist <= 4; dist++) {
+        for (int dy : dyOrder) {
+            if (Math.abs(dy) > dist) continue;
+            for (int dx = -dist; dx <= dist; dx++) {
+                for (int dz = -dist; dz <= dist; dz++) {
+                    if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) != dist) continue;
+                    BlockPos candidate = preferredOrigin.offset(dx, dy, dz);
+                    if (canPlaceAllAt(worldLevel, candidate, localBlocks, mainLocalPos)) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+    }
+    return null;
+}
+
+private static boolean canPlaceAllAt(ServerLevel worldLevel, BlockPos origin, java.util.List<BlockPos> localBlocks, BlockPos mainLocalPos) {
+    for (BlockPos ripPos : localBlocks) {
+        BlockPos globalPos = origin.offset(
+                ripPos.getX() - mainLocalPos.getX(),
+                ripPos.getY() - mainLocalPos.getY(),
+                ripPos.getZ() - mainLocalPos.getZ()
+        );
+        if (!worldLevel.isInWorldBounds(globalPos)
+                || !worldLevel.isLoaded(globalPos)
+                || !worldLevel.getBlockState(globalPos).canBeReplaced()
+                || Sable.HELPER.getContaining(worldLevel, globalPos) != null) {
+            return false;
+        }
+    }
+    return true;
 }
 
 private static boolean isDependentBlock(ServerLevel level, BlockPos pos, BlockState state) {

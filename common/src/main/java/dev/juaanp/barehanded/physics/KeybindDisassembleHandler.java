@@ -81,6 +81,8 @@ return;
 
 if (alignedToWorld) {
 sendFailureMessage(player, "message.barehanded.disassemble.cannot_place_here");
+} else if (!targetShips.isEmpty()) {
+DisassembleHandler.disassembleIntoSubLevel(level, subLevel, targetShips.get(0), player, rotTol, posTol, true);
 } else {
 sendFailureMessage(player, "message.barehanded.disassemble.not_aligned");
 }
