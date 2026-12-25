@@ -22,6 +22,7 @@ import dev.ryanhcode.sable.sublevel.plot.ServerLevelPlot;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.FrontAndTop;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,9 +50,12 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -71,12 +75,160 @@ private record BlockTransferEntry(
         CompoundTag blockEntityTag
 ) {}
 
-private static final Quaterniond[] CARDINAL_Y_ROTATIONS = new Quaterniond[] {
-        new Quaterniond().rotateY(0.0),
-        new Quaterniond().rotateY(Math.PI / 2.0),
-        new Quaterniond().rotateY(Math.PI),
-        new Quaterniond().rotateY(3.0 * Math.PI / 2.0)
-};
+private record OrthoRotation(
+    int m00, int m01, int m02,
+    int m10, int m11, int m12,
+    int m20, int m21, int m22,
+    Quaterniond quaternion,
+    boolean pureY,
+    Rotation yRotation
+) {
+    int rotX(int x, int y, int z) { return m00 * x + m01 * y + m02 * z; }
+    int rotY(int x, int y, int z) { return m10 * x + m11 * y + m12 * z; }
+    int rotZ(int x, int y, int z) { return m20 * x + m21 * y + m22 * z; }
+    double rotX(double x, double y, double z) { return m00 * x + m01 * y + m02 * z; }
+    double rotY(double x, double y, double z) { return m10 * x + m11 * y + m12 * z; }
+    double rotZ(double x, double y, double z) { return m20 * x + m21 * y + m22 * z; }
+    BlockPos applyPos(BlockPos pos, BlockPos srcAnchor, BlockPos dstAnchor) {
+        int dx = pos.getX() - srcAnchor.getX();
+        int dy = pos.getY() - srcAnchor.getY();
+        int dz = pos.getZ() - srcAnchor.getZ();
+        return new BlockPos(dstAnchor.getX() + rotX(dx, dy, dz), dstAnchor.getY() + rotY(dx, dy, dz), dstAnchor.getZ() + rotZ(dx, dy, dz));
+    }
+    Direction rotateDirection(Direction dir) {
+        Direction mapped = Direction.fromDelta(rotX(dir.getStepX(), dir.getStepY(), dir.getStepZ()), rotY(dir.getStepX(), dir.getStepY(), dir.getStepZ()), rotZ(dir.getStepX(), dir.getStepY(), dir.getStepZ()));
+        return mapped != null ? mapped : dir;
+    }
+    Direction.Axis rotateAxis(Direction.Axis axis) {
+        int dx = axis == Direction.Axis.X ? 1 : 0;
+        int dy = axis == Direction.Axis.Y ? 1 : 0;
+        int dz = axis == Direction.Axis.Z ? 1 : 0;
+        if (rotX(dx, dy, dz) != 0) return Direction.Axis.X;
+        if (rotY(dx, dy, dz) != 0) return Direction.Axis.Y;
+        return Direction.Axis.Z;
+    }
+    @SuppressWarnings("unchecked")
+    BlockState applyState(BlockState state) {
+        if (state == null || state.isAir()) return state;
+        BlockState result = state;
+        for (Property<?> prop : state.getProperties()) {
+            if (prop instanceof EnumProperty<?> enumProp) {
+                Class<?> valueClass = enumProp.getValueClass();
+                if (valueClass == Direction.class) {
+                    Property<Direction> dirProp = (Property<Direction>) enumProp;
+                    Direction next = rotateDirection(result.getValue(dirProp));
+                    if (dirProp.getPossibleValues().contains(next)) {
+                        result = result.setValue(dirProp, next);
+                    }
+                } else if (valueClass == Direction.Axis.class) {
+                    Property<Direction.Axis> axisProp = (Property<Direction.Axis>) enumProp;
+                    Direction.Axis next = rotateAxis(result.getValue(axisProp));
+                    if (axisProp.getPossibleValues().contains(next)) {
+                        result = result.setValue(axisProp, next);
+                    }
+                } else if (valueClass == FrontAndTop.class) {
+                    Property<FrontAndTop> oriProp = (Property<FrontAndTop>) enumProp;
+                    FrontAndTop oldOri = result.getValue(oriProp);
+                    FrontAndTop next = FrontAndTop.fromFrontAndTop(rotateDirection(oldOri.front()), rotateDirection(oldOri.top()));
+                    if (oriProp.getPossibleValues().contains(next)) {
+                        result = result.setValue(oriProp, next);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+}
+
+
+private static final class OrthoAssemblyTransform extends SubLevelAssemblyHelper.AssemblyTransform {
+    private final BlockPos srcAnchor;
+    private final BlockPos dstAnchor;
+    private final OrthoRotation ortho;
+    OrthoAssemblyTransform(BlockPos srcAnchor, BlockPos dstAnchor, OrthoRotation ortho, ServerLevel resultingLevel) {
+        super(srcAnchor, dstAnchor, 0, Rotation.NONE, resultingLevel);
+        this.srcAnchor = srcAnchor;
+        this.dstAnchor = dstAnchor;
+        this.ortho = ortho;
+    }
+    @Override
+    public Vec3 apply(Vec3 pos) {
+        double dx = pos.x - (srcAnchor.getX() + 0.5);
+        double dy = pos.y - (srcAnchor.getY() + 0.5);
+        double dz = pos.z - (srcAnchor.getZ() + 0.5);
+        return new Vec3(dstAnchor.getX() + 0.5 + ortho.rotX(dx, dy, dz), dstAnchor.getY() + 0.5 + ortho.rotY(dx, dy, dz), dstAnchor.getZ() + 0.5 + ortho.rotZ(dx, dy, dz));
+    }
+    @Override
+    public BlockPos apply(BlockPos pos) {
+        return ortho.applyPos(pos, srcAnchor, dstAnchor);
+    }
+    @Override
+    public BlockState apply(BlockState state) {
+        return ortho.applyState(state);
+    }
+}
+
+private static SubLevelAssemblyHelper.AssemblyTransform createTransform(BlockPos srcAnchor, BlockPos dstAnchor, OrthoRotation ortho, ServerLevel resultingLevel) {
+    if (ortho.pureY()) {
+        Rotation yRot = ortho.yRotation();
+        int angle = yRot == Rotation.NONE ? 0 : (4 - yRot.ordinal());
+        return new SubLevelAssemblyHelper.AssemblyTransform(srcAnchor, dstAnchor, angle, yRot, resultingLevel);
+    }
+    return new OrthoAssemblyTransform(srcAnchor, dstAnchor, ortho, resultingLevel);
+}
+
+private static final OrthoRotation IDENTITY_ORTHO = new OrthoRotation(1, 0, 0, 0, 1, 0, 0, 0, 1, new Quaterniond(), true, Rotation.NONE);
+private static final OrthoRotation[] CARDINAL_ORIENTATIONS = buildCardinalOrientations();
+
+private static OrthoRotation[] buildCardinalOrientations() {
+    List<OrthoRotation> list = new ArrayList<>(24);
+    for (int rx = 0; rx < 3; rx++) {
+        for (int sx = -1; sx <= 1; sx += 2) {
+            int c0x = rx == 0 ? sx : 0;
+            int c0y = rx == 1 ? sx : 0;
+            int c0z = rx == 2 ? sx : 0;
+            for (int ry = 0; ry < 3; ry++) {
+                if (ry == rx) continue;
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    int c1x = ry == 0 ? sy : 0;
+                    int c1y = ry == 1 ? sy : 0;
+                    int c1z = ry == 2 ? sy : 0;
+                    int c2x = c0y * c1z - c0z * c1y;
+                    int c2y = c0z * c1x - c0x * c1z;
+                    int c2z = c0x * c1y - c0y * c1x;
+                    Quaterniond q = new Matrix3d(c0x, c0y, c0z, c1x, c1y, c1z, c2x, c2y, c2z).getUnnormalizedRotation(new Quaterniond()).normalize();
+                    boolean pureY = c1x == 0 && c1y == 1 && c1z == 0;
+                    Rotation yRot = Rotation.NONE;
+                    if (pureY) {
+                        if (c0x == 1 && c2z == 1) yRot = Rotation.NONE;
+                        else if (c0z == 1 && c2x == -1) yRot = Rotation.CLOCKWISE_90;
+                        else if (c0x == -1 && c2z == -1) yRot = Rotation.CLOCKWISE_180;
+                        else yRot = Rotation.COUNTERCLOCKWISE_90;
+                    }
+                    list.add(new OrthoRotation(c0x, c1x, c2x, c0y, c1y, c2y, c0z, c1z, c2z, q, pureY, yRot));
+                }
+            }
+        }
+    }
+    return list.toArray(new OrthoRotation[0]);
+}
+
+private static OrthoRotation getNearestOrthoRotation(Quaterniond orientation) {
+    if (orientation == null) return IDENTITY_ORTHO;
+    double lenSq = orientation.lengthSquared();
+    if (!Double.isFinite(lenSq) || lenSq < 1e-12) return IDENTITY_ORTHO;
+    Quaterniond q = new Quaterniond(orientation).normalize();
+    OrthoRotation best = IDENTITY_ORTHO;
+    double bestDot = -1.0;
+    for (OrthoRotation candidate : CARDINAL_ORIENTATIONS) {
+        double absDot = Math.abs(q.dot(candidate.quaternion()));
+        if (absDot > bestDot) {
+            bestDot = absDot;
+            best = candidate;
+        }
+    }
+    return best;
+}
 
 private static void moveBlocksSafely(ServerLevel sourceLevel, ServerLevel destLevel, ServerSubLevel sourceSubLevel,
                                      SubLevelAssemblyHelper.AssemblyTransform transform, List<BlockPos> blocks) {
@@ -268,8 +420,8 @@ private static double getMinCardinalAngleDegrees(Quaterniond orientation) {
     if (!Double.isFinite(lenSq) || lenSq < 1e-12) return 180.0;
     Quaterniond q = new Quaterniond(orientation).normalize();
     double minAngle = 180.0;
-    for (Quaterniond cardinal : CARDINAL_Y_ROTATIONS) {
-        double clampedDot = Math.min(1.0, Math.max(0.0, Math.abs(q.dot(cardinal))));
+    for (OrthoRotation cardinal : CARDINAL_ORIENTATIONS) {
+        double clampedDot = Math.min(1.0, Math.max(0.0, Math.abs(q.dot(cardinal.quaternion()))));
         double angle = Math.toDegrees(2.0 * Math.acos(clampedDot));
         if (angle < minAngle) {
             minAngle = angle;
@@ -378,7 +530,7 @@ if (sourceAnchor == null) return false;
 
 BlockState placedBlockState = plotLevel.getBlockState(sourceAnchor);
 
-Rotation relativeRot = getRelativeRotation(source, target);
+OrthoRotation relativeOrtho = getRelativeOrthoRotation(source, target);
 if (!isRelativelyAligned(source, target, safeRotTol, safePosTol)) {
 if (notifyPlayer) {
 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_alignment").withStyle(net.minecraft.ChatFormatting.RED), true);
@@ -409,9 +561,8 @@ BlockPos targetPlotAnchor = BlockPos.containing(targetLocalAnchor.x, targetLocal
 
     if (blocks.isEmpty()) return false;
 
-    int angle = relativeRot == Rotation.NONE ? 0 : (4 - relativeRot.ordinal());
-    SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(
-            sourceAnchor, targetPlotAnchor, angle, relativeRot, plotLevel
+    SubLevelAssemblyHelper.AssemblyTransform transform = createTransform(
+            sourceAnchor, targetPlotAnchor, relativeOrtho, plotLevel
     );
 
     ObjectArrayList<BlockPos> structuralBlocks = new ObjectArrayList<>();
@@ -546,6 +697,13 @@ private static boolean isFinite(Vector3d v) {
 return v != null && Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFinite(v.z);
 }
 
+private static OrthoRotation getRelativeOrthoRotation(ServerSubLevel source, ServerSubLevel target) {
+    if (source == null || target == null || source.logicalPose() == null || target.logicalPose() == null) return IDENTITY_ORTHO;
+    Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
+    Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
+    return getNearestOrthoRotation(rel);
+}
+
 private static Rotation getRelativeRotation(ServerSubLevel source, ServerSubLevel target) {
 Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
 Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
@@ -637,10 +795,16 @@ return false;
 
 BoundingBox3i plotBounds = new BoundingBox3i(plot.getBoundingBox());
 
-int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
-SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(
-subLevelAnchor, disassemblyGoal, angle, rotation, worldLevel
-);
+OrthoRotation ortho = getSubLevelOrthoRotation(subLevel);
+SubLevelAssemblyHelper.AssemblyTransform transform;
+if (!ortho.pureY()) {
+    transform = createTransform(subLevelAnchor, disassemblyGoal, ortho, worldLevel);
+} else {
+    int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
+    transform = new SubLevelAssemblyHelper.AssemblyTransform(
+            subLevelAnchor, disassemblyGoal, angle, rotation, worldLevel
+    );
+}
 
 ObjectArrayList<BlockPos> blocks = new ObjectArrayList<>();
 
@@ -892,15 +1056,12 @@ impactFace.getOpposite().getStepZ() * 0.5
 Vector3d plotAnchorCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
 Vector3d offset = new Vector3d(localContactPoint).sub(plotAnchorCenter);
 
-Rotation rotation = getSubLevelRotation(subLevel);
-int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
-double angleRad = angle * Math.PI / 2.0;
-
-double cos = Math.cos(angleRad);
-double sin = Math.sin(angleRad);
+OrthoRotation ortho = getSubLevelOrthoRotation(subLevel);
+Rotation rotation = ortho.pureY() ? ortho.yRotation() : Rotation.NONE;
 Vector3d rotatedOffset = new Vector3d(
-offset.x * cos + offset.z * sin, offset.y,
--offset.x * sin + offset.z * cos
+    ortho.rotX(offset.x, offset.y, offset.z),
+    ortho.rotY(offset.x, offset.y, offset.z),
+    ortho.rotZ(offset.x, offset.y, offset.z)
 );
 
 Vector3d disassemblyGoalCenter = new Vector3d(targetFaceCenter.x, targetFaceCenter.y, targetFaceCenter.z).sub(rotatedOffset);
@@ -1050,6 +1211,11 @@ return new Vec3(x, y, z);
 }
 
 // Returns the nearest cardinal Y Rotation corresponding to subLevel's current orientation.
+private static OrthoRotation getSubLevelOrthoRotation(ServerSubLevel subLevel) {
+if (subLevel == null || subLevel.logicalPose() == null) return IDENTITY_ORTHO;
+return getNearestOrthoRotation(subLevel.logicalPose().orientation());
+}
+
 public static Rotation getSubLevelRotation(ServerSubLevel subLevel) {
 if (subLevel == null || subLevel.logicalPose() == null) return Rotation.NONE;
 Quaterniond raw = subLevel.logicalPose().orientation();

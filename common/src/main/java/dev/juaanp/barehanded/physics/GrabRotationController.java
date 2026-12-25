@@ -12,6 +12,7 @@ import org.joml.Vector3d;
 public class GrabRotationController {
 private static final double VECTOR_EPSILON = 1.0E-7;
 private static final double ANGLE_EPSILON = 1.0E-7;
+private static final double SNAP_TRIGGER_RAD = 0.08;
 
 private static final Quaterniond[] CUBE_ORIENTATIONS = buildCubeOrientations();
 
@@ -148,19 +149,22 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
             }
             grab.hasDesiredGridOrientation = true;
         }
-        grab.snapYawAccum += yawDelta;
-        grab.snapPitchAccum += pitchDelta;
-        double triggerRad = Math.max(0.18, snapStepRad * 0.45);
+        if (Double.isFinite(yaw)) {
+            grab.snapYawAccum += yaw;
+        }
+        if (Double.isFinite(pitch)) {
+            grab.snapPitchAccum += pitch;
+        }
         boolean snapped = false;
-        while (Math.abs(grab.snapYawAccum) >= triggerRad) {
+        if (Math.abs(grab.snapYawAccum) >= SNAP_TRIGGER_RAD) {
             double dir = Math.signum(grab.snapYawAccum);
-            grab.snapYawAccum -= dir * triggerRad;
+            grab.snapYawAccum = 0.0;
             grab.desiredGridOrientation.premul(new Quaterniond().rotateY(dir * snapStepRad));
             snapped = true;
         }
-        while (Math.abs(grab.snapPitchAccum) >= triggerRad) {
+        if (Math.abs(grab.snapPitchAccum) >= SNAP_TRIGGER_RAD) {
             double dir = Math.signum(grab.snapPitchAccum);
-            grab.snapPitchAccum -= dir * triggerRad;
+            grab.snapPitchAccum = 0.0;
             if (relativeSnap) {
                 grab.desiredGridOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, right.x, right.y, right.z)));
             } else {
