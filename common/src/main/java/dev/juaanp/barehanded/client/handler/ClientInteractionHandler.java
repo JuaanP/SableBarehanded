@@ -58,9 +58,7 @@ public class ClientInteractionHandler {
             return false;
         }
         if (ClientInputTracker.awaitingInitialUseRelease
-                || ClientInputTracker.suppressUseUntilRelease
-                || ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY)
-                || ClientTickOrchestrator.isActionDown(KeyBindings.PIVOT_KEY)) {
+                || ClientInputTracker.suppressUseUntilRelease) {
             return false;
         }
         if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || ClientAssemblyTracker.isActive()) {
