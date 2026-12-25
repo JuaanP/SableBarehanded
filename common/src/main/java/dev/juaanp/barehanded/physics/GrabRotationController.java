@@ -12,7 +12,9 @@ import org.joml.Vector3d;
 public class GrabRotationController {
 private static final double VECTOR_EPSILON = 1.0E-7;
 private static final double ANGLE_EPSILON = 1.0E-7;
-private static final double SNAP_TRIGGER_RAD = 0.08;
+private static final double SNAP_TRIGGER_BASE_RAD = 0.14;
+private static final double SNAP_TRIGGER_SCALE_RAD = 0.18;
+private static final double SNAP_DOMINANT_AXIS_RATIO = 1.25;
 
 private static final Quaterniond[] CUBE_ORIENTATIONS = buildCubeOrientations();
 
@@ -149,21 +151,37 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
             }
             grab.hasDesiredGridOrientation = true;
         }
-        if (Double.isFinite(yaw)) {
-            grab.snapYawAccum += yaw;
+        double triggerRad = SNAP_TRIGGER_BASE_RAD + (clampedSnapDeg / 90.0) * SNAP_TRIGGER_SCALE_RAD;
+        double rawYaw = Double.isFinite(yaw) ? yaw : 0.0;
+        double rawPitch = Double.isFinite(pitch) ? pitch : 0.0;
+        double absRawYaw = Math.abs(rawYaw);
+        double absRawPitch = Math.abs(rawPitch);
+        if (absRawYaw > absRawPitch * SNAP_DOMINANT_AXIS_RATIO) {
+            grab.snapYawAccum += rawYaw;
+            grab.snapPitchAccum *= 0.5;
+        } else if (absRawPitch > absRawYaw * SNAP_DOMINANT_AXIS_RATIO) {
+            grab.snapPitchAccum += rawPitch;
+            grab.snapYawAccum *= 0.5;
+        } else {
+            double halfTrigger = triggerRad * 0.5;
+            if (Math.abs(grab.snapYawAccum) >= halfTrigger && Math.abs(grab.snapYawAccum) >= Math.abs(grab.snapPitchAccum)) {
+                grab.snapYawAccum += rawYaw;
+            } else if (Math.abs(grab.snapPitchAccum) >= halfTrigger) {
+                grab.snapPitchAccum += rawPitch;
+            }
         }
-        if (Double.isFinite(pitch)) {
-            grab.snapPitchAccum += pitch;
-        }
+        boolean yawReady = Math.abs(grab.snapYawAccum) >= triggerRad;
+        boolean pitchReady = Math.abs(grab.snapPitchAccum) >= triggerRad;
         boolean snapped = false;
-        if (Math.abs(grab.snapYawAccum) >= SNAP_TRIGGER_RAD) {
+        if (yawReady && (!pitchReady || Math.abs(grab.snapYawAccum) >= Math.abs(grab.snapPitchAccum))) {
             double dir = Math.signum(grab.snapYawAccum);
             grab.snapYawAccum = 0.0;
+            grab.snapPitchAccum = 0.0;
             grab.desiredGridOrientation.premul(new Quaterniond().rotateY(dir * snapStepRad));
             snapped = true;
-        }
-        if (Math.abs(grab.snapPitchAccum) >= SNAP_TRIGGER_RAD) {
+        } else if (pitchReady) {
             double dir = Math.signum(grab.snapPitchAccum);
+            grab.snapYawAccum = 0.0;
             grab.snapPitchAccum = 0.0;
             if (relativeSnap) {
                 grab.desiredGridOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, right.x, right.y, right.z)));
