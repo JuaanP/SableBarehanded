@@ -151,12 +151,12 @@ if (mc.player != null && mc.getConnection() != null && (mc.hasSingleplayerServer
         addBoolean(dis, eb, "impactRequireIntentionalThrow", ServerConfig.INSTANCE.impactRequireIntentionalThrow, SERVER_DEFAULTS.impactRequireIntentionalThrow, v -> ServerConfig.INSTANCE.impactRequireIntentionalThrow = v);
         addDouble(dis, eb, "impactThrowSpeedRatio", 1.0, 5.0, ServerConfig.INSTANCE.impactThrowSpeedRatio, SERVER_DEFAULTS.impactThrowSpeedRatio, v -> ServerConfig.INSTANCE.impactThrowSpeedRatio = v);
         addBoolean(dis, eb, "impactBreakReplaceableBlocks", ServerConfig.INSTANCE.impactBreakReplaceableBlocks, SERVER_DEFAULTS.impactBreakReplaceableBlocks, v -> ServerConfig.INSTANCE.impactBreakReplaceableBlocks = v);
-        addDouble(dis, eb, "impactRotationTolerance", 0.0, 45.0, ServerConfig.INSTANCE.impactRotationTolerance, SERVER_DEFAULTS.impactRotationTolerance, v -> ServerConfig.INSTANCE.impactRotationTolerance = v);
+        addDouble(dis, eb, "impactRotationTolerance", 0.0, 90.0, ServerConfig.INSTANCE.impactRotationTolerance, SERVER_DEFAULTS.impactRotationTolerance, v -> ServerConfig.INSTANCE.impactRotationTolerance = v);
         addDouble(dis, eb, "impactPositionTolerance", 0.0, 0.5, ServerConfig.INSTANCE.impactPositionTolerance, SERVER_DEFAULTS.impactPositionTolerance, v -> ServerConfig.INSTANCE.impactPositionTolerance = v);
 
         addBoolean(dis, eb, "enableKeybindDisassemble", ServerConfig.INSTANCE.enableKeybindDisassemble, SERVER_DEFAULTS.enableKeybindDisassemble, v -> ServerConfig.INSTANCE.enableKeybindDisassemble = v);
         addBoolean(dis, eb, "showDisassembleMessages", ServerConfig.INSTANCE.showDisassembleMessages, SERVER_DEFAULTS.showDisassembleMessages, v -> ServerConfig.INSTANCE.showDisassembleMessages = v);
-        addDouble(dis, eb, "keybindRotationTolerance", 0.0, 45.0, ServerConfig.INSTANCE.keybindRotationTolerance, SERVER_DEFAULTS.keybindRotationTolerance, v -> ServerConfig.INSTANCE.keybindRotationTolerance = v);
+        addDouble(dis, eb, "keybindRotationTolerance", 0.0, 90.0, ServerConfig.INSTANCE.keybindRotationTolerance, SERVER_DEFAULTS.keybindRotationTolerance, v -> ServerConfig.INSTANCE.keybindRotationTolerance = v);
         addDouble(dis, eb, "keybindPositionTolerance", 0.0, 0.5, ServerConfig.INSTANCE.keybindPositionTolerance, SERVER_DEFAULTS.keybindPositionTolerance, v -> ServerConfig.INSTANCE.keybindPositionTolerance = v);
 
         addInt(dis, eb, "disassembleBlockLimit", 0, 50000, ServerConfig.INSTANCE.disassembleBlockLimit, SERVER_DEFAULTS.disassembleBlockLimit, v -> ServerConfig.INSTANCE.disassembleBlockLimit = v);

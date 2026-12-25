@@ -61,8 +61,8 @@ public double scrollMaxDistance = 256.0;
 public double scrollSpeedReduction = 0.8;
 
 public boolean enableRotation = true;
-public boolean cameraLockedRotationX = false;
-public boolean cameraLockedRotationY = false;
+public boolean cameraLockedRotationX = true;
+public boolean cameraLockedRotationY = true;
 public boolean preventFastRotations = true;
 public double minAngularForceForSmallObjects = 5.0;
 

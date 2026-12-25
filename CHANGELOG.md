@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.1] - 2026-12-25
+
+> **Highlights**
+> - Fixed rotation tolerance limits in the config screen and enabled camera-locked rotation on both axes by default.
+
+### Changed
+- **Camera-Locked Rotation Defaults:** Enabled camera-locked rotation on both X (pitch) and Y (yaw) axes by default so grabbed objects naturally follow where you look out of the box.
+
+### Fixed
+- **Rotation Tolerance Config Limit:** Raised the maximum allowed value for both keybind and impact rotation tolerance in the in-game config screen from **45** to **90 degrees** to match server validation, so the default keybind tolerance of **55 degrees** is no longer rejected.
+
 ## [1.7.0] - 2026-12-25
 
 > **Highlights**
