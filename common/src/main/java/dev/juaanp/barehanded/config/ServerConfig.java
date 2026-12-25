@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 18;
+public static final int CONFIG_VERSION = 19;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -71,6 +71,8 @@ public double rotationMassDampingFactor = 0.04;
 public boolean enableSnapRotation = true;
 public double rotationSnapAngle = 45.0;
 public boolean relativeSnapRotation = false;
+public double snapSlewBaseSpeed = 8.5;
+public double heavyRotationMinSpeed = 1.1;
 public int rotationTicksWindow = 8;
 public double rotationRebuildThreshold = 0.3;
 
@@ -152,14 +154,16 @@ public double stableAngularForceMassBase = 10.0;
 public double stableAngularForceMassFactor = 0.5;
 
 public double heavyObjectMassCurveMultiplier = 1.5;
-public double heavyObjectMaxForceFactor = 0.4;
+public double heavyObjectMaxForceFactor = 0.0;
+public double heavyDragHorizontalFactor = 1.35;
+public double closeCarryLeverageBonus = 0.25;
 public double grabElasticityStiffnessFactor = 0.65;
 public double grabElasticityDampingFactor = 0.85;
 public double swayStiffnessEdgeFactor = 0.7;
 public double swayStiffnessEdgeRangeFactor = 0.45;
 
 public double baseMovementPenalty = 0.0;
-public double weightPenaltyMultiplier = 0.02;
+public double weightPenaltyMultiplier = 0.40;
 public double tensionPenaltyMultiplier = 0.05;
 public double kineticPenaltyMultiplier = 0.02;
 public double minSpeedWhileGrabbing = 0.05;
@@ -260,6 +264,8 @@ public void sanitize() {
     maxRotationSpeed = sanitizeDouble(maxRotationSpeed, 0.22, 0.0, 3.14);
     rotationMassDampingFactor = sanitizeDouble(rotationMassDampingFactor, 0.04, 0.0, 100.0);
     rotationSnapAngle = sanitizeDouble(rotationSnapAngle, 45.0, 15.0, 90.0);
+    snapSlewBaseSpeed = sanitizeDouble(snapSlewBaseSpeed, 8.5, 0.5, 30.0);
+    heavyRotationMinSpeed = sanitizeDouble(heavyRotationMinSpeed, 1.1, 0.2, 10.0);
     rotationTicksWindow = sanitizeInt(rotationTicksWindow, 1, 1200);
     rotationRebuildThreshold = sanitizeDouble(rotationRebuildThreshold, 0.3, 0.01, 3.14);
 
@@ -331,14 +337,16 @@ creativeStrengthMultiplier = sanitizeDouble(creativeStrengthMultiplier, 10.0, 1.
     stableAngularForceMassFactor = sanitizeDouble(stableAngularForceMassFactor, 0.5, 0.0, 100000.0);
 
     heavyObjectMassCurveMultiplier = sanitizeDouble(heavyObjectMassCurveMultiplier, 1.5, 0.0, 100.0);
-    heavyObjectMaxForceFactor = sanitizeDouble(heavyObjectMaxForceFactor, 0.4, 0.0, 10.0);
+    heavyObjectMaxForceFactor = sanitizeDouble(heavyObjectMaxForceFactor, 0.0, 0.0, 10.0);
+    heavyDragHorizontalFactor = sanitizeDouble(heavyDragHorizontalFactor, 1.35, 1.0, 3.0);
+    closeCarryLeverageBonus = sanitizeDouble(closeCarryLeverageBonus, 0.25, 0.0, 1.0);
     grabElasticityStiffnessFactor = sanitizeDouble(grabElasticityStiffnessFactor, 0.65, 0.0, 10.0);
     grabElasticityDampingFactor = sanitizeDouble(grabElasticityDampingFactor, 0.85, 0.0, 10.0);
     swayStiffnessEdgeFactor = sanitizeDouble(swayStiffnessEdgeFactor, 0.7, 0.0, 10.0);
     swayStiffnessEdgeRangeFactor = sanitizeDouble(swayStiffnessEdgeRangeFactor, 0.45, 0.0, 10.0);
 
     baseMovementPenalty = sanitizeDouble(baseMovementPenalty, 0.0, 0.0, 1.0);
-    weightPenaltyMultiplier = sanitizeDouble(weightPenaltyMultiplier, 0.02, 0.0, 5.0);
+    weightPenaltyMultiplier = sanitizeDouble(weightPenaltyMultiplier, 0.40, 0.0, 5.0);
     tensionPenaltyMultiplier = sanitizeDouble(tensionPenaltyMultiplier, 0.05, 0.0, 5.0);
     kineticPenaltyMultiplier = sanitizeDouble(kineticPenaltyMultiplier, 0.02, 0.0, 5.0);
     minSpeedWhileGrabbing = sanitizeDouble(minSpeedWhileGrabbing, 0.05, 0.0, 1.0);
@@ -401,7 +409,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -469,6 +477,18 @@ loaded.maxReleaseLinearSpeed = 12.0;
 }
 if (Math.abs(loaded.maxReleaseAngularSpeed - 2.0) < 1e-6) {
 loaded.maxReleaseAngularSpeed = 4.0;
+}
+}
+if (oldVersion <= 18) {
+loaded.snapSlewBaseSpeed = 8.5;
+loaded.heavyRotationMinSpeed = 1.1;
+loaded.heavyDragHorizontalFactor = 1.35;
+loaded.closeCarryLeverageBonus = 0.25;
+if (Math.abs(loaded.weightPenaltyMultiplier - 0.02) < 1e-6) {
+loaded.weightPenaltyMultiplier = 0.40;
+}
+if (Math.abs(loaded.heavyObjectMaxForceFactor - 0.4) < 1e-6) {
+loaded.heavyObjectMaxForceFactor = 0.0;
 }
 }
 loaded.configVersion = CONFIG_VERSION;

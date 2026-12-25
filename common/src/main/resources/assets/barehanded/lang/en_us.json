@@ -394,5 +394,13 @@
   "config.barehanded.option.relativeSnapRotation": "Relative Snap Rotation",
   "config.barehanded.option.relativeSnapRotation.tooltip": "If true, snap rotation steps relative to the object's current orientation instead of snapping to the world grid.",
   "config.barehanded.option.throwVelocityMultiplier": "Throw Velocity Multiplier",
-  "config.barehanded.option.throwVelocityMultiplier.tooltip": "Multiplier applied to the object's release velocity when throwing or letting go of a grabbed sub-level."
+  "config.barehanded.option.throwVelocityMultiplier.tooltip": "Multiplier applied to the object's release velocity when throwing or letting go of a grabbed sub-level.",
+  "config.barehanded.option.snapSlewBaseSpeed": "Snap Slew Base Speed (rad/s)",
+  "config.barehanded.option.snapSlewBaseSpeed.tooltip": "Base angular speed at which grabbed objects smoothly slew toward their snapped orientation.",
+  "config.barehanded.option.heavyRotationMinSpeed": "Heavy Rotation Min Speed (rad/s)",
+  "config.barehanded.option.heavyRotationMinSpeed.tooltip": "Minimum angular slew speed preserved for very heavy objects so snap rotation never stalls completely.",
+  "config.barehanded.option.heavyDragHorizontalFactor": "Heavy Horizontal Drag Factor",
+  "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Multiplier for horizontal pulling force compared to vertical lifting force, making heavy objects easier to drag across the ground than lift.",
+  "config.barehanded.option.closeCarryLeverageBonus": "Close-Carry Leverage Bonus",
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Extra lifting strength bonus granted when holding heavy objects close to the player."
 }
