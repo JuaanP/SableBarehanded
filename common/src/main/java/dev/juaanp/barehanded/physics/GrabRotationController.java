@@ -90,12 +90,8 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
         if (!grab.snapLockedToGrid) {
             grab.baseOrientation.set(grab.subLevel.logicalPose().orientation());
             grab.targetGlobalOrientation.set(grab.baseOrientation);
-            grab.desiredGridOrientation.set(grab.baseOrientation);
-            grab.hasDesiredGridOrientation = false;
             grab.syncRelativeOrientation(player, grab.baseOrientation);
             grab.lastSnapAngleDegrees = 0.0;
-        } else if (!grab.hasDesiredGridOrientation) {
-            grab.desiredGridOrientation.set(grab.targetGlobalOrientation);
         }
         grab.snapYawAccum = 0.0;
         grab.snapPitchAccum = 0.0;
@@ -111,8 +107,7 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
 
     boolean hasSuperStrength = GrabSession.hasSuperStrength(player);
     double mass = grab.subLevel.getMassTracker().getMass();
-    double inertiaRadiusSq = Math.max(0.75, grab.approxRadius * grab.approxRadius);
-    double massFactor = hasSuperStrength ? 1.0 : Math.max(0.12, 1.0 / (1.0 + mass * inertiaRadiusSq * ServerConfig.INSTANCE.rotationMassDampingFactor));
+    double massFactor = hasSuperStrength ? 1.0 : Math.max(0.15, 1.0 / (1.0 + mass * ServerConfig.INSTANCE.rotationMassDampingFactor));
 
     double yawDelta = yaw * massFactor;
     double pitchDelta = pitch * massFactor;
@@ -140,13 +135,10 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
             grab.lastSnapAngleDegrees = clampedSnapDeg;
             grab.snapYawAccum = 0.0;
             grab.snapPitchAccum = 0.0;
-            if (!grab.hasDesiredGridOrientation) {
-                grab.desiredGridOrientation.set(grab.targetGlobalOrientation);
-            }
             if (!relativeSnap) {
-                snapOrientationToGrid(grab.desiredGridOrientation, snapStepRad);
+                snapOrientationToGrid(grab.targetGlobalOrientation, snapStepRad);
+                grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
             }
-            grab.hasDesiredGridOrientation = true;
         }
         grab.snapYawAccum += yawDelta;
         grab.snapPitchAccum += pitchDelta;
@@ -155,34 +147,33 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
         while (Math.abs(grab.snapYawAccum) >= triggerRad) {
             double dir = Math.signum(grab.snapYawAccum);
             grab.snapYawAccum -= dir * triggerRad;
-            grab.desiredGridOrientation.premul(new Quaterniond().rotateY(dir * snapStepRad));
+            grab.targetGlobalOrientation.premul(new Quaterniond().rotateY(dir * snapStepRad));
             snapped = true;
         }
         while (Math.abs(grab.snapPitchAccum) >= triggerRad) {
             double dir = Math.signum(grab.snapPitchAccum);
             grab.snapPitchAccum -= dir * triggerRad;
             if (relativeSnap) {
-                grab.desiredGridOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, right.x, right.y, right.z)));
+                grab.targetGlobalOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, right.x, right.y, right.z)));
             } else {
                 double ax = Math.abs(right.x) >= Math.abs(right.z) ? Math.signum(right.x) : 0.0;
                 double az = Math.abs(right.x) >= Math.abs(right.z) ? 0.0 : Math.signum(right.z);
-                grab.desiredGridOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, ax, 0.0, az)));
+                grab.targetGlobalOrientation.premul(new Quaterniond(new AxisAngle4d(dir * snapStepRad, ax, 0.0, az)));
             }
             snapped = true;
         }
         if (snapped) {
             if (!relativeSnap) {
-                snapOrientationToGrid(grab.desiredGridOrientation, snapStepRad);
+                snapOrientationToGrid(grab.targetGlobalOrientation, snapStepRad);
             } else {
-                grab.desiredGridOrientation.normalize();
+                grab.targetGlobalOrientation.normalize();
             }
-            grab.hasDesiredGridOrientation = true;
+            grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
         }
         return;
     }
 
     grab.snapLockedToGrid = false;
-    grab.hasDesiredGridOrientation = false;
     if (grab.wasSnapRotating) {
         grab.wasSnapRotating = false;
         grab.lastSnapAngleDegrees = 0.0;
@@ -215,7 +206,6 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
     }
     if (rotated) {
         grab.targetGlobalOrientation.normalize();
-        grab.desiredGridOrientation.set(grab.targetGlobalOrientation);
         grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
     }
 }

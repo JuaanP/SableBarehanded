@@ -110,8 +110,6 @@ public class BarehandedConfigScreen {
         addBoolean(rotation, eb, "enableSnapRotation", ServerConfig.INSTANCE.enableSnapRotation, SERVER_DEFAULTS.enableSnapRotation, v -> ServerConfig.INSTANCE.enableSnapRotation = v);
         addDouble(rotation, eb, "rotationSnapAngle", 15.0, 90.0, ServerConfig.INSTANCE.rotationSnapAngle, SERVER_DEFAULTS.rotationSnapAngle, v -> ServerConfig.INSTANCE.rotationSnapAngle = v);
         addBoolean(rotation, eb, "relativeSnapRotation", ServerConfig.INSTANCE.relativeSnapRotation, SERVER_DEFAULTS.relativeSnapRotation, v -> ServerConfig.INSTANCE.relativeSnapRotation = v);
-        addDouble(rotation, eb, "snapSlewBaseSpeed", 0.5, 30.0, ServerConfig.INSTANCE.snapSlewBaseSpeed, SERVER_DEFAULTS.snapSlewBaseSpeed, v -> ServerConfig.INSTANCE.snapSlewBaseSpeed = v);
-        addDouble(rotation, eb, "heavyRotationMinSpeed", 0.2, 10.0, ServerConfig.INSTANCE.heavyRotationMinSpeed, SERVER_DEFAULTS.heavyRotationMinSpeed, v -> ServerConfig.INSTANCE.heavyRotationMinSpeed = v);
         addInt(rotation, eb, "rotationTicksWindow", 1, 1200, ServerConfig.INSTANCE.rotationTicksWindow, SERVER_DEFAULTS.rotationTicksWindow, v -> ServerConfig.INSTANCE.rotationTicksWindow = v);
         addDouble(rotation, eb, "rotationRebuildThreshold", 0.01, 3.14, ServerConfig.INSTANCE.rotationRebuildThreshold, SERVER_DEFAULTS.rotationRebuildThreshold, v -> ServerConfig.INSTANCE.rotationRebuildThreshold = v);
 
@@ -258,8 +256,6 @@ public class BarehandedConfigScreen {
 
         addDouble(advanced, eb, "heavyObjectMassCurveMultiplier", 0.0, 100.0, ServerConfig.INSTANCE.heavyObjectMassCurveMultiplier, SERVER_DEFAULTS.heavyObjectMassCurveMultiplier, v -> ServerConfig.INSTANCE.heavyObjectMassCurveMultiplier = v);
         addDouble(advanced, eb, "heavyObjectMaxForceFactor", 0.0, 10.0, ServerConfig.INSTANCE.heavyObjectMaxForceFactor, SERVER_DEFAULTS.heavyObjectMaxForceFactor, v -> ServerConfig.INSTANCE.heavyObjectMaxForceFactor = v);
-        addDouble(advanced, eb, "heavyDragHorizontalFactor", 1.0, 3.0, ServerConfig.INSTANCE.heavyDragHorizontalFactor, SERVER_DEFAULTS.heavyDragHorizontalFactor, v -> ServerConfig.INSTANCE.heavyDragHorizontalFactor = v);
-        addDouble(advanced, eb, "closeCarryLeverageBonus", 0.0, 1.0, ServerConfig.INSTANCE.closeCarryLeverageBonus, SERVER_DEFAULTS.closeCarryLeverageBonus, v -> ServerConfig.INSTANCE.closeCarryLeverageBonus = v);
         addDouble(advanced, eb, "grabElasticityStiffnessFactor", 0.0, 10.0, ServerConfig.INSTANCE.grabElasticityStiffnessFactor, SERVER_DEFAULTS.grabElasticityStiffnessFactor, v -> ServerConfig.INSTANCE.grabElasticityStiffnessFactor = v);
         addDouble(advanced, eb, "grabElasticityDampingFactor", 0.0, 10.0, ServerConfig.INSTANCE.grabElasticityDampingFactor, SERVER_DEFAULTS.grabElasticityDampingFactor, v -> ServerConfig.INSTANCE.grabElasticityDampingFactor = v);
         addDouble(advanced, eb, "swayStiffnessEdgeFactor", 0.0, 10.0, ServerConfig.INSTANCE.swayStiffnessEdgeFactor, SERVER_DEFAULTS.swayStiffnessEdgeFactor, v -> ServerConfig.INSTANCE.swayStiffnessEdgeFactor = v);

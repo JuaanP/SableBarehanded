@@ -206,32 +206,6 @@ public static void tickPlayer(Player player) {
         grab.subLevel.latestLinearVelocity.set(0, 0, 0);
     }
 
-    if (grab.hasDesiredGridOrientation && (grab.isRotating || grab.snapLockedToGrid)) {
-        Quaterniond destOrient = new Quaterniond(grab.desiredGridOrientation).normalize();
-        if (destOrient.dot(grab.targetGlobalOrientation) < 0.0) {
-            destOrient.set(-destOrient.x, -destOrient.y, -destOrient.z, -destOrient.w);
-        }
-        double dot = Mth.clamp(grab.targetGlobalOrientation.dot(destOrient), -1.0, 1.0);
-        double angleDiff = 2.0 * Math.acos(Math.abs(dot));
-        if (angleDiff > 1.0E-4) {
-            if (hasSuperStrength) {
-                grab.targetGlobalOrientation.set(destOrient);
-            } else {
-                double weightRatio = actualMaxForce > 0.0 ? (mass * ServerConfig.INSTANCE.physicsGravity) / actualMaxForce : 1.0;
-                double inertiaLoad = weightRatio * Math.max(0.75, grab.approxRadius * grab.approxRadius);
-                double speedFactor = 1.0 / (1.0 + inertiaLoad * 0.85);
-                double minSpeed = Math.min(ServerConfig.INSTANCE.heavyRotationMinSpeed, ServerConfig.INSTANCE.snapSlewBaseSpeed);
-                double slewRadPerSec = Mth.lerp(speedFactor, minSpeed, ServerConfig.INSTANCE.snapSlewBaseSpeed);
-                double maxStep = Math.max(0.01, slewRadPerSec * 0.05);
-                double t = Math.min(1.0, maxStep / angleDiff);
-                grab.targetGlobalOrientation.slerp(destOrient, t).normalize();
-            }
-            grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
-        } else {
-            grab.targetGlobalOrientation.set(destOrient);
-        }
-    }
-
     if (!grab.isRotating && wasRotating) {
         if (grab.rotateAroundCenter) {
             Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
@@ -253,8 +227,6 @@ public static void tickPlayer(Player player) {
         } else {
             grab.baseOrientation.set(grab.subLevel.logicalPose().orientation());
             grab.targetGlobalOrientation.set(grab.baseOrientation);
-            grab.desiredGridOrientation.set(grab.baseOrientation);
-            grab.hasDesiredGridOrientation = false;
             grab.syncRelativeOrientation(player, grab.baseOrientation);
         }
         lastPitchMap.put(playerId, player.getXRot());
@@ -444,23 +416,14 @@ public static void tickPlayer(Player player) {
         double linearDamping = hasSuperStrength ? ServerConfig.INSTANCE.damping * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.damping;
         double angularDamping = hasSuperStrength ? ServerConfig.INSTANCE.angularDamping * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.angularDamping;
 
-        double minCarryDist = Math.max(ServerConfig.INSTANCE.scrollMinDistance, ServerConfig.INSTANCE.minDistance);
-        double maxCarryDist = Math.max(minCarryDist + 0.5, getGrabReach(player));
-        double carryCloseness = 1.0 - Mth.clamp((grab.distance - minCarryDist) / (maxCarryDist - minCarryDist), 0.0, 1.0);
-        double leverageMultiplier = hasSuperStrength ? 1.0 : (1.0 + carryCloseness * ServerConfig.INSTANCE.closeCarryLeverageBonus);
-        double leveragedMaxForce = actualMaxForce * leverageMultiplier;
-
         double massCurve = Math.log1p(mass) * ServerConfig.INSTANCE.heavyObjectMassCurveMultiplier;
-        double radiusLever = Mth.clamp(grab.approxRadius, 0.5, 2.5);
-        double honestTorqueCap = Math.max(ServerConfig.INSTANCE.minAngularForceForSmallObjects, leveragedMaxForce * radiusLever * (1.0 + massCurve * ServerConfig.INSTANCE.heavyObjectMaxForceFactor));
-        double baseAngularForce = leveragedMaxForce * ServerConfig.INSTANCE.baseAngularForceFactor;
-        double stableAngularForce = leveragedMaxForce * (ServerConfig.INSTANCE.stableAngularForceMassBase + massCurve * ServerConfig.INSTANCE.stableAngularForceMassFactor);
-        double effectiveAngularForce = hasSuperStrength ? Math.max(stableAngularForce, ServerConfig.INSTANCE.minAngularForceForSmallObjects) : Math.min(Math.max(stableAngularForce, ServerConfig.INSTANCE.minAngularForceForSmallObjects), honestTorqueCap);
+        double baseAngularForce = actualMaxForce * ServerConfig.INSTANCE.baseAngularForceFactor;
+        double stableAngularForce = actualMaxForce * (ServerConfig.INSTANCE.stableAngularForceMassBase + massCurve * ServerConfig.INSTANCE.stableAngularForceMassFactor);
+        double effectiveAngularForce = Math.max(stableAngularForce, ServerConfig.INSTANCE.minAngularForceForSmallObjects);
 
         boolean disableMotors = suspendPhysics;
 
-        double verticalMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : leveragedMaxForce * (1.0 + massCurve * ServerConfig.INSTANCE.heavyObjectMaxForceFactor));
-        double horizontalMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : verticalMaxForce * ServerConfig.INSTANCE.heavyDragHorizontalFactor);
+        double linearMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : actualMaxForce * (1.0 + massCurve * ServerConfig.INSTANCE.heavyObjectMaxForceFactor));
 
         Vector3d effectiveTargetAnchor = new Vector3d(targetAnchor);
         if (!hasSuperStrength) {
@@ -485,31 +448,23 @@ public static void tickPlayer(Player player) {
         double currentLinearStiffness = disableMotors ? 0.0 : (baseStiffness * speedMultiplier) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityStiffnessFactor) * (isPrecisionMode ? 0.85 : 1.0) * swingStiffnessBoost;
         double currentLinearDamping = disableMotors ? 0.0 : (linearDamping * Math.sqrt(speedMultiplier) * massDampingScale) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityDampingFactor) * (isPrecisionMode ? 1.25 : 1.0) * swingDampingScale;
 
-        Vector3d worldAxisX = new Vector3d(1.0, 0.0, 0.0).rotate(grab.baseOrientation);
-        Vector3d worldAxisY = new Vector3d(0.0, 1.0, 0.0).rotate(grab.baseOrientation);
-        Vector3d worldAxisZ = new Vector3d(0.0, 0.0, 1.0).rotate(grab.baseOrientation);
-        double maxForceX = Mth.lerp(Math.abs(worldAxisX.y), horizontalMaxForce, verticalMaxForce);
-        double maxForceY = Mth.lerp(Math.abs(worldAxisY.y), horizontalMaxForce, verticalMaxForce);
-        double maxForceZ = Mth.lerp(Math.abs(worldAxisZ.y), horizontalMaxForce, verticalMaxForce);
-        grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_X, localOffset.x, currentLinearStiffness, currentLinearDamping, true, maxForceX);
-        grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Y, localOffset.y, currentLinearStiffness, currentLinearDamping, true, maxForceY);
-        grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Z, localOffset.z, currentLinearStiffness, currentLinearDamping, true, maxForceZ);
+        grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_X, localOffset.x, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
+        grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Y, localOffset.y, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
+        grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Z, localOffset.z, currentLinearStiffness, currentLinearDamping, true, linearMaxForce);
 
         if (grab.isRotating || isCameraLocked || grab.snapLockedToGrid) {
             double angularStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.rotatingAngularStiffnessBase + (ServerConfig.INSTANCE.rotatingAngularStiffnessRange * rotStable));
             double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((effectiveAngularForce - baseAngularForce) * rotStable)));
             double currentAngularDamping = disableMotors ? 0.0 : angularDamping;
             if ((grab.isRotating || grab.snapLockedToGrid) && !disableMotors) {
-                double inertiaProxy = Math.max(1.0, (mass * grab.approxRadius * grab.approxRadius) / Math.max(1.0, leveragedMaxForce / ServerConfig.INSTANCE.physicsGravity));
-                double inertiaSqrt = Math.sqrt(inertiaProxy);
                 double logMass = Math.log1p(Math.max(0.0, mass));
-                currentAngularDamping *= Mth.clamp((0.35 + logMass * 0.25) * Mth.clamp(inertiaSqrt, 1.0, 2.2), 0.35, 2.5);
-                angularStiffness *= Mth.clamp((1.4 - logMass * 0.12) / Mth.clamp(inertiaSqrt, 1.0, 2.5), 0.4, 1.4);
+                currentAngularDamping *= Mth.clamp(0.35 + logMass * 0.25, 0.35, 1.25);
+                angularStiffness *= Mth.clamp(1.4 - logMass * 0.12, 0.9, 1.4);
             }
 
             if ((isCameraLocked || grab.snapLockedToGrid) && !disableMotors) {
-                angularStiffness *= hasSuperStrength ? 3.0 : 1.5;
-                angularMaxForce = hasSuperStrength ? angularMaxForce * 3.0 : Math.min(angularMaxForce * 1.5, honestTorqueCap * 1.5);
+                angularStiffness *= 3.0;
+                angularMaxForce *= 3.0;
             }
 
             for (ConstraintJointAxis angularAxis : ConstraintJointAxis.ANGULAR) {
