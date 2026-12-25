@@ -16,7 +16,7 @@ private void barehanded$onSwing(InteractionHand hand, CallbackInfo ci) {
     LocalPlayer player = (LocalPlayer) (Object) this;
 
     if (player.getMainHandItem().isEmpty()) {
-        if (ClientInteractionHandler.shouldCancelInteraction()) {
+        if (ClientInteractionHandler.shouldCancelUse()) {
             ci.cancel();
         }
     }
