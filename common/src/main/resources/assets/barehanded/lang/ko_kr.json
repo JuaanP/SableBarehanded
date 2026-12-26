@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "무거운 물체 수평 끌기 계수",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "수직 들기 힘 대비 수평 당기기 힘 배율로, 무거운 물체를 드는 것보다 바닥에서 끌기 쉽게 만듭니다.",
   "config.barehanded.option.closeCarryLeverageBonus": "근접 운반 지렛대 보너스",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "무거운 물체를 플레이어 가까이 들고 있을 때 부여되는 추가 들기 힘 보너스입니다."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "무거운 물체를 플레이어 가까이 들고 있을 때 부여되는 추가 들기 힘 보너스입니다.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "잡고 있는 손으로 아이템 줍기 방지",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "서브레벨을 잡고 있는 동안 주운 아이템이 빈 주 손 슬롯으로 들어가는 것을 방지하고 다른 빈 슬롯으로 보냅니다."
 }

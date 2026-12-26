@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Współczynnik poziomego ciągnięcia",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Mnożnik siły ciągnięcia poziomego względem siły podnoszenia pionowego, ułatwiający przesuwanie ciężkich obiektów po ziemi.",
   "config.barehanded.option.closeCarryLeverageBonus": "Premia dźwigni z bliska",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Dodatkowa premia do siły podnoszenia, gdy ciężkie obiekty trzymane są blisko gracza."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Dodatkowa premia do siły podnoszenia, gdy ciężkie obiekty trzymane są blisko gracza.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Blokuj podnoszenie przedmiotów do ręki chwytającej",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Zapobiega trafianiu podnoszonych przedmiotów do pustego slotu głównej ręki podczas trzymania podpoziomu, kierując je do innych wolnych slotów."
 }

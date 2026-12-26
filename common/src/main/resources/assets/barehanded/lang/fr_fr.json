@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Facteur de traction horizontale (lourd)",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Multiplicateur de la force de traction horizontale par rapport à la force de levage verticale, facilitant le glissement au sol.",
   "config.barehanded.option.closeCarryLeverageBonus": "Bonus de levier en port proche",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bonus de force de levage supplémentaire lorsque des objets lourds sont tenus près du joueur."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bonus de force de levage supplémentaire lorsque des objets lourds sont tenus près du joueur.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Empêcher le ramassage dans la main de saisie",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Empêche les objets ramassés d'entrer dans l'emplacement vide de la main principale lors de la saisie d'un sous-niveau, en les redirigeant vers d'autres emplacements libres."
 }

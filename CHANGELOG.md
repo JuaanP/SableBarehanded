@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.2] - 2026-12-26
+
+> **Highlights**
+> - Picking up items from the ground no longer drops the sub-level you are carrying, with a new server config option to toggle this behavior.
+
+### Fixed
+- **Item Pickup Dropping Grabbed Sub-Levels:** Picked-up items now skip the empty main-hand slot while you are actively grabbing a sub-level and route into other free inventory slots instead (or stay on the ground if no other slot is free), preventing accidental drops.
+
+### Added
+- **Prevent Item Pickup in Grabbing Hand Config:** Added the `preventItemPickupInGrabbingHand` server configuration option (enabled by default, with automatic migration from server config v21 to v22) in the Grab config subcategory, localized across all 31 languages.
+
 ## [1.7.1] - 2026-12-25
 
 > **Highlights**

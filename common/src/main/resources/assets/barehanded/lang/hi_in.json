@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "भारी क्षैतिज खिंचाव कारक",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "ऊर्ध्वाधर उठाने की शक्ति की तुलना में क्षैतिज खींचने की शक्ति का गुणक, जिससे भारी वस्तुएँ उठाने की अपेक्षा ज़मीन पर खींचना आसान हो।",
   "config.barehanded.option.closeCarryLeverageBonus": "निकट पकड़ लीवरेज बोनस",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "खिलाड़ी के करीब भारी वस्तुएँ पकड़ने पर दिया जाने वाला अतिरिक्त उठाने की शक्ति बोनस।"
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "खिलाड़ी के करीब भारी वस्तुएँ पकड़ने पर दिया जाने वाला अतिरिक्त उठाने की शक्ति बोनस।",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "पकड़ने वाले हाथ में आइटम उठाना रोकें",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "सब-लेवल पकड़ते समय उठाए गए आइटम को खाली मुख्य हाथ के स्लॉट में जाने से रोकता है और उन्हें अन्य खाली स्लॉट में भेजता है।"
 }

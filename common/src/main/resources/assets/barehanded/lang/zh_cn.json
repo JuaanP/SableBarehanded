@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "重物水平拖拽系数",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "水平拉力相对于垂直举力的倍率，使重物更容易在地面拖动而非举起。",
   "config.barehanded.option.closeCarryLeverageBonus": "近身携带杠杆加成",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "将重物贴近玩家携带时提供的额外举力加成。"
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "将重物贴近玩家携带时提供的额外举力加成。",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "防止抓取手拾取物品",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "抓取子层级时防止拾取的物品进入空的主手槽位，而是放入其他空闲槽位。"
 }

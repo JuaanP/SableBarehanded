@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Factor de arrastre horizontal pesado",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Multiplicador de la fuerza de tracción horizontal en comparación con la fuerza de elevación vertical, haciendo que los objetos pesados sean más fáciles de arrastrar por el suelo que de levantar.",
   "config.barehanded.option.closeCarryLeverageBonus": "Bonificación de palanca al cargar cerca",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bonificación extra de fuerza de elevación otorgada al sostener objetos pesados cerca del jugador."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bonificación extra de fuerza de elevación otorgada al sostener objetos pesados cerca del jugador.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Evitar recoger objetos en la mano de agarre",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Evita que los objetos recogidos entren en el espacio vacío de la mano principal al agarrar un subnivel, enviándolos a otros espacios libres."
 }

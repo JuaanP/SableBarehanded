@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Коэфф. горизонтального волочения",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Множитель силы горизонтальной тяги относительно вертикального подъёма, облегчающий перетаскивание тяжёлых объектов по земле.",
   "config.barehanded.option.closeCarryLeverageBonus": "Бонус рычага при удержании вблизи",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Дополнительный бонус к силе подъёма при удержании тяжёлых объектов рядом с игроком."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Дополнительный бонус к силе подъёма при удержании тяжёлых объектов рядом с игроком.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Запретить подбор предметов в руку захвата",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Не позволяет подобранным предметам попадать в пустой слот основной руки при удержании подуровня, направляя их в другие свободные слоты."
 }

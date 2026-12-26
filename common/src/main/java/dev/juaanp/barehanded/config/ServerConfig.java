@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 21;
+public static final int CONFIG_VERSION = 22;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -43,6 +43,7 @@ public boolean useWhitelistMode = false;
 public boolean allowGrabbingUnbreakableBlocks = false;
 public boolean preventGrabbingSubLevelsWithUngrabbableBlocks = true;
 public boolean allowHeldSubLevelInteraction = true;
+public boolean preventItemPickupInGrabbingHand = true;
 
 public String[] surfMechanicalBlocks = new String[]{
         "simulated:swivel_bearing",
@@ -409,7 +410,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20 || loaded.configVersion == 21) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -497,7 +498,10 @@ if (oldVersion <= 19) {
     if (Math.abs(loaded.keybindRotationTolerance - 45.0) < 1e-6) loaded.keybindRotationTolerance = 55.0;
 }
 if (oldVersion <= 20) {
-    if (loaded.disassembleBlockLimit == 6) loaded.disassembleBlockLimit = 8;
+if (loaded.disassembleBlockLimit == 6) loaded.disassembleBlockLimit = 8;
+}
+if (oldVersion <= 21) {
+loaded.preventItemPickupInGrabbingHand = true;
 }
 loaded.configVersion = CONFIG_VERSION;
 loaded.sanitize();

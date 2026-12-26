@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "重量物水平ドラッグ倍率",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "垂直方向の持ち上げ力に対する水平方向の引きずる力の倍率。重い物を持ち上げるより地面を引きずりやすくします。",
   "config.barehanded.option.closeCarryLeverageBonus": "近接保持レバレッジボーナス",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "重いオブジェクトをプレイヤーの近くで保持した際に付与される追加の持ち上げ力ボーナス。"
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "重いオブジェクトをプレイヤーの近くで保持した際に付与される追加の持ち上げ力ボーナス。",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "把持中の手へのアイテム回収を防止",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "サブレベルを掴んでいる間、拾ったアイテムが空のメインハンドスロットに入るのを防ぎ、他の空きスロットに入れます。"
 }

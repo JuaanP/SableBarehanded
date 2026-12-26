@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Fator de Arrasto Horizontal Pesado",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Multiplicador para a força de tração horizontal em comparação com a força de elevação vertical, tornando objetos pesados mais fáceis de arrastar pelo chão do que levantar.",
   "config.barehanded.option.closeCarryLeverageBonus": "Bônus de Alavancagem ao Carregar Perto",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bônus extra de força de elevação concedido ao segurar objetos pesados perto do jogador."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bônus extra de força de elevação concedido ao segurar objetos pesados perto do jogador.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Impedir Coleta de Itens na Mão de Agarrar",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Impede que itens coletados entrem no espaço vazio da mão principal ao segurar um subnível, direcionando-os para outros espaços livres."
 }

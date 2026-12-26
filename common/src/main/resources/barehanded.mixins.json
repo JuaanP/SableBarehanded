@@ -7,8 +7,9 @@
   "mixins": [
     "MixinSubLevelEntityCollision",
     "MixinCanFallAtleastHelper",
-    "MixinPlayer",
-    "MixinBlockItem",
+"MixinPlayer",
+"MixinInventory",
+"MixinBlockItem",
     "MixinFallingBlock"
   ],
   "client": [

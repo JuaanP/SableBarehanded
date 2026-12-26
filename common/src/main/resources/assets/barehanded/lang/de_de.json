@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Horizontaler Zugfaktor (Schwer)",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Multiplikator für die horizontale Zugkraft im Vergleich zur vertikalen Hubkraft, damit sich schwere Objekte leichter über den Boden ziehen als anheben lassen.",
   "config.barehanded.option.closeCarryLeverageBonus": "Hebelbonus beim nahen Tragen",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Zusätzlicher Hubkraftbonus, wenn schwere Objekte nah am Spieler gehalten werden."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Zusätzlicher Hubkraftbonus, wenn schwere Objekte nah am Spieler gehalten werden.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Gegenstandsaufnahme in Greifhand verhindern",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Verhindert, dass aufgesammelte Gegenstände beim Greifen einer Unterebene in den leeren Haupthand-Slot gelangen, und leitet sie stattdessen in andere freie Slots."
 }

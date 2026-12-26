@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Heavy Horizontal Drag Factor",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Multiplier for horizontal pulling force compared to vertical lifting force, making heavy objects easier to drag across the ground than lift.",
   "config.barehanded.option.closeCarryLeverageBonus": "Close-Carry Leverage Bonus",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Extra lifting strength bonus granted when holding heavy objects close to the player."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Extra lifting strength bonus granted when holding heavy objects close to the player.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Prevent Item Pickup in Grabbing Hand",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Prevents picked-up items from entering the empty main hand slot while grabbing a sub-level, routing them to other free slots instead."
 }

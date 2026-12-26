@@ -90,13 +90,16 @@ if (mc.player != null && mc.getConnection() != null && (mc.hasSingleplayerServer
                 ServerConfig.INSTANCE.preventGrabbingSubLevelsWithUngrabbableBlocks,
                 SERVER_DEFAULTS.preventGrabbingSubLevelsWithUngrabbableBlocks,
                 v -> ServerConfig.INSTANCE.preventGrabbingSubLevelsWithUngrabbableBlocks = v);
-        addBoolean(grab, eb, "allowHeldSubLevelInteraction",
-                ServerConfig.INSTANCE.allowHeldSubLevelInteraction,
-                SERVER_DEFAULTS.allowHeldSubLevelInteraction,
-                v -> ServerConfig.INSTANCE.allowHeldSubLevelInteraction = v);
-
-        server.addEntry(grab.build());
-    }
+addBoolean(grab, eb, "allowHeldSubLevelInteraction",
+ServerConfig.INSTANCE.allowHeldSubLevelInteraction,
+SERVER_DEFAULTS.allowHeldSubLevelInteraction,
+v -> ServerConfig.INSTANCE.allowHeldSubLevelInteraction = v);
+addBoolean(grab, eb, "preventItemPickupInGrabbingHand",
+ServerConfig.INSTANCE.preventItemPickupInGrabbingHand,
+SERVER_DEFAULTS.preventItemPickupInGrabbingHand,
+v -> ServerConfig.INSTANCE.preventItemPickupInGrabbingHand = v);
+server.addEntry(grab.build());
+}
 
     private static void buildRotation(ConfigCategory server, ConfigEntryBuilder eb) {
         SubCategoryBuilder rotation = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.rotation"));

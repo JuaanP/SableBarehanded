@@ -402,5 +402,7 @@
   "config.barehanded.option.heavyDragHorizontalFactor": "Faktor Tarik Horizontal Berat",
   "config.barehanded.option.heavyDragHorizontalFactor.tooltip": "Pengali gaya tarik horizontal dibanding gaya angkat vertikal, agar objek berat lebih mudah diseret di tanah daripada diangkat.",
   "config.barehanded.option.closeCarryLeverageBonus": "Bonus Daya Angkat Dekat",
-  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bonus kekuatan angkat tambahan saat memegang objek berat dekat dengan pemain."
+  "config.barehanded.option.closeCarryLeverageBonus.tooltip": "Bonus kekuatan angkat tambahan saat memegang objek berat dekat dengan pemain.",
+  "config.barehanded.option.preventItemPickupInGrabbingHand": "Cegah Pengambilan Item di Tangan Penggenggam",
+  "config.barehanded.option.preventItemPickupInGrabbingHand.tooltip": "Mencegah item yang diambil masuk ke slot tangan utama yang kosong saat memegang sub-level, dan mengarahkannya ke slot kosong lain."
 }
