@@ -331,15 +331,13 @@ currentTreeMode
 
         server.addEntry(compat.build());
     }
-
 private static void buildClientCategories(ConfigCategory client, ConfigEntryBuilder eb) {
 buildInput(client, eb);
 buildRender(client, eb);
+buildImmersiveHands(client, eb);
 buildHud(client, eb);
 buildAssemblyClient(client, eb);
-buildExperimental(client, eb);
 }
-
     private static void buildInput(ConfigCategory client, ConfigEntryBuilder eb) {
         SubCategoryBuilder inp = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.input"));
 
@@ -376,8 +374,7 @@ buildExperimental(client, eb);
         addBoolean(asm, eb, "unsneakOnTreeBreak", ClientConfig.INSTANCE.unsneakOnTreeBreak, CLIENT_DEFAULTS.unsneakOnTreeBreak, v -> ClientConfig.INSTANCE.unsneakOnTreeBreak = v);
 
         client.addEntry(asm.build());
-    }
-
+}
 private static void buildHud(ConfigCategory client, ConfigEntryBuilder eb) {
 SubCategoryBuilder hud = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.hud"));
 addBoolean(hud, eb, "hideGrabHud", ClientConfig.INSTANCE.hideGrabHud, CLIENT_DEFAULTS.hideGrabHud, v -> ClientConfig.INSTANCE.hideGrabHud = v);
@@ -385,46 +382,45 @@ addBoolean(hud, eb, "hidePhysicsPlacementOverlay", ClientConfig.INSTANCE.hidePhy
 addBoolean(hud, eb, "showPhysicsPlacementMessage", ClientConfig.INSTANCE.showPhysicsPlacementMessage, CLIENT_DEFAULTS.showPhysicsPlacementMessage, v -> ClientConfig.INSTANCE.showPhysicsPlacementMessage = v);
 client.addEntry(hud.build());
 }
-
-private static void buildExperimental(ConfigCategory client, ConfigEntryBuilder eb) {
-SubCategoryBuilder exp = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.experimental"));
-addBoolean(exp, eb, "experimentalImmersiveHandGrabbing",
+private static void buildImmersiveHands(ConfigCategory client, ConfigEntryBuilder eb) {
+SubCategoryBuilder imm = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.immersive_hands"));
+addBoolean(imm, eb, "experimentalImmersiveHandGrabbing",
 ClientConfig.INSTANCE.experimentalImmersiveHandGrabbing,
 CLIENT_DEFAULTS.experimentalImmersiveHandGrabbing,
 v -> ClientConfig.INSTANCE.experimentalImmersiveHandGrabbing = v);
-addDouble(exp, eb, "immersiveHandStretch", 0.0, 1.0,
+addDouble(imm, eb, "immersiveHandStretch", 0.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandStretch,
 CLIENT_DEFAULTS.immersiveHandStretch,
 v -> ClientConfig.INSTANCE.immersiveHandStretch = v);
-addDouble(exp, eb, "immersiveHandMaxLength", 0.5, 6.0,
+addDouble(imm, eb, "immersiveHandMaxLength", 0.5, 6.0,
 ClientConfig.INSTANCE.immersiveHandMaxLength,
 CLIENT_DEFAULTS.immersiveHandMaxLength,
 v -> ClientConfig.INSTANCE.immersiveHandMaxLength = v);
-addDouble(exp, eb, "immersiveHandShoulderOffsetX", -1.0, 1.0,
+addDouble(imm, eb, "immersiveHandShoulderOffsetX", -1.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandShoulderOffsetX,
 CLIENT_DEFAULTS.immersiveHandShoulderOffsetX,
 v -> ClientConfig.INSTANCE.immersiveHandShoulderOffsetX = v);
-addDouble(exp, eb, "immersiveHandShoulderOffsetY", -1.5, 0.5,
+addDouble(imm, eb, "immersiveHandShoulderOffsetY", -1.5, 0.5,
 ClientConfig.INSTANCE.immersiveHandShoulderOffsetY,
 CLIENT_DEFAULTS.immersiveHandShoulderOffsetY,
 v -> ClientConfig.INSTANCE.immersiveHandShoulderOffsetY = v);
-addDouble(exp, eb, "immersiveHandShoulderOffsetZ", -1.0, 1.0,
+addDouble(imm, eb, "immersiveHandShoulderOffsetZ", -1.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandShoulderOffsetZ,
 CLIENT_DEFAULTS.immersiveHandShoulderOffsetZ,
 v -> ClientConfig.INSTANCE.immersiveHandShoulderOffsetZ = v);
-addDouble(exp, eb, "immersiveHandTargetOffsetX", -1.0, 1.0,
+addDouble(imm, eb, "immersiveHandTargetOffsetX", -1.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandTargetOffsetX,
 CLIENT_DEFAULTS.immersiveHandTargetOffsetX,
 v -> ClientConfig.INSTANCE.immersiveHandTargetOffsetX = v);
-addDouble(exp, eb, "immersiveHandTargetOffsetY", -1.0, 1.0,
+addDouble(imm, eb, "immersiveHandTargetOffsetY", -1.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandTargetOffsetY,
 CLIENT_DEFAULTS.immersiveHandTargetOffsetY,
 v -> ClientConfig.INSTANCE.immersiveHandTargetOffsetY = v);
-addDouble(exp, eb, "immersiveHandTargetOffsetZ", -1.0, 1.0,
+addDouble(imm, eb, "immersiveHandTargetOffsetZ", -1.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandTargetOffsetZ,
 CLIENT_DEFAULTS.immersiveHandTargetOffsetZ,
 v -> ClientConfig.INSTANCE.immersiveHandTargetOffsetZ = v);
-client.addEntry(exp.build());
+client.addEntry(imm.build());
 }
 
     private static void addDouble(SubCategoryBuilder sub, ConfigEntryBuilder eb, String key, double min, double max, double current, double defaultValue, java.util.function.Consumer<Double> save) {

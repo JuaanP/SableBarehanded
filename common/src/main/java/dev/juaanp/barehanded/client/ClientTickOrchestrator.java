@@ -86,12 +86,12 @@ lastPlayer = null;
      *
      * @param mc the active Minecraft client instance
      */
-    public static void tick(Minecraft mc) {
-        if (mc == null || mc.player == null || mc.level == null) {
-            onClientDisconnect();
-            return;
-        }
-
+public static void tick(Minecraft mc) {
+AnimationStyleOnboardingScreen.tryShowOnTitleScreen(mc);
+if (mc == null || mc.player == null || mc.level == null) {
+onClientDisconnect();
+return;
+}
         ClientPayloadHandler.GRABBING_PLAYERS.removeIf(uuid -> mc.level.getPlayerByUUID(uuid) == null);
         ClientPayloadHandler.ASSEMBLING_PLAYERS.removeIf(uuid -> mc.level.getPlayerByUUID(uuid) == null);
 

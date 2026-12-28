@@ -35,14 +35,13 @@ public class NeoForgeClient {
 event.register(KeyBindings.PUSH_KEY);
 event.register(KeyBindings.SNAP_TOGGLE_KEY);
     }
-
-    @SubscribeEvent
-    public static void onClientTickPre(ClientTickEvent.Pre event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
-        ClientTickOrchestrator.tick(mc);
-    }
-
+@SubscribeEvent
+public static void onClientTickPre(ClientTickEvent.Pre event) {
+Minecraft mc = Minecraft.getInstance();
+AnimationStyleOnboardingScreen.tryShowOnTitleScreen(mc);
+if (mc.player == null || mc.level == null) return;
+ClientTickOrchestrator.tick(mc);
+}
     @SubscribeEvent
     public static void onClientTickPost(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();

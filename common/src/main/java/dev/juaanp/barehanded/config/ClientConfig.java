@@ -18,9 +18,9 @@ private static final Logger LOGGER = LogUtils.getLogger();
 private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-
-public int configVersion = 12;
-
+public static final int ANIMATION_STYLE_PROMPT_VERSION = 1;
+public int configVersion = 13;
+public int animationStylePromptVersion = 0;
 public double verticalRotationSensitivity = 0.1;
 public double horizontalRotationSensitivity = 0.1;
 public double scrollDistanceSensitivity = 0.5;
@@ -120,36 +120,38 @@ public static void load() {
     Path backupPath = path.resolveSibling(FILE.getName() + ".backup");
 
     try {
-        if (Files.exists(path)) {
-            ClientConfig loaded;
-            try (FileReader reader = new FileReader(FILE)) {
-                loaded = GSON.fromJson(reader, ClientConfig.class);
-            }
-
-            if (loaded != null) {
-                if (loaded.configVersion < INSTANCE.configVersion) {
-                    if (loaded.configVersion == 11) {
-                        loaded.enableClientAssembly = true;
-                        loaded.enableClientDisassembly = true;
-                        loaded.configVersion = INSTANCE.configVersion;
-                        loaded.sanitize();
-                        INSTANCE = loaded;
-                        save();
-                        LOGGER.info("Sable Barehanded client config migrated v11 -> v{}", INSTANCE.configVersion);
-                    } else {
-                        LOGGER.warn("Sable Barehanded client config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
-                                loaded.configVersion, INSTANCE.configVersion, FILE.getName());
-
-                        Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
-                        INSTANCE = new ClientConfig();
-                        INSTANCE.sanitize();
-                        save();
-                    }
-                } else {
-                    loaded.sanitize();
-                    INSTANCE = loaded;
-                }
-            }
+if (Files.exists(path)) {
+ClientConfig loaded;
+try (FileReader reader = new FileReader(FILE)) {
+loaded = GSON.fromJson(reader, ClientConfig.class);
+}
+if (loaded != null) {
+if (loaded.configVersion < INSTANCE.configVersion) {
+if (loaded.configVersion == 11 || loaded.configVersion == 12) {
+int oldVer = loaded.configVersion;
+if (oldVer == 11) {
+loaded.enableClientAssembly = true;
+loaded.enableClientDisassembly = true;
+}
+loaded.animationStylePromptVersion = 0;
+loaded.configVersion = INSTANCE.configVersion;
+loaded.sanitize();
+INSTANCE = loaded;
+save();
+LOGGER.info("Sable Barehanded client config migrated v{} -> v{}", oldVer, INSTANCE.configVersion);
+} else {
+LOGGER.warn("Sable Barehanded client config outdated (v{} -> v{}). Backing up to {}.backup and resetting to new defaults...",
+loaded.configVersion, INSTANCE.configVersion, FILE.getName());
+Files.move(path, backupPath, StandardCopyOption.REPLACE_EXISTING);
+INSTANCE = new ClientConfig();
+INSTANCE.sanitize();
+save();
+}
+} else {
+loaded.sanitize();
+INSTANCE = loaded;
+}
+}
         } else {
             INSTANCE.sanitize();
             save();

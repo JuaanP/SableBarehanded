@@ -1,8 +1,37 @@
-# Changelog
+
+Changelog
 
 All notable changes to this project will be documented in this file.
 
-## [1.7.2] - 2026-12-26
+[1.8.0] - 2026-12-27
+
+Highlights
+
+Immersive Hand Grabbing: Now a full, non-experimental animation style with dynamic surface-contact hand placement, natural first-person and third-person tracking, and lively action motion.
+
+First-Time Animation Style Picker: A one-time popup on the Title Screen with live 3D animated previews lets you choose between Vanilla-like and Immersive animations right away.
+
+Smoother Carrying While Moving: Eliminated object lag when walking while keeping subtle micro-steps calm and jumps grounded.
+
+Added
+
+Animation Style Onboarding Popup: On first launch of 1.8.0, a Title Screen modal displays live 3D side-by-side previews of Vanilla-like vs. Immersive hand animations using your player skin so you can pick your preferred style (saved automatically and changeable anytime in config).
+
+Immersive Hand Grabbing (Promoted to Full Feature): Moved out of Experimental into its own Immersive Hands client config subcategory with fine-tuning controls for arm stretch, max reach length, shoulder offsets, and surface target offsets.
+
+Dynamic Action Animations: Added expressive first-person and third-person hand motion impulses for throwing, slamming, disassembling, block detach pop, and pull/push adjustments, plus a balanced interaction swing animation while holding objects.
+
+Changed
+
+Walking & Jumping Carry Feel: Added horizontal-only movement compensation with a subtle-step deadzone ramp in GrabPhysicsController so sustained walking keeps held objects at a steady distance without lunging on micro-steps or launching upward on jumps.
+
+Client Config Migration (v12 to v13): Automatically preserves existing client settings while prompting once for your preferred animation style.
+
+Localization
+
+All 31 Languages Updated: Added all new Immersive Hands configuration options and Animation Style onboarding screen strings across every supported locale.
+
+[1.7.2] - 2026-12-26
 
 > **Highlights**
 > - Picking up items from the ground no longer drops the sub-level you are carrying, with a new server config option to toggle this behavior.
