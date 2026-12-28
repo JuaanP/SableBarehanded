@@ -29,7 +29,8 @@ Grab, rotate, assemble, disassemble, and throw Sable sub-levels using your bare 
 All keybinds are customizable in Minecraft Controls under **Barehanded**.
 
 | Input | Action |
-| Hold Z | Charge throw / shove grabbed sub-level |
+| --- | --- |
+| `Hold Z` | Charge throw / shove grabbed sub-level |
 | `Left Click + Right Click` | Grab a sub-level (hold either button after grabbing to keep holding) |
 | `G` | Toggle grab / detach (assemble) a world block into a sub-level |
 | `ALT + G` | Rip a single block off a sub-level |
@@ -43,8 +44,8 @@ All keybinds are customizable in Minecraft Controls under **Barehanded**.
 
 ## Configuration
 
-- **Server (`config/barehanded-server.json`, v19):** Grab force, distance, reach bonus, block/disassemble limits, whitelist/unbreakable/spawner rules, held-sublevel interaction, rotation/snap slew and angle defaults, throw velocity caps, heavy drag and close-carry leverage bonus, impact/keybind disassembly tolerances, encumbrance/tethering/exhaustion curves, collision filters, and compat options (`treeAssemblyMode`, `sableRagdollsCompat*`).
-- **Client (`config/barehanded-client.json`, v12):** Rotation/scroll sensitivities and inversion, pivot/movement lock options, arm offsets and transition tuning, visual shake, HUD toggles, assembly/disassembly client toggles, and `unsneakOnTreeBreak`.
+- **Server (`config/barehanded-server.json`, v23):** Grab force, distance, reach bonus, block/disassemble limits, whitelist/unbreakable/spawner rules, held-sublevel interaction, rotation/snap slew and angle defaults, throw velocity caps, heavy drag and close-carry leverage bonus, impact/keybind disassembly tolerances, encumbrance/tethering/exhaustion curves, collision filters, and compat options (`treeAssemblyMode`, `sableRagdollsCompat*`).
+- **Client (`config/barehanded-client.json`, v14):** Rotation/scroll sensitivities and inversion, pivot/movement lock options, arm offsets and transition tuning, visual shake, HUD toggles, assembly/disassembly client toggles, and `unsneakOnTreeBreak`.
 
 Outdated configs are automatically migrated when supported or backed up to `.backup` before resetting to defaults.
 

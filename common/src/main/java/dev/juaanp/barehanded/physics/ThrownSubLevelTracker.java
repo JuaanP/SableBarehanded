@@ -6,8 +6,6 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -166,9 +164,6 @@ continue;
                 entry.hitCooldowns.put(victim.getUUID(), 12);
 
                 if (ServerConfig.INSTANCE.enableTactileAudioAndParticles) {
-                    level.playSound(null, victim.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS,
-                            (float) Mth.clamp(0.25 + damage * 0.04, 0.25, 0.85),
-                            (float) Mth.clamp(1.25 - Math.min(0.5, mass / 200.0), 0.65, 1.3));
                     level.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(),
                             8, 0.25, 0.25, 0.25, 0.15);
                 }

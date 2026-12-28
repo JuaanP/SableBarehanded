@@ -8,8 +8,9 @@
         "${mod_author}"
     ],
     "contact": {
-        "homepage": "https://fabricmc.net/",
-        "sources": "https://github.com/FabricMC/fabric-example-mod"
+        "homepage": "https://modrinth.com/mod/barehanded",
+        "sources": "https://github.com/JuaanP/SableBarehanded",
+        "issues": "https://github.com/JuaanP/SableBarehanded/issues"
     },
     "license": "${license}",
     "icon": "${mod_id}.png",
@@ -26,7 +27,7 @@
         ]
     },
     "mixins": [
-      "barehanded.mixins.json"
+        "barehanded.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=${fabric_loader_version}",
@@ -35,5 +36,13 @@
         "java": ">=${java_version}",
         "sable": "${sable_fabric_version_range}",
         "cloth-config": ">=${clothconfig_version}"
+    },
+    "custom": {
+        "modmenu": {
+            "links": {
+                "modmenu.modrinth": "https://modrinth.com/mod/barehanded",
+                "modmenu.curseforge": "https://www.curseforge.com/minecraft/mc-mods/barehanded"
+            }
+        }
     }
 }

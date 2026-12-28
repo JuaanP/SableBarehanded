@@ -20,7 +20,7 @@ All notable changes to this project will be documented in this file.
 - **Ghost Block Disassembly Preview:** Renders a translucent ghost of the actual grabbed block(s) (up to 256 blocks) at the exact world-grid position and orthogonal rotation where they will place on both Fabric and NeoForge (showDisassembleGhostPreview, OFF by default).
 - **Chargeable Throw / Shove (Z) & Kinetic Throw Damage:** Added ThrownSubLevelTracker, ShoveGrabPacket, and rebindable SHOVE_KEY (Z). Holding Z charges the throw slower for heavier objects and low hunger (faster with super strength); releasing applies velocity scaled by weight, energy, and charge, adds hunger exhaustion (throwBaseExhaustion, throwChargeExhaustion), applies recoil on heavy throws, and deals configurable impact damage.
 - **Cooperative Multi-Player Lifting:** Pools maxForce and splits encumbrance, exhaustion, and throw load across all players holding the same sub-level (enableCooperativeLifting, cooperativeForceBonusPerExtraPlayer).
-- **Velocity-Gated Wind Swoosh & Tactile Feedback:** Plays a subtle wind swoosh sound when rotating a held object fast (angular speed >= 3.2 rad/s, staying silent for slow-rotating heavy objects), plus charge-scaled throw audio and impact anvil/crit feedback (enableTactileAudioAndParticles).
+- **Velocity-Gated Wind Swoosh & Tactile Feedback:** Plays a subtle wind swoosh sound when rotating a held object fast (angular speed >= 3.2 rad/s, staying silent for slow-rotating heavy objects), plus charge-scaled throw audio and impact crit feedback (enableTactileAudioAndParticles).
 - **Land-Claim Protection:** Checks vanilla world border, spawn protection, mayInteract, and optional FTB Chunks, Flan, and Cadmus claims before assembling (enableLandClaimProtection).
 - **Entity Attributes:** Registered barehanded:grab_strength, barehanded:grab_reach, and barehanded:max_disassemble_blocks on players via MixinPlayer.createAttributes.
 - **Admin & Utility Commands:** Added /barehanded reload, /barehanded drop <targets>, /barehanded superstrength <targets> [enabled], and /barehanded inspect [target].
@@ -33,11 +33,8 @@ All notable changes to this project will be documented in this file.
 - **Config UI & Localization:** Exposed all new server and client options in BarehandedConfigScreen and synced translation keys across all 31 locales.
 
 ### Changed
-- **Always Two-Handed Carry:** Removed the one-handed light carry mode so Immersive Hands always uses both hands when grabbing.
 - **Expanded Fast-Lifting:** Barrels (vanilla and modded c:barrels), beehives, bee nests, shulker boxes, jukeboxes, flower pots, lanterns, cakes, pumpkins, melons, TNT, hay bales, composters, note blocks, slime blocks, and honey blocks now fast-lift just like chests instead of requiring full break-time charging.
 - **Walking Carry Feel:** Held objects now stay at a steady distance while walking without lunging on small steps or jumps.
-- **Rotation Feedback:** Replaced the snap-step UI button click with the velocity-gated wind swoosh sound.
-- **Removed Unused Client Audio Toggle:** Removed the unused enableTactileClientAudio option from Client > HUD (all tactile audio is governed by enableTactileAudioAndParticles under Server > Grab).
 
 ### Fixed
 - **First-Person Hand Darkening:** Fixed first-person hands turning pitch black when carrying or pressing against solid blocks while preserving cave, night, and shader lighting.
@@ -51,7 +48,6 @@ All notable changes to this project will be documented in this file.
 - **Item Pickup Dropping Grabbed Sub-Levels:** Picked-up items now skip the empty main-hand slot while you are actively grabbing a sub-level and route into other free inventory slots instead (or stay on the ground if no other slot is free), preventing accidental drops.
 
 ### Added
-- **Prevent Item Pickup in Grabbing Hand Config:** Added the preventItemPickupInGrabbingHand server configuration option (enabled by default, with automatic migration from server config v21 to v22) in the Grab config subcategory, localized across all 31 languages.
 - **Prevent Item Pickup in Grabbing Hand Config:** Added the preventItemPickupInGrabbingHand server configuration option (enabled by default, with automatic migration from server config v21 to v22) in the Grab config subcategory, localized across all 31 languages.
 
 ## [1.7.1] - 2026-12-25
