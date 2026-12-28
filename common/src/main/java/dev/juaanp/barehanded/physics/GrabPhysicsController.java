@@ -534,6 +534,52 @@ swingDampingScale = Mth.lerp(swingT, 1.0, 0.85);
 }
 double currentLinearStiffness = disableMotors ? 0.0 : (baseStiffness * speedMultiplier) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityStiffnessFactor) * (isPrecisionMode ? 0.85 : 1.0) * swingStiffnessBoost;
 double currentLinearDamping = disableMotors ? 0.0 : (linearDamping * Math.sqrt(speedMultiplier) * massDampingScale) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityDampingFactor) * (isPrecisionMode ? 1.25 : 1.0) * swingDampingScale;
+boolean nearRestSurface = false;
+if (!disableMotors && !hasSuperStrength && (isPrecisionMode || playerSpeed < 0.08) && grab.subLevel.boundingBox() != null && player.level() != null) {
+var bb = grab.subLevel.boundingBox();
+double cx = (bb.minX() + bb.maxX()) * 0.5;
+double cz = (bb.minZ() + bb.maxZ()) * 0.5;
+net.minecraft.core.BlockPos belowPos = net.minecraft.core.BlockPos.containing(cx, bb.minY() - 0.18, cz);
+if (!player.level().getBlockState(belowPos).getCollisionShape(player.level(), belowPos).isEmpty()) {
+nearRestSurface = true;
+currentLinearDamping *= 1.35;
+angularDamping *= 1.45;
+}
+}
+if (grab.slamSoundCooldownTicks > 0) {
+grab.slamSoundCooldownTicks--;
+}
+double curLinSpeed = grab.subLevel.latestLinearVelocity != null && grab.subLevel.latestLinearVelocity.isFinite()
+? grab.subLevel.latestLinearVelocity.length() : 0.0;
+if (grab.lastLinearSpeed >= 4.0 && (grab.lastLinearSpeed - curLinSpeed) >= 3.2 && grab.slamSoundCooldownTicks <= 0) {
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialImpactSound(
+grab.subLevel,
+new Vec3(currentActualGrabBlockPos.x, currentActualGrabBlockPos.y, currentActualGrabBlockPos.z),
+grab.lastLinearSpeed, grab.localPivot, true);
+grab.slamSoundCooldownTicks = 8;
+}
+grab.lastLinearSpeed = curLinSpeed;
+if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && grab.ambientEmitters.length > 0
+&& (++grab.ambientParticleTicker % 5 == 0) && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+for (GrabSession.AmbientEmitter em : grab.ambientEmitters) {
+Vector3d wp = grab.subLevel.logicalPose().transformPosition(new Vector3d(em.localX(), em.localY(), em.localZ()));
+if (em.kind() == 1) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, wp.x, wp.y, wp.z, 1, 0.06, 0.04, 0.06, 0.01);
+if (grab.ambientParticleTicker % 15 == 0) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, wp.x, wp.y - 0.15, wp.z, 1, 0.08, 0.04, 0.08, 0.005);
+}
+} else if (em.kind() == 2) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, wp.x, wp.y, wp.z, 1, 0.02, 0.02, 0.02, 0.004);
+if (grab.ambientParticleTicker % 10 == 0) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, wp.x, wp.y + 0.05, wp.z, 1, 0.02, 0.02, 0.02, 0.006);
+}
+} else if (em.kind() == 3) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, wp.x, wp.y, wp.z, 1, 0.02, 0.02, 0.02, 0.004);
+} else if (em.kind() == 4 && grab.ambientParticleTicker % 15 == 0) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRIPPING_OBSIDIAN_TEAR, wp.x, wp.y - 0.3, wp.z, 1, 0.18, 0.12, 0.18, 0.0);
+}
+}
+}
 if (!disableMotors && !isPrecisionMode && currentLinearStiffness > 1.0e-4) {
 double horizStepSpeed = Math.hypot(grab.smoothedPlayerEyeDelta.x, grab.smoothedPlayerEyeDelta.z);
 double walkRamp = Mth.clamp((horizStepSpeed - 0.08) / 0.12, 0.0, 1.0);

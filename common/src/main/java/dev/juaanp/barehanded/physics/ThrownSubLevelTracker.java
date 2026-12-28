@@ -24,14 +24,14 @@ import java.util.UUID;
 
 public final class ThrownSubLevelTracker {
 private static final Map<UUID, ThrownEntry> TRACKED = new HashMap<>();
-
-
-
 private static final class ThrownEntry {
-    final ServerSubLevel subLevel;
-    final UUID throwerId;
-    int ticksRemaining;
-    final Map<UUID, Integer> hitCooldowns = new HashMap<>();
+final ServerSubLevel subLevel;
+final UUID throwerId;
+int ticksRemaining;
+double prevSpeed = 0.0;
+int impactSoundCooldown = 0;
+final Map<UUID, Integer> hitCooldowns = new HashMap<>();
+
 
     ThrownEntry(ServerSubLevel subLevel, UUID throwerId, int ticksRemaining) {
         this.subLevel = subLevel;
@@ -39,6 +39,7 @@ private static final class ThrownEntry {
         this.ticksRemaining = ticksRemaining;
     }
 }
+
 
 private ThrownSubLevelTracker() {}
 
@@ -69,34 +70,45 @@ public static void tick(MinecraftServer server) {
     }
 
     var it = TRACKED.entrySet().iterator();
-    while (it.hasNext()) {
-        ThrownEntry entry = it.next().getValue();
-        ServerSubLevel subLevel = entry.subLevel;
-        if (subLevel == null || subLevel.isRemoved() || entry.ticksRemaining <= 0) {
-            it.remove();
-            continue;
-        }
-        if (ServerGrabManager.getLifterCount(subLevel.getUniqueId()) > 0) {
-            it.remove();
-            continue;
-        }
+while (it.hasNext()) {
+ThrownEntry entry = it.next().getValue();
+ServerSubLevel subLevel = entry.subLevel;
+if (subLevel == null || subLevel.isRemoved() || entry.ticksRemaining <= 0) {
+it.remove();
+continue;
+}
+if (ServerGrabManager.getLifterCount(subLevel.getUniqueId()) > 0) {
+it.remove();
+continue;
+}
 
-        entry.ticksRemaining--;
-        entry.hitCooldowns.entrySet().removeIf(e -> e.getValue() <= 1);
-        entry.hitCooldowns.replaceAll((k, v) -> v - 1);
 
-        Vector3d vel = subLevel.latestLinearVelocity;
-        if (vel == null || !vel.isFinite()) {
+    entry.ticksRemaining--;
+    if (entry.impactSoundCooldown > 0) entry.impactSoundCooldown--;
+    entry.hitCooldowns.entrySet().removeIf(e -> e.getValue() <= 1);
+    entry.hitCooldowns.replaceAll((k, v) -> v - 1);
+
+    Vector3d vel = subLevel.latestLinearVelocity;
+    if (vel == null || !vel.isFinite()) {
+        it.remove();
+        continue;
+    }
+    double speed = vel.length();
+    if (entry.prevSpeed >= 3.2 && (entry.prevSpeed - speed) >= 2.4 && entry.impactSoundCooldown <= 0) {
+        BoundingBox3dc impactBb = subLevel.boundingBox();
+        if (impactBb != null) {
+            Vec3 center = new Vec3((impactBb.minX() + impactBb.maxX()) * 0.5, impactBb.minY(), (impactBb.minZ() + impactBb.maxZ()) * 0.5);
+            dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialImpactSound(subLevel, center, entry.prevSpeed, null, true);
+            entry.impactSoundCooldown = 6;
+        }
+    }
+    entry.prevSpeed = speed;
+    if (speed < ServerConfig.INSTANCE.throwDamageMinSpeed) {
+        if (speed < 0.4) {
             it.remove();
-            continue;
         }
-        double speed = vel.length();
-        if (speed < ServerConfig.INSTANCE.throwDamageMinSpeed) {
-            if (speed < 0.4) {
-                it.remove();
-            }
-            continue;
-        }
+        continue;
+    }
 
         ServerLevel level = subLevel.getLevel();
         if (level == null) {

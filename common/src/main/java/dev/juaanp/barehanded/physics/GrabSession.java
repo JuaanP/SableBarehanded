@@ -31,6 +31,12 @@ public final Quaterniond lastOrientationForSwoosh = new Quaterniond();
 public boolean hasLastOrientationForSwoosh = false;
 public int rotationSwooshCooldownTicks = 0;
 public double smoothedAngularSpeed = 0.0;
+public double lastLinearSpeed = 0.0;
+public int slamSoundCooldownTicks = 0;
+public int ambientParticleTicker = 0;
+public final AmbientEmitter[] ambientEmitters;
+
+public record AmbientEmitter(double localX, double localY, double localZ, int kind) {}
 
 public int suspendTicksLeft = 0;
 public boolean isAltDown = false;
@@ -78,6 +84,51 @@ public GrabSession(ServerSubLevel subLevel, float distance, Vector3d localPivot,
     this.targetGlobalOrientation.set(initialOrient);
     this.desiredGridOrientation.set(initialOrient);
     this.approxRadius = computeApproxRadius(subLevel);
+this.ambientEmitters = collectAmbientEmitters(subLevel);
+}
+
+private static AmbientEmitter[] collectAmbientEmitters(ServerSubLevel subLevel) {
+java.util.ArrayList list = new java.util.ArrayList();
+if (subLevel == null || subLevel.getPlot() == null || subLevel.getLevel() == null) return new AmbientEmitter[0];
+net.minecraft.server.level.ServerLevel sl = subLevel.getLevel();
+net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+int checked = 0;
+for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
+if (chunk == null || chunk.getBoundingBox() == null) continue;
+var b = chunk.getBoundingBox();
+int bx = chunk.getPos().getMinBlockX();
+int bz = chunk.getPos().getMinBlockZ();
+for (int x = b.minX(); x <= b.maxX(); x++) {
+for (int y = b.minY(); y <= b.maxY(); y++) {
+for (int z = b.minZ(); z <= b.maxZ(); z++) {
+if (++checked > 256) return (AmbientEmitter[]) list.toArray(new AmbientEmitter[0]);
+pos.set(bx + x, y, bz + z);
+net.minecraft.world.level.block.state.BlockState st = sl.getBlockState(pos);
+if (st.isAir()) continue;
+net.minecraft.world.level.block.Block blk = st.getBlock();
+int kind = 0;
+if (blk instanceof net.minecraft.world.level.block.CampfireBlock && st.hasProperty(net.minecraft.world.level.block.CampfireBlock.LIT) && st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) {
+kind = 1;
+} else if (blk == net.minecraft.world.level.block.Blocks.SOUL_TORCH || blk == net.minecraft.world.level.block.Blocks.SOUL_WALL_TORCH || blk == net.minecraft.world.level.block.Blocks.SOUL_LANTERN) {
+kind = 3;
+} else if (blk instanceof net.minecraft.world.level.block.TorchBlock || blk instanceof net.minecraft.world.level.block.LanternBlock) {
+kind = 2;
+} else if ((blk instanceof net.minecraft.world.level.block.CandleBlock || blk instanceof net.minecraft.world.level.block.AbstractFurnaceBlock)
+&& st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+&& st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)) {
+kind = 2;
+} else if (blk == net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN) {
+kind = 4;
+}
+if (kind != 0) {
+list.add(new AmbientEmitter(pos.getX() + 0.5, pos.getY() + 0.72, pos.getZ() + 0.5, kind));
+if (list.size() >= 6) return (AmbientEmitter[]) list.toArray(new AmbientEmitter[0]);
+}
+}
+}
+}
+}
+return (AmbientEmitter[]) list.toArray(new AmbientEmitter[0]);
 }
 
 private static double computeApproxRadius(ServerSubLevel subLevel) {

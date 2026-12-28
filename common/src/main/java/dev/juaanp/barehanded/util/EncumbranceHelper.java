@@ -22,14 +22,19 @@ public class EncumbranceHelper {
         if (player == null) return 1.0;
 
         double multiplier = 1.0;
-        MobEffectInstance effect = player.getEffect(MobEffects.DAMAGE_BOOST);
-        if (effect != null) {
-            int amplifier = Math.max(0, effect.getAmplifier());
-            double perLevel = ServerConfig.INSTANCE.strengthLevelMultiplier;
-            if (Double.isFinite(perLevel) && perLevel > 0.0) {
-                multiplier = 1.0 + ((amplifier + 1) * perLevel);
-            }
-        }
+MobEffectInstance effect = player.getEffect(MobEffects.DAMAGE_BOOST);
+if (effect != null) {
+int amplifier = Math.max(0, effect.getAmplifier());
+double perLevel = ServerConfig.INSTANCE.strengthLevelMultiplier;
+if (Double.isFinite(perLevel) && perLevel > 0.0) {
+multiplier = 1.0 + ((amplifier + 1) * perLevel);
+}
+}
+MobEffectInstance weakness = player.getEffect(MobEffects.WEAKNESS);
+if (weakness != null && !GrabSession.hasSuperStrength(player)) {
+int amplifier = Math.max(0, weakness.getAmplifier());
+multiplier *= Math.max(0.25, 1.0 - ((amplifier + 1) * 0.25));
+}
 
         if (ServerConfig.INSTANCE.enableHealthHungerStrengthScaling && !GrabSession.hasSuperStrength(player)) {
             float maxHealth = player.getMaxHealth();

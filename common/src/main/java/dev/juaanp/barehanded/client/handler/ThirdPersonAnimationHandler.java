@@ -65,6 +65,9 @@ rightArm.zRot = 0.0F;
 leftArm.xRot = Mth.lerp(progress, leftArm.xRot, targetRotX);
 leftArm.yRot = 0.0F;
 leftArm.zRot = 0.0F;
+if (isLocalPlayer) {
+ImmersiveHandGrabState.applyThirdPersonContinuousOffsets(rightArm, leftArm);
+}
 }
         float rawSwing = player.getAttackAnim(safePartial);
         float swingProgress = Float.isFinite(rawSwing) ? Mth.clamp(rawSwing, 0.0F, 1.0F) : 0.0F;

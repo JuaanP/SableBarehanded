@@ -268,11 +268,19 @@ public static int calculateAssemblyTicks(Player player, Level level, List<BlockP
         }
     }
 
-    double rawStrength = EncumbranceHelper.getStrengthMultiplier(player);
-    double strengthMulti = Double.isFinite(rawStrength) ? Math.max(0.01, rawStrength) : 1.0;
-    double rawSpeed = ServerConfig.INSTANCE.barehandedAssemblySpeedMultiplier;
-    double speedMulti = Double.isFinite(rawSpeed) ? Math.max(0.01, rawSpeed) : 1.0;
-    double scaled = (totalTicks / strengthMulti) / speedMulti;
+double rawStrength = EncumbranceHelper.getStrengthMultiplier(player);
+double strengthMulti = Double.isFinite(rawStrength) ? Math.max(0.01, rawStrength) : 1.0;
+double rawSpeed = ServerConfig.INSTANCE.barehandedAssemblySpeedMultiplier;
+double speedMulti = Double.isFinite(rawSpeed) ? Math.max(0.01, rawSpeed) : 1.0;
+net.minecraft.world.effect.MobEffectInstance haste = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SPEED);
+if (haste != null) {
+speedMulti *= 1.0 + ((Math.max(0, haste.getAmplifier()) + 1) * 0.20);
+}
+net.minecraft.world.effect.MobEffectInstance fatigue = player.getEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN);
+if (fatigue != null) {
+speedMulti *= Math.max(0.25, 1.0 - ((Math.max(0, fatigue.getAmplifier()) + 1) * 0.20));
+}
+double scaled = (totalTicks / strengthMulti) / speedMulti;
     int result = (!Double.isFinite(scaled) || scaled >= Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(1L, Math.round(scaled));
 
     if (blocks.size() == 1 && dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(level.getBlockState(blocks.get(0)))) {

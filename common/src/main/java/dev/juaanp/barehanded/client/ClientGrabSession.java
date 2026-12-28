@@ -29,6 +29,7 @@ public static double grabRestDistance = 0.0;
 public static double currentTetherStrain = 0.0;
 public static boolean isChargingThrow = false;
 public static float throwChargeProgress = 0.0f;
+public static int fatigueCueCooldownTicks = 0;
 
     /**
      * Marks the client as awaiting a server grab-sync response after requesting a grab.
@@ -73,6 +74,7 @@ grabRestDistance = 0.0;
 currentTetherStrain = 0.0;
 isChargingThrow = false;
 throwChargeProgress = 0.0f;
+fatigueCueCooldownTicks = 0;
 isHoldingGrab = false;
         currentTetherStrain = 0.0;
         isHoldingGrab = false;

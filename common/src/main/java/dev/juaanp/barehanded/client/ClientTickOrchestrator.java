@@ -251,7 +251,26 @@ ClientGrabSession.forceResetAndNotify();
             SimulatedCompatHelper.stopClientHoldInteraction();
         }
 
-        boolean shoveDown = isActionDown(KeyBindings.SHOVE_KEY);
+        if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync
+&& !mc.player.isCreative() && !mc.player.isSpectator()) {
+double heavyRatio = ClientGrabSession.getEncumbranceRatio(mc.player);
+if (heavyRatio >= 0.78) {
+if (mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.002) {
+float extraBob = (float) (0.014 * net.minecraft.util.Mth.clamp((heavyRatio - 0.75) / 0.25, 0.0, 1.0));
+mc.player.bob = Math.min(0.1F, mc.player.bob + extraBob);
+}
+if (mc.player.getFoodData().getFoodLevel() <= 8 && ServerConfig.INSTANCE.enableTactileAudioAndParticles) {
+if (ClientGrabSession.fatigueCueCooldownTicks > 0) {
+ClientGrabSession.fatigueCueCooldownTicks--;
+} else {
+mc.player.playSound(net.minecraft.sounds.SoundEvents.WIND_CHARGE_THROW, 0.045f, 0.44f);
+float t = (float) net.minecraft.util.Mth.clamp((heavyRatio - 0.78) / 0.22, 0.0, 1.0);
+ClientGrabSession.fatigueCueCooldownTicks = Math.round(net.minecraft.util.Mth.lerp(t, 70.0f, 45.0f));
+}
+}
+}
+}
+boolean shoveDown = isActionDown(KeyBindings.SHOVE_KEY);
 if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync) {
 if (shoveDown) {
 if (!ClientGrabSession.isChargingThrow) {

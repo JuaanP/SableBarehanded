@@ -115,8 +115,40 @@ return ACTIVE_GRABS.get(player.getUUID());
 }
 
 public static void registerGrab(Player player, GrabSession session) {
+int priorLifters = session.subLevel != null ? getLifterCount(session.subLevel.getUniqueId()) : 0;
 session.syncRelativeOrientation(player, session.targetGlobalOrientation);
 ACTIVE_GRABS.put(player.getUUID(), session);
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialGrabSound(session.subLevel, player, session.localPivot);
+if (ServerConfig.INSTANCE.enableCooperativeLifting && priorLifters >= 1 && session.subLevel != null && !session.subLevel.isRemoved()) {
+if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+sl.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(),
+net.minecraft.sounds.SoundSource.PLAYERS, 0.45f, 1.15f);
+Vector3d wp = session.subLevel.logicalPose().transformPosition(new Vector3d(session.localPivot));
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, wp.x, wp.y, wp.z, 5, 0.2, 0.2, 0.2, 0.02);
+}
+syncCooperativeEffectiveMass(session.subLevel);
+}
+}
+
+private static void syncCooperativeEffectiveMass(ServerSubLevel subLevel) {
+if (!ServerConfig.INSTANCE.enableCooperativeLifting || subLevel == null || subLevel.isRemoved()) return;
+UUID subId = subLevel.getUniqueId();
+int lifters = getLifterCount(subId);
+if (lifters <= 0) return;
+double rawMass = subLevel.getMassTracker() != null ? subLevel.getMassTracker().getMass() : 0.0;
+double coopDivisor = lifters > 1 ? (1.0 + (lifters - 1) * (1.0 + ServerConfig.INSTANCE.cooperativeForceBonusPerExtraPlayer)) : 1.0;
+double effectiveMass = rawMass / Math.max(1.0, coopDivisor);
+Level lvl = subLevel.getLevel();
+if (lvl == null) return;
+for (Map.Entry<UUID, GrabSession> entry : ACTIVE_GRABS.entrySet()) {
+GrabSession gs = entry.getValue();
+if (gs != null && gs.subLevel != null && subId.equals(gs.subLevel.getUniqueId())) {
+Player p = lvl.getPlayerByUUID(entry.getKey());
+if (p != null) {
+Services.NETWORK.sendSyncGrabState(p, effectiveMass, subId, gs.localPivot, gs.distance);
+}
+}
+}
 }
 
 public static void stopGrabbing(UUID playerId) {
@@ -131,8 +163,16 @@ session.pipeline.wakeUp(session.subLevel);
 session.constraintHandle.remove();
 }
 clampReleaseVelocity(session, player);
-if (getLifterCount(session.subLevel.getUniqueId()) == 0) {
+int remainingLifters = getLifterCount(session.subLevel.getUniqueId());
+if (remainingLifters == 0) {
 ThrownSubLevelTracker.track(session.subLevel, player);
+if (player != null && !session.subLevel.isRemoved() && (player.isShiftKeyDown() || session.lastLinearSpeed < 1.8)) {
+Vector3d wp = session.subLevel.logicalPose().transformPosition(new Vector3d(session.localPivot));
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialImpactSound(
+session.subLevel, new Vec3(wp.x, wp.y, wp.z), 1.4, session.localPivot, false);
+}
+} else {
+syncCooperativeEffectiveMass(session.subLevel);
 }
 Services.NETWORK.sendGhostStateSync(session.subLevel, playerId, (byte) 0);
 if (player != null) {

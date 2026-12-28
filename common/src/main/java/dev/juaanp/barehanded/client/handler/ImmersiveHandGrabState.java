@@ -567,6 +567,76 @@ return v.normalize();
 }
 
 private static ThirdPersonImpulse evaluateThirdPersonImpulse(float side, long nowNanos) {
+ThirdPersonImpulse continuous = evaluateThirdPersonContinuousCues(side, nowNanos);
+ThirdPersonImpulse action = evaluateThirdPersonActionImpulse(side, nowNanos);
+if (continuous == ThirdPersonImpulse.ZERO) {
+return action;
+}
+if (action == ThirdPersonImpulse.ZERO) {
+return continuous;
+}
+return new ThirdPersonImpulse(
+action.xRotOffset() + continuous.xRotOffset(),
+action.yRotOffset() + continuous.yRotOffset(),
+action.zRotOffset() + continuous.zRotOffset()
+);
+}
+
+public static void applyThirdPersonContinuousOffsets(ModelPart rightArm, ModelPart leftArm) {
+long now = System.nanoTime();
+ThirdPersonImpulse r = evaluateThirdPersonContinuousCues(1.0F, now);
+ThirdPersonImpulse l = evaluateThirdPersonContinuousCues(-1.0F, now);
+if (r != ThirdPersonImpulse.ZERO) {
+rightArm.xRot += r.xRotOffset();
+rightArm.yRot += r.yRotOffset();
+rightArm.zRot += r.zRotOffset();
+}
+if (l != ThirdPersonImpulse.ZERO) {
+leftArm.xRot += l.xRotOffset();
+leftArm.yRot += l.yRotOffset();
+leftArm.zRot += l.zRotOffset();
+}
+}
+
+private static ThirdPersonImpulse evaluateThirdPersonContinuousCues(float side, long nowNanos) {
+if (!ClientGrabSession.isHoldingGrab) {
+return ThirdPersonImpulse.ZERO;
+}
+float dx = 0.0F, dy = 0.0F, dz = 0.0F;
+boolean hasAny = false;
+double sec = (nowNanos & 0xFFFFFFFFFL) * 1.0e-9;
+
+if (ClientGrabSession.isChargingThrow) {
+float c = Mth.clamp(ClientGrabSession.throwChargeProgress, 0.0F, 1.0F);
+double pull = Math.pow(c, 0.85);
+dx -= (float) (0.42 * pull);
+dy -= (float) (side * 0.14 * pull);
+dz += (float) (side * 0.12 * pull);
+if (c > 0.20F) {
+double tension = (c - 0.20) / 0.80;
+dx += (float) (Math.sin(sec * 47.0 + side * 1.9) * 0.045 * tension * tension);
+dz += (float) (Math.cos(sec * 53.0 + side * 1.1) * 0.040 * tension * tension);
+}
+hasAny = true;
+}
+
+Minecraft mc = Minecraft.getInstance();
+if (mc != null && mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
+double load = Math.max(ClientGrabSession.getEncumbranceRatio(mc.player), ClientGrabSession.currentTetherStrain);
+double threshold = Math.max(0.15, ClientConfig.INSTANCE.visualShakeThreshold);
+if (load > threshold) {
+double strainFactor = Mth.clamp((load - threshold) / Math.max(0.1, 1.0 - threshold), 0.0, 1.0);
+double amp = 0.055 * strainFactor * strainFactor;
+dx += (float) (0.14 * strainFactor + Math.sin(sec * 37.0 + side * 1.7) * amp);
+dz += (float) (Math.cos(sec * 43.0 + side * 0.9) * amp);
+hasAny = true;
+}
+}
+
+return hasAny ? new ThirdPersonImpulse(dx, dy, dz) : ThirdPersonImpulse.ZERO;
+}
+
+private static ThirdPersonImpulse evaluateThirdPersonActionImpulse(float side, long nowNanos) {
 if (activeAction == ActionType.NONE || actionIntensity <= 0.001F) {
 return ThirdPersonImpulse.ZERO;
 }
