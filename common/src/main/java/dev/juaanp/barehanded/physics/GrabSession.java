@@ -34,6 +34,10 @@ public double smoothedAngularSpeed = 0.0;
 public double lastLinearSpeed = 0.0;
 public int slamSoundCooldownTicks = 0;
 public int ambientParticleTicker = 0;
+public int lastFluidState = 0;
+public int fluidSplashCooldownTicks = 0;
+public int containerRattleCooldownTicks = 0;
+public final boolean containsContainerBlock;
 public final AmbientEmitter[] ambientEmitters;
 
 public record AmbientEmitter(double localX, double localY, double localZ, int kind) {}
@@ -85,6 +89,35 @@ public GrabSession(ServerSubLevel subLevel, float distance, Vector3d localPivot,
     this.desiredGridOrientation.set(initialOrient);
     this.approxRadius = computeApproxRadius(subLevel);
 this.ambientEmitters = collectAmbientEmitters(subLevel);
+this.containsContainerBlock = detectContainerBlock(subLevel);
+}
+
+private static boolean detectContainerBlock(ServerSubLevel subLevel) {
+if (subLevel == null || subLevel.getPlot() == null || subLevel.getLevel() == null) return false;
+net.minecraft.server.level.ServerLevel sl = subLevel.getLevel();
+net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+int checked = 0;
+for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
+if (chunk == null || chunk.getBoundingBox() == null) continue;
+var b = chunk.getBoundingBox();
+int bx = chunk.getPos().getMinBlockX();
+int bz = chunk.getPos().getMinBlockZ();
+for (int x = b.minX(); x <= b.maxX(); x++) {
+for (int y = b.minY(); y <= b.maxY(); y++) {
+for (int z = b.minZ(); z <= b.maxZ(); z++) {
+if (++checked > 128) return false;
+pos.set(bx + x, y, bz + z);
+var blk = sl.getBlockState(pos).getBlock();
+if (blk instanceof net.minecraft.world.level.block.ChestBlock
+|| blk instanceof net.minecraft.world.level.block.BarrelBlock
+|| blk instanceof net.minecraft.world.level.block.ShulkerBoxBlock) {
+return true;
+}
+}
+}
+}
+}
+return false;
 }
 
 private static AmbientEmitter[] collectAmbientEmitters(ServerSubLevel subLevel) {

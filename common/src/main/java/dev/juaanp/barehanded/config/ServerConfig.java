@@ -56,6 +56,7 @@ public double shoveImpulseMultiplier = 1.0;
 public int throwMaxChargeTicks = 24;
 public double throwBaseExhaustion = 0.35;
 public double throwChargeExhaustion = 1.65;
+public boolean enableFragileThrowShatter = true;
 public boolean enableTactileAudioAndParticles = true;
 
 public String[] surfMechanicalBlocks = new String[]{

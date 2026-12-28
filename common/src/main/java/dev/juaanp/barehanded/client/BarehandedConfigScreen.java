@@ -124,6 +124,7 @@ addDouble(grab, eb, "shoveImpulseMultiplier", 0.1, 4.0, ServerConfig.INSTANCE.sh
 addInt(grab, eb, "throwMaxChargeTicks", 4, 200, ServerConfig.INSTANCE.throwMaxChargeTicks, SERVER_DEFAULTS.throwMaxChargeTicks, v -> ServerConfig.INSTANCE.throwMaxChargeTicks = v);
 addDouble(grab, eb, "throwBaseExhaustion", 0.0, 10.0, ServerConfig.INSTANCE.throwBaseExhaustion, SERVER_DEFAULTS.throwBaseExhaustion, v -> ServerConfig.INSTANCE.throwBaseExhaustion = v);
 addDouble(grab, eb, "throwChargeExhaustion", 0.0, 20.0, ServerConfig.INSTANCE.throwChargeExhaustion, SERVER_DEFAULTS.throwChargeExhaustion, v -> ServerConfig.INSTANCE.throwChargeExhaustion = v);
+addBoolean(grab, eb, "enableFragileThrowShatter", ServerConfig.INSTANCE.enableFragileThrowShatter, SERVER_DEFAULTS.enableFragileThrowShatter, v -> ServerConfig.INSTANCE.enableFragileThrowShatter = v);
 addBoolean(grab, eb, "enableTactileAudioAndParticles", ServerConfig.INSTANCE.enableTactileAudioAndParticles, SERVER_DEFAULTS.enableTactileAudioAndParticles, v -> ServerConfig.INSTANCE.enableTactileAudioAndParticles = v);
 server.addEntry(grab.build());
 }

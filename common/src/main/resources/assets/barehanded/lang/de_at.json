@@ -491,5 +491,7 @@
   "config.barehanded.option.oneHandedLightCarryMaxMass": "One-Handed Carry Max Mass",
   "config.barehanded.option.oneHandedLightCarryMaxMass.tooltip": "Maximum sub-level mass (kg) carried with a single hand.",
   "config.barehanded.option.showThrowChargeBar": "Show Throw Charge Bar",
-  "config.barehanded.option.showThrowChargeBar.tooltip": "Shows a compact vanilla-style throw charge bar below the crosshair while charging a throw (disabled by default; hand wind-up animation shows charge)."
+  "config.barehanded.option.showThrowChargeBar.tooltip": "Shows a compact vanilla-style throw charge bar below the crosshair while charging a throw (disabled by default; hand wind-up animation shows charge).",
+  "config.barehanded.option.enableFragileThrowShatter": "Enable Fragile Throw Shatter",
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Allows fragile blocks (glass, ice, decorated pots) to shatter on high-speed throw impacts."
 }

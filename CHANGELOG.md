@@ -25,6 +25,11 @@ All notable changes to this project will be documented in this file.
 - **Entity Attributes:** Registered barehanded:grab_strength, barehanded:grab_reach, and barehanded:max_disassemble_blocks on players via MixinPlayer.createAttributes.
 - **Admin & Utility Commands:** Added /barehanded reload, /barehanded drop <targets>, /barehanded superstrength <targets> [enabled], and /barehanded inspect [target].
 - **Quick Config Presets:** Added VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, and SMP_SAFE presets at the top of Server Settings, with automatic config migrations for barehanded-server.json (v22 -> v23) and barehanded-client.json (v13 -> v14).
+- **Material-Aware Audio, Container Rattle & Fluid Splashes:** Samples held block SoundType for mass/velocity-scaled grab, gentle set-down, and slam sounds with dust particles; plays subtle wood creaks when jolting chests, barrels, or shulker boxes; and triggers water splash or lava sizzle audio, particles, and underwater drag.
+- **Fragile Block Shattering on Hard Throws:** High-speed thrown impacts can shatter glass, glass panes, ice, and decorated pots with sound and particles (enableFragileThrowShatter).
+- **Carryable Ambient Particles & Fatigue Cues:** Carried lit campfires, torches, soul torches/lanterns, candles, furnaces, and crying obsidian emit trailing particles; carrying near max capacity adds weighty walk bob and subtle low-hunger effort cues.
+- **Survival Potion Effects & Surface-Rest Assist:** Weakness reduces lifting strength, Haste and Mining Fatigue scale assembly speed, and gentle floor-proximity damping helps crates and furniture settle smoothly without bouncing.
+- **Cooperative Latch Feedback & Safety Cleanup:** Co-lifters trigger a tactile latch cue and immediately re-sync reduced effective mass so hand-shake strain eases; teleports, dimension/portal changes, sleeping, and heavy ladder climbing release grabs cleanly, and underwater throws have realistic drag.
 - **Config UI & Localization:** Exposed all new server and client options in BarehandedConfigScreen and synced translation keys across all 31 locales.
 
 ### Changed

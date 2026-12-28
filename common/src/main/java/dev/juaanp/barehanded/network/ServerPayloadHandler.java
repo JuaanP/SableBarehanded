@@ -167,6 +167,9 @@ double chargeCurve = 0.35 + 1.35 * Math.pow(charge, 1.25);
 double baseSpeed = ServerConfig.INSTANCE.maxReleaseLinearSpeed * 0.72 * ServerConfig.INSTANCE.shoveImpulseMultiplier;
 double maxAllowedSpeed = ServerConfig.INSTANCE.maxReleaseLinearSpeed * Math.max(1.0, ServerConfig.INSTANCE.shoveImpulseMultiplier) * 1.85;
 double shoveSpeed = Mth.clamp(baseSpeed * chargeCurve * weightFactor * energyFactor, 1.0, maxAllowedSpeed);
+if (!superStrength && (player.isUnderWater() || player.isInWater())) {
+shoveSpeed *= 0.62;
+}
 
 Vec3 look = player.getLookAngle().normalize();
 double upwardLift = 0.12 + 0.20 * charge * weightFactor;

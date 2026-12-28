@@ -493,5 +493,7 @@
   "config.barehanded.option.throwChargeExhaustion": "Throw Charge Exhaustion",
   "config.barehanded.option.throwChargeExhaustion.tooltip": "Additional hunger exhaustion applied at full throw charge, scaled by object weight.",
   "config.barehanded.option.showThrowChargeBar": "Show Throw Charge Bar",
-  "config.barehanded.option.showThrowChargeBar.tooltip": "Shows a compact vanilla-style throw charge bar below the crosshair while charging a throw (disabled by default; hand wind-up animation shows charge)."
+  "config.barehanded.option.showThrowChargeBar.tooltip": "Shows a compact vanilla-style throw charge bar below the crosshair while charging a throw (disabled by default; hand wind-up animation shows charge).",
+  "config.barehanded.option.enableFragileThrowShatter": "Enable Fragile Throw Shatter",
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Allows fragile blocks (glass, ice, decorated pots) to shatter on high-speed throw impacts."
 }

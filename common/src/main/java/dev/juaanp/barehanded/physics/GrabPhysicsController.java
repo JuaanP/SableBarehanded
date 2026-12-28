@@ -139,10 +139,18 @@ public static void tickPlayer(Player player) {
         return;
     }
 
-    if (!player.isAlive() || SimulatedCompatHelper.isPlayerHoldingHandle(player)) {
-        ServerGrabManager.stopGrabbing(playerId);
-        return;
-    }
+if (!player.isAlive() || player.isSleeping() || grab.subLevel.getLevel() != player.level()
+|| SimulatedCompatHelper.isPlayerHoldingHandle(player)) {
+ServerGrabManager.stopGrabbing(playerId);
+return;
+}
+if (grab.hasLastPlayerEyePos) {
+Vector3d curEyeCheck = JOMLConversion.toJOML(player.getEyePosition());
+if (curEyeCheck.distanceSquared(grab.lastPlayerEyePos) > 100.0) {
+ServerGrabManager.stopGrabbing(playerId);
+return;
+}
+}
 
     grab.pipeline.wakeUp(grab.subLevel);
 
@@ -546,8 +554,35 @@ currentLinearDamping *= 1.35;
 angularDamping *= 1.45;
 }
 }
+if (!hasSuperStrength && player.onClimbable()) {
+double ladderEnc = dev.juaanp.barehanded.util.EncumbranceHelper.getEncumbranceRatio(mass, player);
+if (ladderEnc >= 0.65) {
+ServerGrabManager.stopGrabbing(playerId);
+return;
+} else if (ladderEnc >= 0.25 && pVel.y > 0.08) {
+player.setDeltaMovement(pVel.x, 0.08, pVel.z);
+player.hurtMarked = true;
+}
+}
+if (grab.fluidSplashCooldownTicks > 0) grab.fluidSplashCooldownTicks--;
+int curFluid = dev.juaanp.barehanded.util.SubLevelMaterialHelper.getFluidState(grab.subLevel);
+if (curFluid != 0 && grab.lastFluidState == 0 && grab.fluidSplashCooldownTicks <= 0) {
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.playFluidEntryFeedback(
+grab.subLevel,
+new Vec3(currentActualGrabBlockPos.x, currentActualGrabBlockPos.y, currentActualGrabBlockPos.z),
+curFluid, Math.max(grab.lastLinearSpeed, playerSpeed * 20.0));
+grab.fluidSplashCooldownTicks = 12;
+}
+grab.lastFluidState = curFluid;
+if (curFluid == 1 && !disableMotors && !hasSuperStrength) {
+currentLinearDamping *= 1.30;
+angularDamping *= 1.25;
+}
 if (grab.slamSoundCooldownTicks > 0) {
 grab.slamSoundCooldownTicks--;
+}
+if (grab.containerRattleCooldownTicks > 0) {
+grab.containerRattleCooldownTicks--;
 }
 double curLinSpeed = grab.subLevel.latestLinearVelocity != null && grab.subLevel.latestLinearVelocity.isFinite()
 ? grab.subLevel.latestLinearVelocity.length() : 0.0;
@@ -557,6 +592,16 @@ grab.subLevel,
 new Vec3(currentActualGrabBlockPos.x, currentActualGrabBlockPos.y, currentActualGrabBlockPos.z),
 grab.lastLinearSpeed, grab.localPivot, true);
 grab.slamSoundCooldownTicks = 8;
+}
+if (grab.containsContainerBlock && grab.containerRattleCooldownTicks <= 0
+&& ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() != null
+&& (Math.abs(grab.lastLinearSpeed - curLinSpeed) >= 2.2 || grab.smoothedAngularSpeed >= 5.5)) {
+float rattleVol = (float) Mth.clamp(0.12 + Math.abs(grab.lastLinearSpeed - curLinSpeed) * 0.025, 0.12, 0.22);
+float rattlePitch = 0.80f + (float) ((player.level().getGameTime() % 5) * 0.03f);
+player.level().playSound(null, player.blockPosition(),
+net.minecraft.sounds.SoundEvents.BARREL_CLOSE,
+net.minecraft.sounds.SoundSource.BLOCKS, rattleVol, rattlePitch);
+grab.containerRattleCooldownTicks = 14;
 }
 grab.lastLinearSpeed = curLinSpeed;
 if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && grab.ambientEmitters.length > 0

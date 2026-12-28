@@ -30,6 +30,7 @@ final UUID throwerId;
 int ticksRemaining;
 double prevSpeed = 0.0;
 int impactSoundCooldown = 0;
+int lastFluidState = 0;
 final Map<UUID, Integer> hitCooldowns = new HashMap<>();
 
 
@@ -94,21 +95,35 @@ continue;
         continue;
     }
     double speed = vel.length();
-    if (entry.prevSpeed >= 3.2 && (entry.prevSpeed - speed) >= 2.4 && entry.impactSoundCooldown <= 0) {
-        BoundingBox3dc impactBb = subLevel.boundingBox();
-        if (impactBb != null) {
-            Vec3 center = new Vec3((impactBb.minX() + impactBb.maxX()) * 0.5, impactBb.minY(), (impactBb.minZ() + impactBb.maxZ()) * 0.5);
-            dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialImpactSound(subLevel, center, entry.prevSpeed, null, true);
-            entry.impactSoundCooldown = 6;
-        }
-    }
-    entry.prevSpeed = speed;
-    if (speed < ServerConfig.INSTANCE.throwDamageMinSpeed) {
-        if (speed < 0.4) {
-            it.remove();
-        }
-        continue;
-    }
+int curFluid = dev.juaanp.barehanded.util.SubLevelMaterialHelper.getFluidState(subLevel);
+if (curFluid != 0 && entry.lastFluidState == 0) {
+BoundingBox3dc fluidBb = subLevel.boundingBox();
+if (fluidBb != null) {
+Vec3 fCenter = new Vec3((fluidBb.minX() + fluidBb.maxX()) * 0.5, fluidBb.minY(), (fluidBb.minZ() + fluidBb.maxZ()) * 0.5);
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.playFluidEntryFeedback(subLevel, fCenter, curFluid, speed);
+}
+}
+entry.lastFluidState = curFluid;
+if (entry.prevSpeed >= 3.2 && (entry.prevSpeed - speed) >= 2.4 && entry.impactSoundCooldown <= 0) {
+BoundingBox3dc impactBb = subLevel.boundingBox();
+if (impactBb != null) {
+Vec3 center = new Vec3((impactBb.minX() + impactBb.maxX()) * 0.5, impactBb.minY(), (impactBb.minZ() + impactBb.maxZ()) * 0.5);
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialImpactSound(subLevel, center, entry.prevSpeed, null, true);
+dev.juaanp.barehanded.util.SubLevelMaterialHelper.tryShatterFragileBlocks(subLevel, entry.prevSpeed);
+entry.impactSoundCooldown = 6;
+if (subLevel.isRemoved()) {
+it.remove();
+continue;
+}
+}
+}
+entry.prevSpeed = speed;
+if (speed < ServerConfig.INSTANCE.throwDamageMinSpeed) {
+if (speed < 0.4) {
+it.remove();
+}
+continue;
+}
 
         ServerLevel level = subLevel.getLevel();
         if (level == null) {
