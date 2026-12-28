@@ -52,10 +52,18 @@ public double shakeFrequencyY = 4.0;
 public double shakeFrequencyZ = 5.0;
 public double visualShakeThreshold = 0.3;
 
-public boolean immersiveMode = true;
-public boolean hideGrabHud = false;
-public boolean hidePhysicsPlacementOverlay = false;
+public boolean immersiveMode = false;
 public boolean showPhysicsPlacementMessage = true;
+public boolean showSnapCycleMessage = true;
+public boolean showRotationModeMessage = true;
+public boolean showPhysicsPlacementOverlay = false;
+public boolean showRotationPivotBox = false;
+public boolean showRotateHint = false;
+public boolean showPivotHint = false;
+public boolean showSnapHint = false;
+public boolean showInteractHint = false;
+public boolean showDistanceHint = false;
+public boolean showDisassembleHint = false;
 
 public double grabArmOffsetX = 0.18;
 public double grabArmOffsetY = -0.6;

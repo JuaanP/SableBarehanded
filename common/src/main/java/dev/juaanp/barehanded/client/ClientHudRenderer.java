@@ -38,109 +38,139 @@ if (ClientConfig.INSTANCE.immersiveMode) return;
 Minecraft mc = Minecraft.getInstance();
 if (mc == null || mc.player == null || mc.options == null || mc.options.hideGui) return;
 if (mc.font == null || mc.getWindow() == null) return;
+
+
 renderPlaceToggle(graphics, mc);
-    if (ClientConfig.INSTANCE.hideGrabHud) return;
-    if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) return;
-    if (mc.screen != null) return;
 
-    int screenWidth = mc.getWindow().getGuiScaledWidth();
-    int screenHeight = mc.getWindow().getGuiScaledHeight();
+if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) return;
+if (mc.screen != null) return;
 
-    int textY = Math.max(TOP_MARGIN + PIVOT_BOX_PADDING_Y, screenHeight - BASE_BOTTOM_OFFSET);
+int screenWidth = mc.getWindow().getGuiScaledWidth();
+int screenHeight = mc.getWindow().getGuiScaledHeight();
 
-    if (!ServerConfig.INSTANCE.enableRotation) {
-        renderHeldInteractHint(graphics, mc, screenWidth, textY);
-        return;
-    }
+int nextY = Math.max(TOP_MARGIN + PIVOT_BOX_PADDING_Y, screenHeight - BASE_BOTTOM_OFFSET);
 
+if (ServerConfig.INSTANCE.enableRotation) {
     String rotateKey = getKeyLabel(KeyBindings.ROTATE_KEY);
     String pivotKey = getKeyLabel(KeyBindings.PIVOT_KEY);
     boolean isRotating = KeyBindings.ROTATE_KEY != null && KeyBindings.ROTATE_KEY.isDown();
 
     if (!isRotating) {
-        Component hintComp = Component.translatable("hud.barehanded.hold_to_rotate", rotateKey);
-        drawCenteredHint(graphics, mc, hintComp, screenWidth, textY, COLOR_HINT);
-        int nextY = textY - LINE_SPACING;
-        if (ServerConfig.INSTANCE.enableSnapRotation && ClientInputTracker.isSnapRotationActive()) {
+        if (ClientConfig.INSTANCE.showRotateHint) {
+            Component hintComp = Component.translatable("hud.barehanded.hold_to_rotate", rotateKey);
+            drawCenteredHint(graphics, mc, hintComp, screenWidth, nextY, COLOR_HINT);
+            nextY -= LINE_SPACING;
+        }
+        if (ClientConfig.INSTANCE.showSnapHint && ServerConfig.INSTANCE.enableSnapRotation && ClientInputTracker.isSnapRotationActive()) {
             nextY = renderSnapHint(graphics, mc, screenWidth, nextY);
         }
-        renderHeldInteractHint(graphics, mc, screenWidth, nextY);
-        return;
+    } else {
+        boolean isKeyDown = KeyBindings.PIVOT_KEY != null && KeyBindings.PIVOT_KEY.isDown();
+        boolean isCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isKeyDown;
+
+        if (ClientConfig.INSTANCE.showRotationPivotBox) {
+            Component pivotTarget = Component.translatable(isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point");
+            Component textComp = Component.translatable("hud.barehanded.rotation_pivot", pivotTarget);
+            int color = isCenter ? COLOR_PIVOT_CENTER : COLOR_PIVOT_GRAB;
+
+            int textWidth = mc.font.width(textComp);
+            int textX = Math.max(2, (screenWidth - textWidth) / 2);
+
+            int boxLeft = Math.max(0, textX - PIVOT_BOX_PADDING_X);
+            int boxRight = Math.min(screenWidth, textX + textWidth + PIVOT_BOX_PADDING_X);
+            int boxTop = Math.max(0, nextY - PIVOT_BOX_PADDING_Y);
+            int boxBottom = Math.min(screenHeight, nextY + mc.font.lineHeight + PIVOT_BOX_PADDING_Y);
+
+            graphics.fill(boxLeft, boxTop, boxRight, boxBottom, COLOR_BG_PIVOT);
+            graphics.drawString(mc.font, textComp, textX, nextY, color, true);
+            nextY = boxTop - LINE_SPACING;
+        }
+
+        if (ClientConfig.INSTANCE.showPivotHint) {
+            Component targetComp = Component.translatable(isCenter ? "hud.barehanded.pivot.grab_point_short" : "hud.barehanded.pivot.center_mass_short");
+            Component hintComp = Component.translatable(isKeyDown ? "hud.barehanded.hint.release" : "hud.barehanded.hint.hold", pivotKey, targetComp);
+            drawCenteredHint(graphics, mc, hintComp, screenWidth, nextY, COLOR_HINT);
+            nextY -= LINE_SPACING;
+        }
+        if (ClientConfig.INSTANCE.showSnapHint && ServerConfig.INSTANCE.enableSnapRotation) {
+            nextY = renderSnapHint(graphics, mc, screenWidth, nextY);
+        }
     }
+}
 
-    boolean isKeyDown = KeyBindings.PIVOT_KEY != null && KeyBindings.PIVOT_KEY.isDown();
-    boolean isCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isKeyDown;
+if (ClientConfig.INSTANCE.showDistanceHint) {
+    nextY = renderDistanceHint(graphics, mc, screenWidth, nextY);
+}
+if (ClientConfig.INSTANCE.showDisassembleHint && ClientConfig.INSTANCE.enableClientDisassembly) {
+    nextY = renderDisassembleHint(graphics, mc, screenWidth, nextY);
+}
+if (ClientConfig.INSTANCE.showInteractHint) {
+    renderHeldInteractHint(graphics, mc, screenWidth, nextY);
+}
 
-    Component pivotTarget = Component.translatable(isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point");
-    Component textComp = Component.translatable("hud.barehanded.rotation_pivot", pivotTarget);
-    int color = isCenter ? COLOR_PIVOT_CENTER : COLOR_PIVOT_GRAB;
-
-    int textWidth = mc.font.width(textComp);
-    int textX = Math.max(2, (screenWidth - textWidth) / 2);
-
-    int boxLeft = Math.max(0, textX - PIVOT_BOX_PADDING_X);
-    int boxRight = Math.min(screenWidth, textX + textWidth + PIVOT_BOX_PADDING_X);
-    int boxTop = Math.max(0, textY - PIVOT_BOX_PADDING_Y);
-    int boxBottom = Math.min(screenHeight, textY + mc.font.lineHeight + PIVOT_BOX_PADDING_Y);
-
-    graphics.fill(boxLeft, boxTop, boxRight, boxBottom, COLOR_BG_PIVOT);
-    graphics.drawString(mc.font, textComp, textX, textY, color, true);
-
-    Component targetComp = Component.translatable(isCenter ? "hud.barehanded.pivot.grab_point_short" : "hud.barehanded.pivot.center_mass_short");
-    Component hintComp = Component.translatable(isKeyDown ? "hud.barehanded.hint.release" : "hud.barehanded.hint.hold", pivotKey, targetComp);
-
-    int hintY = boxTop - LINE_SPACING;
-    drawCenteredHint(graphics, mc, hintComp, screenWidth, hintY, COLOR_HINT);
-    int nextHintY = hintY - LINE_SPACING;
-    if (ServerConfig.INSTANCE.enableSnapRotation) {
-        nextHintY = renderSnapHint(graphics, mc, screenWidth, nextHintY);
-    }
-    renderHeldInteractHint(graphics, mc, screenWidth, nextHintY);
 }
 
 private static int renderSnapHint(GuiGraphics graphics, Minecraft mc, int screenWidth, int y) {
-    String snapKey = getKeyLabel(KeyBindings.SNAP_TOGGLE_KEY);
-    float activeSnap = ClientInputTracker.getActiveSnapAngleDegrees();
-    boolean isSnapping = Float.isFinite(activeSnap) && activeSnap > 0.0F;
-    Component snapComp = isSnapping
-            ? Component.translatable("hud.barehanded.snap_active", Math.round(activeSnap), snapKey)
-            : Component.translatable("hud.barehanded.hint.snap", snapKey);
-    int snapColor = isSnapping ? COLOR_SNAP_ACTIVE : COLOR_HINT;
-    drawCenteredHint(graphics, mc, snapComp, screenWidth, y, snapColor);
-    return y - LINE_SPACING;
+String snapKey = getKeyLabel(KeyBindings.SNAP_TOGGLE_KEY);
+float activeSnap = ClientInputTracker.getActiveSnapAngleDegrees();
+boolean isSnapping = Float.isFinite(activeSnap) && activeSnap > 0.0F;
+Component snapComp = isSnapping
+? Component.translatable("hud.barehanded.snap_active", Math.round(activeSnap), snapKey)
+: Component.translatable("hud.barehanded.hint.snap", snapKey);
+int snapColor = isSnapping ? COLOR_SNAP_ACTIVE : COLOR_HINT;
+drawCenteredHint(graphics, mc, snapComp, screenWidth, y, snapColor);
+return y - LINE_SPACING;
+}
+
+private static int renderDistanceHint(GuiGraphics graphics, Minecraft mc, int screenWidth, int y) {
+String pullKey = getKeyLabel(KeyBindings.PULL_KEY);
+String pushKey = getKeyLabel(KeyBindings.PUSH_KEY);
+Component distComp = Component.translatable("hud.barehanded.hint.distance", pullKey, pushKey);
+drawCenteredHint(graphics, mc, distComp, screenWidth, y, COLOR_HINT);
+return y - LINE_SPACING;
+}
+
+private static int renderDisassembleHint(GuiGraphics graphics, Minecraft mc, int screenWidth, int y) {
+String disassembleKey = getKeyLabel(KeyBindings.DISASSEMBLE_KEY);
+Component disComp = Component.translatable("hud.barehanded.hint.disassemble", disassembleKey);
+drawCenteredHint(graphics, mc, disComp, screenWidth, y, COLOR_HINT);
+return y - LINE_SPACING;
 }
 
 private static void renderHeldInteractHint(GuiGraphics graphics, Minecraft mc, int screenWidth, int y) {
-    if (ClientInputTracker.suppressUseUntilRelease) return;
-    if (!ClientInteractionHandler.canInteractWithHeldSubLevel(mc, mc.hitResult)) return;
+if (ClientInputTracker.suppressUseUntilRelease) return;
+if (!ClientInteractionHandler.canInteractWithHeldSubLevel(mc, mc.hitResult)) return;
 
-    String useKey = getKeyLabel(mc.options.keyUse);
-    Component interactComp = Component.translatable("hud.barehanded.interact_held", useKey);
-    drawCenteredHint(graphics, mc, interactComp, screenWidth, y, COLOR_INTERACT);
+
+String useKey = getKeyLabel(mc.options.keyUse);
+Component interactComp = Component.translatable("hud.barehanded.interact_held", useKey);
+drawCenteredHint(graphics, mc, interactComp, screenWidth, y, COLOR_INTERACT);
+
 }
 
 private static void renderPlaceToggle(GuiGraphics graphics, Minecraft mc) {
-    if (!ClientInputTracker.isPlaceToggleActive()) return;
-    if (ClientConfig.INSTANCE.hidePhysicsPlacementOverlay) return;
+if (!ClientInputTracker.isPlaceToggleActive()) return;
+if (!ClientConfig.INSTANCE.showPhysicsPlacementOverlay) return;
 
-    Component textComp = Component.translatable("hud.barehanded.physics_placement");
-    int width = mc.font.width(textComp);
-    int screenWidth = mc.getWindow().getGuiScaledWidth();
-    int screenHeight = mc.getWindow().getGuiScaledHeight();
-    int x = Math.max(BADGE_PADDING_X, screenWidth - width - BADGE_RIGHT_MARGIN);
-    int y = TOP_MARGIN;
 
-    int boxLeft = Math.max(0, x - BADGE_PADDING_X);
-    int boxRight = Math.min(screenWidth, x + width + BADGE_PADDING_X);
-    int boxTop = Math.max(0, y - BADGE_PADDING_Y);
-    int boxBottom = Math.min(screenHeight, y + mc.font.lineHeight + BADGE_PADDING_Y);
+Component textComp = Component.translatable("hud.barehanded.physics_placement");
+int width = mc.font.width(textComp);
+int screenWidth = mc.getWindow().getGuiScaledWidth();
+int screenHeight = mc.getWindow().getGuiScaledHeight();
+int x = Math.max(BADGE_PADDING_X, screenWidth - width - BADGE_RIGHT_MARGIN);
+int y = TOP_MARGIN;
 
-    graphics.fill(boxLeft, boxTop, boxRight, boxBottom, COLOR_BG_BADGE);
-    graphics.drawString(mc.font,
-            textComp.copy().withStyle(ChatFormatting.AQUA),
-            x, y, 0xFFFFFFFF, true);
+int boxLeft = Math.max(0, x - BADGE_PADDING_X);
+int boxRight = Math.min(screenWidth, x + width + BADGE_PADDING_X);
+int boxTop = Math.max(0, y - BADGE_PADDING_Y);
+int boxBottom = Math.min(screenHeight, y + mc.font.lineHeight + BADGE_PADDING_Y);
+
+graphics.fill(boxLeft, boxTop, boxRight, boxBottom, COLOR_BG_BADGE);
+graphics.drawString(mc.font,
+        textComp.copy().withStyle(ChatFormatting.AQUA),
+        x, y, 0xFFFFFFFF, true);
+
 }
-
 private static void drawCenteredHint(GuiGraphics graphics, Minecraft mc, Component text, int screenWidth, int y, int color) {
     if (y < TOP_MARGIN) return;
     int width = mc.font.width(text);

@@ -118,9 +118,8 @@ boolean hasGrab = ClientGrabSession.isHoldingGrab
 && ClientGrabSession.grabbedSubLevelId != null
 && ClientGrabSession.localGrabPivot != null;
 boolean hasAssembly = ClientAssemblyTracker.isActive() && ClientAssemblyTracker.assemblyTargetPos != null;
-return hasGrab || hasAssembly || ImmersiveHandGrabState.hasCachedReleasePair();
+return hasGrab || hasAssembly || ClientGrabSession.isWaitingForGrabSync || ImmersiveHandGrabState.hasCachedReleasePair();
 }
-
 public static boolean renderFirstPersonHands(
 LocalPlayer player,
 float partialTick,
@@ -149,7 +148,8 @@ return false;
 }
 boolean isGrabbing =
 ClientPayloadHandler.GRABBING_PLAYERS.contains(player.getUUID())
-|| (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync)
+|| ClientGrabSession.isHoldingGrab
+|| ClientGrabSession.isWaitingForGrabSync
 || ClientAssemblyTracker.isActive();
 float safeEase = Float.isFinite(ease) ? Mth.clamp(ease, 0.0F, 1.0F) : 0.0F;
 if (!isGrabbing && safeEase <= 0.001F) {

@@ -19,10 +19,13 @@ public class ClientInputTracker {
     private static boolean placeToggleActive = false;
     private static boolean lastPlaceToggleDown = false;
 
-    private static int snapModeIndex = 0;
-    private static boolean lastSnapToggleDown = false;
-    private static boolean snapStateDirty = false;
-
+private static int snapModeIndex = 0;
+private static boolean lastSnapToggleDown = false;
+private static boolean snapStateDirty = false;
+private static boolean lastEffectivePivotCenter = false;
+private static boolean pivotModeInitialized = false;
+    private static int placeMessageRefreshTicks = 0;
+    private static int briefAlertHoldTicks = 0;
     public static boolean grabToggleActive = false;
     private static boolean lastGrabKeyDown = false;
 
@@ -69,22 +72,49 @@ public class ClientInputTracker {
 
         tickPlaceToggle();
         tickSnapToggle();
+        tickRotationModeAlert();
+    }
+
+    private static net.minecraft.network.chat.MutableComponent keyPrefix(net.minecraft.client.KeyMapping mapping) {
+        String label = mapping != null ? mapping.getTranslatedKeyMessage().getString() : "?";
+        return net.minecraft.network.chat.Component.literal("[" + label + "] ").withStyle(net.minecraft.ChatFormatting.GRAY);
+    }
+
+    private static net.minecraft.network.chat.Component buildPlaceToggleMessage(boolean physicsActive) {
+        net.minecraft.network.chat.Component stateComp = physicsActive
+            ? net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode.physics").withStyle(net.minecraft.ChatFormatting.AQUA)
+            : net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode.normal").withStyle(net.minecraft.ChatFormatting.WHITE);
+        return keyPrefix(KeyBindings.PLACE_TOGGLE_KEY)
+            .append(net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode").withStyle(net.minecraft.ChatFormatting.GRAY))
+            .append(stateComp);
     }
 
     private static void tickPlaceToggle() {
         boolean isDown = ClientTickOrchestrator.isActionDown(KeyBindings.PLACE_TOGGLE_KEY);
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        boolean canShow = mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showPhysicsPlacementMessage;
         if (isDown && !lastPlaceToggleDown) {
             placeToggleActive = !placeToggleActive;
-net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showPhysicsPlacementMessage) {
-net.minecraft.network.chat.Component stateComp = placeToggleActive
-                    ? net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode.physics").withStyle(net.minecraft.ChatFormatting.AQUA)
-                    : net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode.normal").withStyle(net.minecraft.ChatFormatting.WHITE);
-                mc.player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode")
-                        .withStyle(net.minecraft.ChatFormatting.GRAY)
-                        .append(stateComp),
-                    true);
+            briefAlertHoldTicks = 0;
+            placeMessageRefreshTicks = 0;
+            if (canShow) {
+                mc.player.displayClientMessage(buildPlaceToggleMessage(placeToggleActive), true);
+            }
+        } else if (placeToggleActive && canShow) {
+            if (briefAlertHoldTicks > 0) {
+                briefAlertHoldTicks--;
+                placeMessageRefreshTicks = 0;
+            } else {
+                placeMessageRefreshTicks++;
+                if (placeMessageRefreshTicks >= 20) {
+                    placeMessageRefreshTicks = 0;
+                    mc.player.displayClientMessage(buildPlaceToggleMessage(true), true);
+                }
+            }
+        } else {
+            placeMessageRefreshTicks = 0;
+            if (briefAlertHoldTicks > 0) {
+                briefAlertHoldTicks--;
             }
         }
         lastPlaceToggleDown = isDown;
@@ -96,9 +126,52 @@ net.minecraft.network.chat.Component stateComp = placeToggleActive
             if (ServerConfig.INSTANCE.enableSnapRotation) {
                 snapModeIndex = (snapModeIndex + 1) % SNAP_ANGLE_PRESETS.length;
                 snapStateDirty = true;
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showSnapCycleMessage) {
+                    float angle = getActiveSnapAngleDegrees();
+                    net.minecraft.network.chat.Component stateComp = angle > 0.0F
+                        ? net.minecraft.network.chat.Component.literal(Math.round(angle) + "°").withStyle(net.minecraft.ChatFormatting.AQUA)
+                        : net.minecraft.network.chat.Component.translatable("message.barehanded.snap_mode.off").withStyle(net.minecraft.ChatFormatting.WHITE);
+                    mc.player.displayClientMessage(
+                        keyPrefix(KeyBindings.SNAP_TOGGLE_KEY)
+                            .append(net.minecraft.network.chat.Component.translatable("message.barehanded.snap_mode").withStyle(net.minecraft.ChatFormatting.GRAY))
+                            .append(stateComp),
+                        true);
+                    briefAlertHoldTicks = 40;
+                }
             }
         }
         lastSnapToggleDown = isDown;
+    }
+
+    private static void tickRotationModeAlert() {
+        if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || !ServerConfig.INSTANCE.enableRotation) {
+            pivotModeInitialized = false;
+            return;
+        }
+        boolean isRotating = KeyBindings.ROTATE_KEY != null && KeyBindings.ROTATE_KEY.isDown();
+        if (!isRotating) {
+            pivotModeInitialized = false;
+            return;
+        }
+        boolean isPivotDown = KeyBindings.PIVOT_KEY != null && KeyBindings.PIVOT_KEY.isDown();
+        boolean isCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isPivotDown;
+        if (pivotModeInitialized && isCenter != lastEffectivePivotCenter) {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showRotationModeMessage) {
+                net.minecraft.network.chat.Component targetComp = net.minecraft.network.chat.Component.translatable(
+                    isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point"
+                ).withStyle(isCenter ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GOLD);
+                mc.player.displayClientMessage(
+                    keyPrefix(KeyBindings.PIVOT_KEY)
+                        .append(net.minecraft.network.chat.Component.translatable("hud.barehanded.rotation_pivot", targetComp)
+                            .withStyle(net.minecraft.ChatFormatting.GRAY)),
+                    true);
+                briefAlertHoldTicks = 40;
+            }
+        }
+        lastEffectivePivotCenter = isCenter;
+        pivotModeInitialized = true;
     }
 
     /**
@@ -115,6 +188,10 @@ net.minecraft.network.chat.Component stateComp = placeToggleActive
         snapModeIndex = 0;
         lastSnapToggleDown = false;
         snapStateDirty = false;
+        lastEffectivePivotCenter = false;
+        pivotModeInitialized = false;
+        placeMessageRefreshTicks = 0;
+        briefAlertHoldTicks = 0;
         grabToggleActive = false;
         lastGrabKeyDown = false;
         suppressMiningUntilRelease = false;

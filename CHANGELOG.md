@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **Immersive Hands:** Dynamic first-person and third-person hand animations are now the default, featuring surface-contact tracking, action impulses (throws, slams, disassembling, distance scrolling), and fine-tuning options under `Client > Immersive Hands`.
 - **Legacy Hand Animations Toggle:** Added a `Legacy Hand Animations` option in Client Config to switch back to the classic outstretched pose anytime.
-- **Immersive HUD Mode:** Added an `Immersive Mode` option under `Client > HUD` (enabled by default) that hides all mod HUD overlays and placement messages.
+- **Immersive HUD Mode:** Added an `Immersive Mode` option under `Client > HUD` (OFF by default) that hides all mod HUD overlays and alerts, plus individual toggles for every permanent reminder (OFF by default) and brief actionbar alert (physics placement, snap angle cycling, rotation mode switching).
 - **Interactive Hand Anchors:** Your closer hand physically flips levers, turns rotary cranks and valves (such as Create hand cranks), and presses buttons on held objects.
 
 ### Changed

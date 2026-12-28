@@ -378,9 +378,17 @@ buildAssemblyClient(client, eb);
 private static void buildHud(ConfigCategory client, ConfigEntryBuilder eb) {
 SubCategoryBuilder hud = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.hud"));
 addBoolean(hud, eb, "immersiveMode", ClientConfig.INSTANCE.immersiveMode, CLIENT_DEFAULTS.immersiveMode, v -> ClientConfig.INSTANCE.immersiveMode = v);
-addBoolean(hud, eb, "hideGrabHud", ClientConfig.INSTANCE.hideGrabHud, CLIENT_DEFAULTS.hideGrabHud, v -> ClientConfig.INSTANCE.hideGrabHud = v);
-addBoolean(hud, eb, "hidePhysicsPlacementOverlay", ClientConfig.INSTANCE.hidePhysicsPlacementOverlay, CLIENT_DEFAULTS.hidePhysicsPlacementOverlay, v -> ClientConfig.INSTANCE.hidePhysicsPlacementOverlay = v);
 addBoolean(hud, eb, "showPhysicsPlacementMessage", ClientConfig.INSTANCE.showPhysicsPlacementMessage, CLIENT_DEFAULTS.showPhysicsPlacementMessage, v -> ClientConfig.INSTANCE.showPhysicsPlacementMessage = v);
+addBoolean(hud, eb, "showSnapCycleMessage", ClientConfig.INSTANCE.showSnapCycleMessage, CLIENT_DEFAULTS.showSnapCycleMessage, v -> ClientConfig.INSTANCE.showSnapCycleMessage = v);
+addBoolean(hud, eb, "showRotationModeMessage", ClientConfig.INSTANCE.showRotationModeMessage, CLIENT_DEFAULTS.showRotationModeMessage, v -> ClientConfig.INSTANCE.showRotationModeMessage = v);
+addBoolean(hud, eb, "showPhysicsPlacementOverlay", ClientConfig.INSTANCE.showPhysicsPlacementOverlay, CLIENT_DEFAULTS.showPhysicsPlacementOverlay, v -> ClientConfig.INSTANCE.showPhysicsPlacementOverlay = v);
+addBoolean(hud, eb, "showRotationPivotBox", ClientConfig.INSTANCE.showRotationPivotBox, CLIENT_DEFAULTS.showRotationPivotBox, v -> ClientConfig.INSTANCE.showRotationPivotBox = v);
+addBoolean(hud, eb, "showRotateHint", ClientConfig.INSTANCE.showRotateHint, CLIENT_DEFAULTS.showRotateHint, v -> ClientConfig.INSTANCE.showRotateHint = v);
+addBoolean(hud, eb, "showPivotHint", ClientConfig.INSTANCE.showPivotHint, CLIENT_DEFAULTS.showPivotHint, v -> ClientConfig.INSTANCE.showPivotHint = v);
+addBoolean(hud, eb, "showSnapHint", ClientConfig.INSTANCE.showSnapHint, CLIENT_DEFAULTS.showSnapHint, v -> ClientConfig.INSTANCE.showSnapHint = v);
+addBoolean(hud, eb, "showInteractHint", ClientConfig.INSTANCE.showInteractHint, CLIENT_DEFAULTS.showInteractHint, v -> ClientConfig.INSTANCE.showInteractHint = v);
+addBoolean(hud, eb, "showDistanceHint", ClientConfig.INSTANCE.showDistanceHint, CLIENT_DEFAULTS.showDistanceHint, v -> ClientConfig.INSTANCE.showDistanceHint = v);
+addBoolean(hud, eb, "showDisassembleHint", ClientConfig.INSTANCE.showDisassembleHint, CLIENT_DEFAULTS.showDisassembleHint, v -> ClientConfig.INSTANCE.showDisassembleHint = v);
 client.addEntry(hud.build());
 }
 private static void buildImmersiveHands(ConfigCategory client, ConfigEntryBuilder eb) {

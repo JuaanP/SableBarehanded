@@ -59,13 +59,12 @@ private void onTick(CallbackInfo ci) {
             return;
         }
     }
+this.oldTransitionProgress = this.transitionProgress;
+boolean isGrabbing =
+                ClientGrabSession.isHoldingGrab ||
+                ClientGrabSession.isWaitingForGrabSync ||
+                ClientAssemblyTracker.isActive();
 
-    this.oldTransitionProgress = this.transitionProgress;
-
-    boolean isGrabbing =
-            ClientPayloadHandler.GRABBING_PLAYERS.contains(player.getUUID()) ||
-                    (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync) ||
-                    ClientAssemblyTracker.isActive();
 
     float speed = (float) ClientConfig.INSTANCE.armTransitionSpeed;
     if (!Float.isFinite(speed) || speed <= 0.0F) {
