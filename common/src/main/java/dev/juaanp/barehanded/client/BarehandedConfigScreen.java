@@ -261,6 +261,8 @@ server.addEntry(grab.build());
         addBoolean(colls, eb, "ignoreCollisionsRotationOtherPlayers", ServerConfig.INSTANCE.ignoreCollisionsRotationOtherPlayers, SERVER_DEFAULTS.ignoreCollisionsRotationOtherPlayers, v -> ServerConfig.INSTANCE.ignoreCollisionsRotationOtherPlayers = v);
         addBoolean(colls, eb, "ignoreCollisionsRotationEntities", ServerConfig.INSTANCE.ignoreCollisionsRotationEntities, SERVER_DEFAULTS.ignoreCollisionsRotationEntities, v -> ServerConfig.INSTANCE.ignoreCollisionsRotationEntities = v);
         addBoolean(colls, eb, "ignoreCollisionsRotationEverything", ServerConfig.INSTANCE.ignoreCollisionsRotationEverything, SERVER_DEFAULTS.ignoreCollisionsRotationEverything, v -> ServerConfig.INSTANCE.ignoreCollisionsRotationEverything = v);
+        addDouble(colls, eb, "grabColliderShrinkMargin", 0.0, 0.15, ServerConfig.INSTANCE.grabColliderShrinkMargin, SERVER_DEFAULTS.grabColliderShrinkMargin, v -> ServerConfig.INSTANCE.grabColliderShrinkMargin = v);
+        addInt(colls, eb, "grabColliderShrinkMaxBlocks", 0, 4096, ServerConfig.INSTANCE.grabColliderShrinkMaxBlocks, SERVER_DEFAULTS.grabColliderShrinkMaxBlocks, v -> ServerConfig.INSTANCE.grabColliderShrinkMaxBlocks = v);
         server.addEntry(colls.build());
     }
 

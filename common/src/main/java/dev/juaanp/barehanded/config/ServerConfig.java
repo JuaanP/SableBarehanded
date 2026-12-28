@@ -145,6 +145,8 @@ public boolean ignoreCollisionsRotationEverything = false;
 public boolean ignoreCollisionsRotationEntities = true;
 public boolean ignoreCollisionsRotationOtherPlayers = true;
 public boolean ignoreCollisionsRotationSelf = true;
+    public double grabColliderShrinkMargin = 0.025;
+    public int grabColliderShrinkMaxBlocks = 64;
 
 public int standingOnGrabSuspendTicks = 15;
 public double grabProximityEyeSuspendDistance = 0.8;
@@ -322,6 +324,8 @@ impactPositionTolerance = sanitizeDouble(impactPositionTolerance, 0.5, 0.0, 0.5)
 
     selfCollisionIgnoreDistanceSq = sanitizeDouble(selfCollisionIgnoreDistanceSq, 4.0, 0.0, 1000.0);
     disassembleBlockLimit = sanitizeInt(disassembleBlockLimit, 0, 50000);
+    grabColliderShrinkMargin = sanitizeDouble(grabColliderShrinkMargin, 0.025, 0.0, 0.15);
+    grabColliderShrinkMaxBlocks = sanitizeInt(grabColliderShrinkMaxBlocks, 0, 4096);
 
     standingOnGrabSuspendTicks = sanitizeInt(standingOnGrabSuspendTicks, 0, 12000);
     grabProximityEyeSuspendDistance = sanitizeDouble(grabProximityEyeSuspendDistance, 0.8, 0.0, 1024.0);

@@ -118,6 +118,7 @@ public static void registerGrab(Player player, GrabSession session) {
 int priorLifters = session.subLevel != null ? getLifterCount(session.subLevel.getUniqueId()) : 0;
 session.syncRelativeOrientation(player, session.targetGlobalOrientation);
 ACTIVE_GRABS.put(player.getUUID(), session);
+GrabColliderShrinkHelper.onGrabStart(session.subLevel, session.pipeline);
 dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialGrabSound(session.subLevel, player, session.localPivot);
 if (ServerConfig.INSTANCE.enableCooperativeLifting && priorLifters >= 1 && session.subLevel != null && !session.subLevel.isRemoved()) {
 if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -165,6 +166,7 @@ session.constraintHandle.remove();
 clampReleaseVelocity(session, player);
 int remainingLifters = getLifterCount(session.subLevel.getUniqueId());
 if (remainingLifters == 0) {
+GrabColliderShrinkHelper.onGrabEnd(session.subLevel);
 ThrownSubLevelTracker.track(session.subLevel, player);
 if (player != null && !session.subLevel.isRemoved() && (player.isShiftKeyDown() || session.lastLinearSpeed < 1.8)) {
 Vector3d wp = session.subLevel.logicalPose().transformPosition(new Vector3d(session.localPivot));
@@ -298,6 +300,7 @@ PENDING_PHYSICS_PLACEMENTS.clear();
 CLIENT_DISASSEMBLY_ENABLED.clear();
 SUPER_STRENGTH_OVERRIDES.clear();
 ThrownSubLevelTracker.clearAll();
+GrabColliderShrinkHelper.clearAll();
 GrabPhysicsController.clearAll();
 }
 
