@@ -11,17 +11,16 @@ import net.minecraft.world.entity.Entity;
  * Tracks transient client-side rendering flags for custom grab arm rendering.
  */
 public class ClientRenderState {
-    public static boolean isRenderingCustomArm = false;
-    private static boolean pendingArmTransitionReset = false;
+public static boolean isRenderingCustomArm = false;
+public static float lastFirstPersonEase = 0.0F;
+private static boolean pendingArmTransitionReset = false;
 
-    /**
-     * Resets transient arm rendering state and queues a transition reset on the next frame.
-     */
-    public static void reset() {
-        isRenderingCustomArm = false;
-        pendingArmTransitionReset = true;
-    }
-
+public static void reset() {
+isRenderingCustomArm = false;
+lastFirstPersonEase = 0.0F;
+pendingArmTransitionReset = true;
+ImmersiveHandGrabState.reset();
+}
     /**
      * Consumes the pending arm transition reset flag, returning true once per reset.
      */

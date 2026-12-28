@@ -81,16 +81,18 @@ public class ClientPayloadHandler {
         Player player = getPlayerFromId(packet.entityId());
         if (player != null) {
             GRABBING_PLAYERS.remove(player.getUUID());
-            if (mc != null && player == mc.player) {
-                boolean wasWaiting = ClientGrabSession.isWaitingForGrabSync;
-                ClientGrabSession.reset();
-                ClientAssemblyTracker.reset();
-                ClientInputTracker.grabToggleActive = false;
-
-                if (wasWaiting) {
-                    ClientInputTracker.preventRegrabUntilRelease = true;
-                    ClientInputTracker.keysReleasedTicks = 0;
-                }
+if (mc != null && player == mc.player) {
+boolean wasWaiting = ClientGrabSession.isWaitingForGrabSync;
+if (ClientGrabSession.isHoldingGrab) {
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerServerStopOrSlamImpulse();
+}
+ClientGrabSession.reset();
+ClientAssemblyTracker.reset();
+ClientInputTracker.grabToggleActive = false;
+if (wasWaiting) {
+ClientInputTracker.preventRegrabUntilRelease = true;
+ClientInputTracker.keysReleasedTicks = 0;
+}
             }
         }
     }

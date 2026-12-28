@@ -14,10 +14,11 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.world.InteractionResult;
-
+import dev.juaanp.barehanded.client.handler.ImmersiveFirstPersonHandRenderer;
 public class FabricClientSetup implements ClientModInitializer {
 
 
@@ -77,9 +78,8 @@ KeyBindingHelper.registerKeyBinding(KeyBindings.SNAP_TOGGLE_KEY);
     ClientTickEvents.START_CLIENT_TICK.register(ClientTickOrchestrator::tick);
     ClientTickEvents.END_CLIENT_TICK.register(client -> KeyBindings.clientTick());
 
-    HudRenderCallback.EVENT.register((graphics, tickDelta) -> ClientHudRenderer.renderOverlay(graphics));
-
-    AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+HudRenderCallback.EVENT.register((graphics, tickDelta) -> ClientHudRenderer.renderOverlay(graphics));
+AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
         if (world.isClientSide() && dev.juaanp.barehanded.client.handler.ClientInteractionHandler.shouldCancelInteraction()) {
             return InteractionResult.FAIL;
         }

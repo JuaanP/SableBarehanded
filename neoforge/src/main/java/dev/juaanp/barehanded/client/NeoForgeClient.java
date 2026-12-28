@@ -14,7 +14,8 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import dev.juaanp.barehanded.client.handler.ImmersiveFirstPersonHandRenderer;
 @EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
 public class NeoForgeClient {
 
@@ -49,10 +50,11 @@ event.register(KeyBindings.SNAP_TOGGLE_KEY);
         KeyBindings.clientTick();
     }
 
-    @SubscribeEvent
-    public static void onRenderGui(RenderGuiEvent.Post event) {
-        ClientHudRenderer.renderOverlay(event.getGuiGraphics());
-    }
+@SubscribeEvent
+public static void onRenderGui(RenderGuiEvent.Post event) {
+ClientHudRenderer.renderOverlay(event.getGuiGraphics());
+}
+
 
     @SubscribeEvent
     public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn event) {

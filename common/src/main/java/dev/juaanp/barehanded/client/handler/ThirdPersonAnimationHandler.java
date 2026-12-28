@@ -38,33 +38,34 @@ public class ThirdPersonAnimationHandler {
             isGrabbing = true;
         }
 
-        if (!isGrabbing) return;
-
-        player.yBodyRot = player.yHeadRot;
-        player.yBodyRotO = player.yHeadRotO;
-
-        float progress = 1.0F;
-        if (isLocalPlayer && ClientAssemblyTracker.isActive()) {
-            float rawProgress = ClientAssemblyTracker.smoothPullIntensity;
-            progress = Float.isFinite(rawProgress) ? Mth.clamp(rawProgress, 0.0F, 1.0F) : 1.0F;
-        }
+if (!isGrabbing) return;
+if (!player.isFallFlying() && !player.isAutoSpinAttack() && !player.isSleeping()) {
+player.yBodyRot = player.yHeadRot;
+player.yBodyRotO = player.yHeadRotO;
+}
+float progress = 1.0F;
+if (isLocalPlayer && ClientAssemblyTracker.isActive()) {
+float rawProgress = ClientAssemblyTracker.smoothPullIntensity;
+progress = Float.isFinite(rawProgress) ? Mth.clamp(rawProgress, 0.0F, 1.0F) : 1.0F;
+}
 
         float safeSwim = Float.isFinite(swimAmount) ? Mth.clamp(swimAmount, 0.0F, 1.0F) : 0.0F;
         float safePartial = Float.isFinite(partialTick) ? partialTick : 0.0F;
 
-        float targetRotX = (float) Math.toRadians(-90.0) * progress;
-        if (safeSwim > 0.0F) {
-            targetRotX += safeSwim * ((float) Math.PI / 2.0F);
-        }
-
-        rightArm.xRot = Mth.lerp(progress, rightArm.xRot, targetRotX);
-        rightArm.yRot = 0.0F;
-        rightArm.zRot = 0.0F;
-
-        leftArm.xRot = Mth.lerp(progress, leftArm.xRot, targetRotX);
-        leftArm.yRot = 0.0F;
-        leftArm.zRot = 0.0F;
-
+boolean appliedImmersive = isLocalPlayer
+&& ImmersiveHandGrabState.applyThirdPersonArmAim(player, rightArm, leftArm, progress, safeSwim, safePartial);
+if (!appliedImmersive) {
+float targetRotX = (float) Math.toRadians(-90.0) * progress;
+if (safeSwim > 0.0F) {
+targetRotX += safeSwim * ((float) Math.PI / 2.0F);
+}
+rightArm.xRot = Mth.lerp(progress, rightArm.xRot, targetRotX);
+rightArm.yRot = 0.0F;
+rightArm.zRot = 0.0F;
+leftArm.xRot = Mth.lerp(progress, leftArm.xRot, targetRotX);
+leftArm.yRot = 0.0F;
+leftArm.zRot = 0.0F;
+}
         float rawSwing = player.getAttackAnim(safePartial);
         float swingProgress = Float.isFinite(rawSwing) ? Mth.clamp(rawSwing, 0.0F, 1.0F) : 0.0F;
         if (swingProgress > 0.0F && progress > 0.0F) {

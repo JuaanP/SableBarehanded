@@ -39,6 +39,15 @@ public boolean hideHandsWhileGrabbing = false;
 public boolean hideFirstPersonArms = false;
 public boolean hideThirdPersonArms = false;
 
+public boolean experimentalImmersiveHandGrabbing = false;
+public double immersiveHandStretch = 0.0;
+public double immersiveHandMaxLength = 3.2;
+public double immersiveHandShoulderOffsetX = 0.34;
+public double immersiveHandShoulderOffsetY = -0.5;
+public double immersiveHandShoulderOffsetZ = 0.3;
+public double immersiveHandTargetOffsetX = 0.0;
+public double immersiveHandTargetOffsetY = 0.0;
+public double immersiveHandTargetOffsetZ = 0.0;
 public double assemblyShakeMultiplier = 0.04;
 public double shakeFrequencyX = 3.0;
 public double shakeFrequencyY = 4.0;
@@ -91,12 +100,19 @@ public void sanitize() {
     shakeFrequencyZ = sanitizeDouble(shakeFrequencyZ, 5.0, 0.0, 100.0);
     visualShakeThreshold = sanitizeDouble(visualShakeThreshold, 0.3, 0.0, 10.0);
 
-    grabArmOffsetX = sanitizeDouble(grabArmOffsetX, 0.18, -5.0, 5.0);
-    grabArmOffsetY = sanitizeDouble(grabArmOffsetY, -0.6, -5.0, 5.0);
-    grabArmOffsetZ = sanitizeDouble(grabArmOffsetZ, -0.2, -5.0, 5.0);
-
-    barehandedAssemblyMiningThreshold = sanitizeDouble(barehandedAssemblyMiningThreshold, 0.08, 0.01, 1.0);
-    regrabDebounceTicks = sanitizeInt(regrabDebounceTicks, 0, 100);
+grabArmOffsetX = sanitizeDouble(grabArmOffsetX, 0.18, -5.0, 5.0);
+grabArmOffsetY = sanitizeDouble(grabArmOffsetY, -0.6, -5.0, 5.0);
+grabArmOffsetZ = sanitizeDouble(grabArmOffsetZ, -0.2, -5.0, 5.0);
+immersiveHandStretch = sanitizeDouble(immersiveHandStretch, 0.0, 0.0, 1.0);
+immersiveHandMaxLength = sanitizeDouble(immersiveHandMaxLength, 3.2, 0.5, 6.0);
+immersiveHandShoulderOffsetX = sanitizeDouble(immersiveHandShoulderOffsetX, 0.34, -1.0, 1.0);
+immersiveHandShoulderOffsetY = sanitizeDouble(immersiveHandShoulderOffsetY, -0.5, -1.5, 0.5);
+immersiveHandShoulderOffsetZ = sanitizeDouble(immersiveHandShoulderOffsetZ, 0.3, -1.0, 1.0);
+immersiveHandTargetOffsetX = sanitizeDouble(immersiveHandTargetOffsetX, 0.0, -1.0, 1.0);
+immersiveHandTargetOffsetY = sanitizeDouble(immersiveHandTargetOffsetY, 0.0, -1.0, 1.0);
+immersiveHandTargetOffsetZ = sanitizeDouble(immersiveHandTargetOffsetZ, 0.0, -1.0, 1.0);
+barehandedAssemblyMiningThreshold = sanitizeDouble(barehandedAssemblyMiningThreshold, 0.08, 0.01, 1.0);
+regrabDebounceTicks = sanitizeInt(regrabDebounceTicks, 0, 100);
 }
 
 public static void load() {

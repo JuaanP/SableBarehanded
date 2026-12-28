@@ -41,18 +41,19 @@ public class ClientTickOrchestrator {
     /**
      * Clears all client-side state when disconnecting from a world or server.
      */
-    public static void onClientDisconnect() {
-        ClientGrabSession.reset();
-        ClientAssemblyTracker.reset();
-        ClientInputTracker.reset();
-        ClientPayloadHandler.reset();
-        KeyBindings.reset();
-        wasDisassembleKeyDown = false;
-        wasAssemblingLastTick = false;
-        wasAltDownLastTick = false;
-        lastLevel = null;
-        lastPlayer = null;
-    }
+public static void onClientDisconnect() {
+ClientGrabSession.reset();
+ClientAssemblyTracker.reset();
+ClientInputTracker.reset();
+ClientPayloadHandler.reset();
+KeyBindings.reset();
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.reset();
+wasDisassembleKeyDown = false;
+wasAssemblingLastTick = false;
+wasAltDownLastTick = false;
+lastLevel = null;
+lastPlayer = null;
+}
 
     /**
      * Checks whether the given key mapping is currently pressed, polling GLFW directly when needed.
@@ -144,21 +145,23 @@ public class ClientTickOrchestrator {
 
             if (ServerConfig.INSTANCE.enableDistanceScroll) {
                 double distanceDelta = 0.0;
-                if (isActionDown(KeyBindings.PULL_KEY)) distanceDelta -= ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
-                if (isActionDown(KeyBindings.PUSH_KEY)) distanceDelta += ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
-                if (distanceDelta != 0.0) {
-                    Services.NETWORK.sendAdjustDistance(distanceDelta);
-                }
-            }
+if (isActionDown(KeyBindings.PULL_KEY)) distanceDelta -= ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
+if (isActionDown(KeyBindings.PUSH_KEY)) distanceDelta += ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
+if (distanceDelta != 0.0) {
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerPullPushImpulse(distanceDelta);
+Services.NETWORK.sendAdjustDistance(distanceDelta);
+}
+}
 
-            if (!ClientGrabSession.isWaitingForGrabSync && ClientGrabSession.grabbedSubLevelId != null) {
-                SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
-                SubLevel grabbed = container != null ? container.getSubLevel(ClientGrabSession.grabbedSubLevelId) : null;
-                if (grabbed == null || grabbed.isRemoved()) {
-                    ClientGrabSession.forceResetAndNotify();
-                }
-            }
-        }
+if (!ClientGrabSession.isWaitingForGrabSync && ClientGrabSession.grabbedSubLevelId != null) {
+SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
+SubLevel grabbed = container != null ? container.getSubLevel(ClientGrabSession.grabbedSubLevelId) : null;
+if (grabbed == null || grabbed.isRemoved()) {
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerServerStopOrSlamImpulse();
+ClientGrabSession.forceResetAndNotify();
+}
+}
+}
 
         if (mc.screen != null) {
             boolean isDeathOrDead = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen || !mc.player.isAlive();
@@ -319,20 +322,24 @@ public class ClientTickOrchestrator {
             if (isMaintainingGrab) {
                 ClientAssemblyTracker.tickCharge(mc, isSneaking);
             } else {
-                ClientAssemblyTracker.cancel();
-            }
-        } else if (!isMaintainingGrab && (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync)) {
-            ClientGrabSession.forceResetAndNotify();
-            ClientAssemblyTracker.reset();
-        } else if (ClientGrabSession.isHoldingGrab && !mc.player.getMainHandItem().isEmpty()) {
-            ClientGrabSession.forceResetAndNotify();
-            ClientInputTracker.grabToggleActive = false;
-        }
+ClientAssemblyTracker.cancel();
+}
+} else if (!isMaintainingGrab && (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync)) {
+if (ClientGrabSession.isHoldingGrab) {
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerReleaseOrThrowImpulse(mc.player);
+}
+ClientGrabSession.forceResetAndNotify();
+ClientAssemblyTracker.reset();
+} else if (ClientGrabSession.isHoldingGrab && !mc.player.getMainHandItem().isEmpty()) {
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerReleaseOrThrowImpulse(mc.player);
+ClientGrabSession.forceResetAndNotify();
+ClientInputTracker.grabToggleActive = false;
+}
 
-        if (ClientInputTracker.grabToggleActive && !ClientGrabSession.isHoldingGrab
-                && !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive()) {
-            ClientInputTracker.grabToggleActive = false;
-        }
+if (ClientInputTracker.grabToggleActive && !ClientGrabSession.isHoldingGrab
+&& !ClientGrabSession.isWaitingForGrabSync && !ClientAssemblyTracker.isActive()) {
+ClientInputTracker.grabToggleActive = false;
+}
 
         boolean isRotateKeyDown = isActionDown(KeyBindings.ROTATE_KEY);
         boolean snapStateChanged = ClientInputTracker.consumeSnapStateDirty();
@@ -351,14 +358,14 @@ public class ClientTickOrchestrator {
             ClientInputTracker.pendingPitch = 0.0;
         }
 
-        boolean isDisassembleKeyDown = ClientConfig.INSTANCE.enableClientDisassembly
-                && ServerConfig.INSTANCE.enableKeybindDisassemble
-                && isActionDown(KeyBindings.DISASSEMBLE_KEY);
-        if (ClientGrabSession.isHoldingGrab && isDisassembleKeyDown && !wasDisassembleKeyDown) {
-            Services.NETWORK.sendDisassembleRequest(isAltDown);
-        }
-        wasDisassembleKeyDown = isDisassembleKeyDown;
-
+boolean isDisassembleKeyDown = ClientConfig.INSTANCE.enableClientDisassembly
+&& ServerConfig.INSTANCE.enableKeybindDisassemble
+&& isActionDown(KeyBindings.DISASSEMBLE_KEY);
+if (ClientGrabSession.isHoldingGrab && isDisassembleKeyDown && !wasDisassembleKeyDown) {
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerDisassembleImpulse();
+Services.NETWORK.sendDisassembleRequest(isAltDown);
+}
+wasDisassembleKeyDown = isDisassembleKeyDown;
         boolean currentAssemblyState = ClientAssemblyTracker.isActive();
         if (currentAssemblyState != wasAssemblingLastTick) {
             Services.NETWORK.sendAssemblyStateToServer(currentAssemblyState);

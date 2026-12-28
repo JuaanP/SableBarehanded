@@ -5,6 +5,7 @@ import dev.juaanp.barehanded.client.ClientAssemblyTracker;
 import dev.juaanp.barehanded.client.ClientGrabSession;
 import dev.juaanp.barehanded.client.ClientPayloadHandler;
 import dev.juaanp.barehanded.client.handler.ClientRenderState;
+import dev.juaanp.barehanded.client.handler.ImmersiveFirstPersonHandRenderer;
 import dev.juaanp.barehanded.client.handler.RenderAnimationHandler;
 import dev.juaanp.barehanded.config.ClientConfig;
 import net.minecraft.client.Minecraft;
@@ -108,34 +109,40 @@ private void barehanded_onRenderHandsWithItems(float partialTicks, PoseStack pos
         }
     }
 
-    if (t <= 0.0F || player.isInvisible()) return;
-    if (ClientConfig.INSTANCE.hideFirstPersonArms && !ClientConfig.INSTANCE.hideHandsWhileGrabbing) return;
-
-    float ease = barehanded_calculateSmoothStep(t);
-    float vanillaT = Mth.clamp(t * VANILLA_HIDE_MULTIPLIER, 0.0F, 1.0F);
-
-    float rawAttackAnim = player.getAttackAnim(partialTicks);
-    float attackAnim = Float.isFinite(rawAttackAnim) ? Mth.clamp(rawAttackAnim, 0.0F, 1.0F) : 0.0F;
-    float mainSwing = (player.swingingArm == null || player.swingingArm == InteractionHand.MAIN_HAND) ? attackAnim : 0.0F;
-    float offSwing = player.swingingArm == InteractionHand.OFF_HAND ? attackAnim : 0.0F;
-
-    poseStack.pushPose();
-    try {
-        poseStack.translate(0.0D, -(1.0F - ease) * ARM_DROP_DISTANCE, 0.0D);
-
-        RenderAnimationHandler.renderGrabArm(
-                player, InteractionHand.MAIN_HAND, mainSwing, 0.0F,
-                player.getMainHandItem(), poseStack, buffer, combinedLight, this.entityRenderDispatcher, ease);
-
-        RenderAnimationHandler.renderGrabArm(
-                player, InteractionHand.OFF_HAND, offSwing, 0.0F,
-                player.getOffhandItem(), poseStack, buffer, combinedLight, this.entityRenderDispatcher, ease);
-    } finally {
-        poseStack.popPose();
-    }
-
-    float vanillaEase = barehanded_calculateSmoothStep(vanillaT);
-    poseStack.translate(0.0D, -vanillaEase * ARM_DROP_DISTANCE, 0.0D);
+if (t <= 0.0F || player.isInvisible()) {
+ClientRenderState.lastFirstPersonEase = 0.0F;
+return;
+}
+if (ClientConfig.INSTANCE.hideFirstPersonArms && !ClientConfig.INSTANCE.hideHandsWhileGrabbing) {
+ClientRenderState.lastFirstPersonEase = 0.0F;
+return;
+}
+float ease = barehanded_calculateSmoothStep(t);
+ClientRenderState.lastFirstPersonEase = ease;
+float vanillaT = Mth.clamp(t * VANILLA_HIDE_MULTIPLIER, 0.0F, 1.0F);
+boolean renderedImmersive = ImmersiveFirstPersonHandRenderer.renderFirstPersonHands(
+player, partialTicks, poseStack, buffer, combinedLight, this.entityRenderDispatcher, ease
+);
+if (!renderedImmersive) {
+float rawAttackAnim = player.getAttackAnim(partialTicks);
+float attackAnim = Float.isFinite(rawAttackAnim) ? Mth.clamp(rawAttackAnim, 0.0F, 1.0F) : 0.0F;
+float mainSwing = (player.swingingArm == null || player.swingingArm == InteractionHand.MAIN_HAND) ? attackAnim : 0.0F;
+float offSwing = player.swingingArm == InteractionHand.OFF_HAND ? attackAnim : 0.0F;
+poseStack.pushPose();
+try {
+poseStack.translate(0.0D, -(1.0F - ease) * ARM_DROP_DISTANCE, 0.0D);
+RenderAnimationHandler.renderGrabArm(
+player, InteractionHand.MAIN_HAND, mainSwing, 0.0F,
+player.getMainHandItem(), poseStack, buffer, combinedLight, this.entityRenderDispatcher, ease);
+RenderAnimationHandler.renderGrabArm(
+player, InteractionHand.OFF_HAND, offSwing, 0.0F,
+player.getOffhandItem(), poseStack, buffer, combinedLight, this.entityRenderDispatcher, ease);
+} finally {
+poseStack.popPose();
+}
+}
+float vanillaEase = barehanded_calculateSmoothStep(vanillaT);
+poseStack.translate(0.0D, -vanillaEase * ARM_DROP_DISTANCE, 0.0D);
 }
 
 }
