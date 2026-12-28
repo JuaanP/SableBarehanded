@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - 選擇動畫風格",
   "screen.barehanded.animation_style.subtitle": "選擇抓取物體時的手部動畫風格。",
   "screen.barehanded.animation_style.vanilla.title": "原版風格",
-  "screen.barehanded.animation_style.vanilla.desc": "經典的伸手抓取姿勢，與原版 Minecraft 自然融合。",
+  "screen.barehanded.animation_style.vanilla.desc": "經典原版伸手抓取姿勢。",
   "screen.barehanded.animation_style.vanilla.button": "使用原版風格",
   "screen.barehanded.animation_style.immersive.title": "沉浸式",
-  "screen.barehanded.animation_style.immersive.desc": "動態追蹤物體真實表面的手部動作，回饋更生動。",
+  "screen.barehanded.animation_style.immersive.desc": "動態追蹤物體的手部動畫。",
   "screen.barehanded.animation_style.immersive.button": "使用沉浸式",
   "screen.barehanded.animation_style.footer": "你可以隨時在 設定 > 用戶端 > 沉浸式手部 中更改。"
 }

@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - Choose Your Animation Style",
   "screen.barehanded.animation_style.subtitle": "Choose how your hands animate while grabbing objects.",
   "screen.barehanded.animation_style.vanilla.title": "Vanilla-like",
-  "screen.barehanded.animation_style.vanilla.desc": "Classic outstretched grab pose that blends naturally with vanilla Minecraft.",
+  "screen.barehanded.animation_style.vanilla.desc": "Classic outstretched vanilla grab pose.",
   "screen.barehanded.animation_style.vanilla.button": "Use Vanilla-like",
   "screen.barehanded.animation_style.immersive.title": "Immersive",
-  "screen.barehanded.animation_style.immersive.desc": "Dynamic hands that reach toward real surface points with lively action motion.",
+  "screen.barehanded.animation_style.immersive.desc": "Dynamic hands that track held objects.",
   "screen.barehanded.animation_style.immersive.button": "Use Immersive",
   "screen.barehanded.animation_style.footer": "You can change this anytime in Config > Client > Immersive Hands."
 }

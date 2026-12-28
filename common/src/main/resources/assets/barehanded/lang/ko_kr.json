@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - 애니메이션 스타일 선택",
   "screen.barehanded.animation_style.subtitle": "물체를 잡을 때 손이 움직이는 방식을 선택하세요.",
   "screen.barehanded.animation_style.vanilla.title": "바닐라 스타일",
-  "screen.barehanded.animation_style.vanilla.desc": "바닐라 마인크래프트에 자연스럽게 어울리는 클래식 팔 뻗기 자세입니다.",
+  "screen.barehanded.animation_style.vanilla.desc": "클래식 바닐라 잡기 자세.",
   "screen.barehanded.animation_style.vanilla.button": "바닐라 스타일 사용",
   "screen.barehanded.animation_style.immersive.title": "몰입형",
-  "screen.barehanded.animation_style.immersive.desc": "물체 표면을 동적으로 짚으며 생동감 있게 반응하는 손 애니메이션입니다.",
+  "screen.barehanded.animation_style.immersive.desc": "잡은 물체를 따라가는 동적 손.",
   "screen.barehanded.animation_style.immersive.button": "몰입형 사용",
   "screen.barehanded.animation_style.footer": "설정 > 클라이언트 > 몰입형 손에서 언제든지 변경할 수 있습니다."
 }

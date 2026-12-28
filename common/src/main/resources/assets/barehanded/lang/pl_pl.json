@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - Wybierz styl animacji",
   "screen.barehanded.animation_style.subtitle": "Wybierz, jak animowane są dłonie podczas chwytania obiektów.",
   "screen.barehanded.animation_style.vanilla.title": "Styl Vanilla",
-  "screen.barehanded.animation_style.vanilla.desc": "Klasyczna poza wyciągniętych ramion pasująca naturalnie do vanilla Minecrafta.",
+  "screen.barehanded.animation_style.vanilla.desc": "Klasyczna poza wyciągniętych ramion.",
   "screen.barehanded.animation_style.vanilla.button": "Użyj stylu Vanilla",
   "screen.barehanded.animation_style.immersive.title": "Immersyjny",
-  "screen.barehanded.animation_style.immersive.desc": "Dynamiczne dłonie sięgające rzeczywistej powierzchni z wyrazistym ruchem.",
+  "screen.barehanded.animation_style.immersive.desc": "Dynamiczne dłonie podążające za obiektem.",
   "screen.barehanded.animation_style.immersive.button": "Użyj immersyjnego",
   "screen.barehanded.animation_style.footer": "Możesz to zmienić w dowolnej chwili w Konfig > Klient > Immersyjne dłonie."
 }

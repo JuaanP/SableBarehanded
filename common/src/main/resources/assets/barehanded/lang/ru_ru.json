@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - Выберите стиль анимации",
   "screen.barehanded.animation_style.subtitle": "Выберите, как будут анимироваться руки при захвате объектов.",
   "screen.barehanded.animation_style.vanilla.title": "Ванильный стиль",
-  "screen.barehanded.animation_style.vanilla.desc": "Классическая поза вытянутых рук, естественно сочетающаяся с ванильным Minecraft.",
+  "screen.barehanded.animation_style.vanilla.desc": "Классическая поза вытянутых рук.",
   "screen.barehanded.animation_style.vanilla.button": "Ванильный стиль",
   "screen.barehanded.animation_style.immersive.title": "Иммерсивный",
-  "screen.barehanded.animation_style.immersive.desc": "Динамические руки, тянущиеся к поверхности объекта с живыми движениями.",
+  "screen.barehanded.animation_style.immersive.desc": "Динамические руки следуют за объектом.",
   "screen.barehanded.animation_style.immersive.button": "Иммерсивный",
   "screen.barehanded.animation_style.footer": "Можно изменить в любое время в Настройках > Клиент > Иммерсивные руки."
 }

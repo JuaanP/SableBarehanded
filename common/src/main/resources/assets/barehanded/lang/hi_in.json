@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - एनीमेशन शैली चुनें",
   "screen.barehanded.animation_style.subtitle": "चुनें कि वस्तुएं पकड़ते समय आपके हाथ कैसे एनिमेट हों।",
   "screen.barehanded.animation_style.vanilla.title": "वैनिला जैसा",
-  "screen.barehanded.animation_style.vanilla.desc": "क्लासिक फैला हुआ पोज़ जो वैनिला Minecraft के साथ स्वाभाविक रूप से मेल खाता है।",
+  "screen.barehanded.animation_style.vanilla.desc": "क्लासिक वैनिला ग्रैब पोज़।",
   "screen.barehanded.animation_style.vanilla.button": "वैनिला चुनें",
   "screen.barehanded.animation_style.immersive.title": "इमर्सिव",
-  "screen.barehanded.animation_style.immersive.desc": "गतिशील हाथ जो जीवंत गति के साथ वास्तविक सतह तक पहुंचते हैं।",
+  "screen.barehanded.animation_style.immersive.desc": "गतिशील हाथ जो वस्तु का अनुसरण करते हैं।",
   "screen.barehanded.animation_style.immersive.button": "इमर्सिव चुनें",
   "screen.barehanded.animation_style.footer": "आप इसे कभी भी Config > Client > इमर्सिव हाथ में बदल सकते हैं।"
 }

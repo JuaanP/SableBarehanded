@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - Pilih Gaya Animasi",
   "screen.barehanded.animation_style.subtitle": "Pilih bagaimana tanganmu bergerak saat menggenggam objek.",
   "screen.barehanded.animation_style.vanilla.title": "Gaya Vanilla",
-  "screen.barehanded.animation_style.vanilla.desc": "Pose tangan terentang klasik yang menyatu alami dengan Minecraft vanilla.",
+  "screen.barehanded.animation_style.vanilla.desc": "Pose tangan terentang klasik vanilla.",
   "screen.barehanded.animation_style.vanilla.button": "Gunakan Vanilla",
   "screen.barehanded.animation_style.immersive.title": "Imersif",
-  "screen.barehanded.animation_style.immersive.desc": "Tangan dinamis yang meraih permukaan nyata dengan gerakan aksi yang hidup.",
+  "screen.barehanded.animation_style.immersive.desc": "Tangan dinamis yang mengikuti objek.",
   "screen.barehanded.animation_style.immersive.button": "Gunakan Imersif",
   "screen.barehanded.animation_style.footer": "Kamu bisa mengubahnya kapan saja di Config > Client > Tangan Imersif."
 }

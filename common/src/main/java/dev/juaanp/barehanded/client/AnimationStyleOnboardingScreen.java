@@ -154,11 +154,11 @@ return mx >= x && mx <= x + w && my >= y && my <= y + h;
 @Override
 public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-guiGraphics.fill(this.panelX - 1, this.panelY - 1, this.panelX + this.panelW + 1, this.panelY + this.panelH + 1, 0xFF3E4554);
-guiGraphics.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, 0xEE14171F);
+drawOutline(guiGraphics, this.panelX - 1, this.panelY - 1, this.panelW + 2, this.panelH + 2, 0x40FFFFFF);
+guiGraphics.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, 0x40000000);
 guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, this.panelY + 12, 0xFFFFFFFF);
 Component subtitle = Component.translatable("screen.barehanded.animation_style.subtitle");
-guiGraphics.drawCenteredString(this.font, subtitle, this.width / 2, this.panelY + 27, 0xFFB8C2D6);
+guiGraphics.drawCenteredString(this.font, subtitle, this.width / 2, this.panelY + 27, 0xFFCCCCCC);
 float timeSec = (float) ((System.nanoTime() - this.openedNanos) * 1.0e-9);
 boolean leftHover = isInside(mouseX, mouseY, this.leftCardX, this.cardY, this.cardW, this.cardH);
 boolean rightHover = isInside(mouseX, mouseY, this.rightCardX, this.cardY, this.cardW, this.cardH);
@@ -187,7 +187,14 @@ rightHover,
 timeSec
 );
 Component footer = Component.translatable("screen.barehanded.animation_style.footer");
-guiGraphics.drawCenteredString(this.font, footer, this.width / 2, this.panelY + this.panelH - 18, 0xFF8B95AA);
+guiGraphics.drawCenteredString(this.font, footer, this.width / 2, this.panelY + this.panelH - 18, 0xFFAAAAAA);
+}
+
+private static void drawOutline(GuiGraphics g, int x, int y, int w, int h, int color) {
+g.fill(x, y, x + w, y + 1, color);
+g.fill(x, y + h - 1, x + w, y + h, color);
+g.fill(x, y + 1, x + 1, y + h - 1, color);
+g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
 }
 
 @Override
@@ -207,10 +214,10 @@ boolean immersive,
 boolean hovered,
 float timeSec
 ) {
-int borderColor = hovered ? (immersive ? 0xFF5FA8FF : 0xFFE6B85C) : 0xFF2D3340;
-int bgColor = hovered ? 0xFF1D2230 : 0xFF181C26;
-guiGraphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, borderColor);
+int borderColor = hovered ? 0xFFFFFFFF : 0x33FFFFFF;
+int bgColor = hovered ? 0x50222222 : 0x28000000;
 guiGraphics.fill(x, y, x + w, y + h, bgColor);
+drawOutline(guiGraphics, x - 1, y - 1, w + 2, h + 2, borderColor);
 guiGraphics.drawCenteredString(this.font, heading, x + w / 2, y + 7, 0xFFFFFFFF);
 int vpX = x + 8;
 int vpY = y + 20;
@@ -221,7 +228,7 @@ int descY = vpY + vpH + 6;
 List< FormattedCharSequence > lines = this.font.split(description, w - 16);
 int maxLines = Math.min(3, lines.size());
 for (int i = 0; i < maxLines; i++) {
-guiGraphics.drawCenteredString(this.font, lines.get(i), x + w / 2, descY + i * 10, 0xFFC5CEE0);
+guiGraphics.drawCenteredString(this.font, lines.get(i), x + w / 2, descY + i * 10, 0xFFDDDDDD);
 }
 }
 
@@ -234,9 +241,9 @@ int h,
 boolean immersive,
 float timeSec
 ) {
-guiGraphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF282E3A);
-guiGraphics.fillGradient(x, y, x + w, y + h, 0xFF2E496E, 0xFF172233);
-guiGraphics.fill(x, y + (int) (h * 0.74F), x + w, y + h, 0x44101620);
+guiGraphics.fillGradient(x, y, x + w, y + h, 0x38000000, 0x48000000);
+guiGraphics.fill(x, y + (int) (h * 0.74F), x + w, y + h, 0x18000000);
+drawOutline(guiGraphics, x - 1, y - 1, w + 2, h + 2, 0x33FFFFFF);
 if (this.minecraft == null) {
 return;
 }
@@ -268,10 +275,15 @@ Matrix4f persp = new Matrix4f().setPerspective(
 RenderSystem.setProjectionMatrix(persp, VertexSorting.DISTANCE_TO_ORIGIN);
 mvStack.identity();
 RenderSystem.applyModelViewMatrix();
-float rotY = timeSec * 48.0F;
-float rotX = 16.0F + Mth.sin(timeSec * 1.15F) * 18.0F;
-float rotZ = Mth.cos(timeSec * 0.85F) * 12.0F;
-Vector3f blockCenter = new Vector3f(0.0F, 0.02F, -2.05F);
+float scrollWave = 0.5F - 0.5F * Mth.cos(timeSec * 1.45F);
+float easedScroll = scrollWave * scrollWave * (3.0F - 2.0F * scrollWave);
+float scrollVel = Mth.sin(timeSec * 1.45F);
+float zPos = Mth.lerp(easedScroll, -1.62F, -2.85F);
+float yPos = Mth.lerp(easedScroll, -0.02F, 0.06F) + Mth.sin(timeSec * 2.1F) * 0.012F;
+float rotY = 18.0F + Mth.sin(timeSec * 0.9F) * 2.5F;
+float rotX = 10.0F - scrollVel * 4.0F;
+float rotZ = Mth.cos(timeSec * 0.9F) * 1.5F;
+Vector3f blockCenter = new Vector3f(0.0F, yPos, zPos);
 Quaternionf blockRot = new Quaternionf()
 .rotateY((float) Math.toRadians(rotY))
 .rotateX((float) Math.toRadians(rotX))
@@ -288,14 +300,17 @@ buffer,
 LightTexture.FULL_BRIGHT,
 OverlayTexture.NO_OVERLAY
 );
+buffer.endBatch();
+RenderSystem.clear(256, Minecraft.ON_OSX);
 if (this.previewModel != null && this.previewSkinTexture != null) {
 if (immersive) {
+float closeFactor = 1.0F - easedScroll;
 Vector3f leftTarget = findCubeGraspPoint(blockCenter, blockRot, -1.0F);
 Vector3f rightTarget = findCubeGraspPoint(blockCenter, blockRot, 1.0F);
 Vector3f leftNorm = new Vector3f(leftTarget).sub(blockCenter).normalize();
 Vector3f rightNorm = new Vector3f(rightTarget).sub(blockCenter).normalize();
-renderImmersivePreviewArm(buffer, false, leftTarget, leftNorm);
-renderImmersivePreviewArm(buffer, true, rightTarget, rightNorm);
+renderImmersivePreviewArm(buffer, false, leftTarget, leftNorm, closeFactor);
+renderImmersivePreviewArm(buffer, true, rightTarget, rightNorm, closeFactor);
 } else {
 renderVanillaPreviewArm(buffer, false);
 renderVanillaPreviewArm(buffer, true);
@@ -363,10 +378,14 @@ private void renderImmersivePreviewArm(
 MultiBufferSource buffer,
 boolean isRight,
 Vector3f targetHandView,
-Vector3f normView
+Vector3f normView,
+float closeFactor
 ) {
 float side = isRight ? 1.0F : -1.0F;
-Vector3f shoulderView = new Vector3f(side * 0.34F, -0.50F, -0.30F);
+float shX = Mth.lerp(closeFactor, 0.34F, 0.38F);
+float shY = Mth.lerp(closeFactor, -0.50F, -0.47F);
+float shZ = Mth.lerp(closeFactor, -0.28F, -0.16F);
+Vector3f shoulderView = new Vector3f(side * shX, shY, shZ);
 Vector3f armVec = new Vector3f(targetHandView).sub(shoulderView);
 float dist = armVec.length();
 if (!Float.isFinite(dist) || dist < 0.08F) {
@@ -374,9 +393,9 @@ return;
 }
 Vector3f dir = new Vector3f(armVec).div(dist);
 double vanillaLen = MODEL_ARM_REACH_BLOCKS;
-double targetStretchLen = Math.min(dist, 3.2);
-double visualLen = Mth.lerp(0.10, vanillaLen, targetStretchLen);
-float scaleY = (float) Mth.clamp(visualLen / vanillaLen, 0.55, 3.2 / vanillaLen);
+double targetStretchLen = Math.min(dist, 1.45);
+double visualLen = Mth.lerp(0.06, vanillaLen, targetStretchLen);
+float scaleY = (float) Mth.clamp(visualLen / vanillaLen, 0.85, 1.12);
 double renderedLen = vanillaLen * scaleY;
 Vector3f originView = new Vector3f(shoulderView);
 if (dist < renderedLen) {

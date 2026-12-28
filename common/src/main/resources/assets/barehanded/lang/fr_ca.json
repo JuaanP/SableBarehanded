@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - Choisissez votre style d'animation",
   "screen.barehanded.animation_style.subtitle": "Choisissez comment vos mains s'animent en saisissant des objets.",
   "screen.barehanded.animation_style.vanilla.title": "Style Vanilla",
-  "screen.barehanded.animation_style.vanilla.desc": "Pose classique bras tendus qui s'intègre naturellement à Minecraft vanilla.",
+  "screen.barehanded.animation_style.vanilla.desc": "Pose classique bras tendus vanilla.",
   "screen.barehanded.animation_style.vanilla.button": "Utiliser Vanilla",
   "screen.barehanded.animation_style.immersive.title": "Immersif",
-  "screen.barehanded.animation_style.immersive.desc": "Mains dynamiques qui atteignent la surface réelle avec des mouvements expressifs.",
+  "screen.barehanded.animation_style.immersive.desc": "Mains dynamiques suivant l'objet tenu.",
   "screen.barehanded.animation_style.immersive.button": "Utiliser Immersif",
   "screen.barehanded.animation_style.footer": "Modifiable à tout moment dans Config > Client > Mains immersives."
 }

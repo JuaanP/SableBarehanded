@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - Wähle deinen Animationsstil",
   "screen.barehanded.animation_style.subtitle": "Wähle, wie sich deine Hände beim Greifen von Objekten bewegen.",
   "screen.barehanded.animation_style.vanilla.title": "Vanilla-Stil",
-  "screen.barehanded.animation_style.vanilla.desc": "Klassische ausgestreckte Greifpose, die sich natürlich in Vanilla-Minecraft einfügt.",
+  "screen.barehanded.animation_style.vanilla.desc": "Klassische ausgestreckte Vanilla-Greifpose.",
   "screen.barehanded.animation_style.vanilla.button": "Vanilla-Stil nutzen",
   "screen.barehanded.animation_style.immersive.title": "Immersiv",
-  "screen.barehanded.animation_style.immersive.desc": "Dynamische Hände, die echte Oberflächenpunkte greifen, mit lebendigen Aktionen.",
+  "screen.barehanded.animation_style.immersive.desc": "Dynamische Hände folgen gehaltenen Objekten.",
   "screen.barehanded.animation_style.immersive.button": "Immersiv nutzen",
   "screen.barehanded.animation_style.footer": "Du kannst dies jederzeit unter Konfig > Client > Immersive Hände ändern."
 }

@@ -427,10 +427,10 @@
   "screen.barehanded.animation_style.title": "Barehanded - アニメーションスタイルを選択",
   "screen.barehanded.animation_style.subtitle": "物体を掴む際の手のアニメーションを選んでください。",
   "screen.barehanded.animation_style.vanilla.title": "バニラ風",
-  "screen.barehanded.animation_style.vanilla.desc": "バニラのMinecraftに自然に馴染む、定番の腕を伸ばした掴みポーズ。",
+  "screen.barehanded.animation_style.vanilla.desc": "定番のバニラ風掴みポーズ。",
   "screen.barehanded.animation_style.vanilla.button": "バニラ風を使う",
   "screen.barehanded.animation_style.immersive.title": "イマーシブ",
-  "screen.barehanded.animation_style.immersive.desc": "物体の表面を動的に掴み、豊かなアクション動作を行う手アニメーション。",
+  "screen.barehanded.animation_style.immersive.desc": "掴んだ物体に連動する動的ハンド。",
   "screen.barehanded.animation_style.immersive.button": "イマーシブを使う",
   "screen.barehanded.animation_style.footer": "設定 > クライアント > イマーシブハンド からいつでも変更できます。"
 }
