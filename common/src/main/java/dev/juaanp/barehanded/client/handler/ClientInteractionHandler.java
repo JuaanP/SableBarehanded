@@ -310,13 +310,13 @@ public class ClientInteractionHandler {
             return InteractionResult.FAIL;
         }
 
-        if (ClientGrabSession.isHoldingGrab && !ClientAssemblyTracker.isActive() && !ClientGrabSession.isWaitingForGrabSync) {
-            if (canInteractWithHeldSubLevel(mc, hitResult)) {
-                return null;
-            }
-            return InteractionResult.FAIL;
-        }
-
+if (ClientGrabSession.isHoldingGrab && !ClientAssemblyTracker.isActive() && !ClientGrabSession.isWaitingForGrabSync) {
+if (canInteractWithHeldSubLevel(mc, hitResult)) {
+ImmersiveInteractionAnchorTracker.onHeldSubLevelInteract(mc, hitResult, hand);
+return null;
+}
+return InteractionResult.FAIL;
+}
         if (ClientAssemblyTracker.isActive() || ClientGrabSession.isWaitingForGrabSync) {
             return InteractionResult.FAIL;
         }

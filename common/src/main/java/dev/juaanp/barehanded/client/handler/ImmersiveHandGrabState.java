@@ -240,9 +240,9 @@ resetVelocityTracking();
 activeAction = ActionType.NONE;
 actionIntensity = 0.0F;
 actionScalar = 0.0F;
+ImmersiveInteractionAnchorTracker.reset();
 ImmersiveFirstPersonHandRenderer.resetSmoothing();
 }
-
 private static void resetVelocityTracking() {
 lastPivotWorldPos = null;
 smoothedPivotVel = Vec3.ZERO;
@@ -683,6 +683,12 @@ float leftLift = LEFT_TRACK.evaluateLocal(nowNanos, leftLocalPos, leftLocalNorm)
 Vector3d rightLocalPos = new Vector3d();
 Vector3d rightLocalNorm = new Vector3d();
 float rightLift = RIGHT_TRACK.evaluateLocal(nowNanos, rightLocalPos, rightLocalNorm);
+if (isGrab && targetSubLevel != null) {
+ImmersiveInteractionAnchorTracker.applyToHandPair(
+sessionKey, shapeLevel, pose, player, partialTick, nowNanos,
+leftLocalPos, leftLocalNorm, rightLocalPos, rightLocalNorm
+);
+}
 Vec3 leftWorldPos = ImmersiveHandAnchorSolver.localPosToWorld(pose, leftLocalPos);
 Vec3 leftWorldNorm = ImmersiveHandAnchorSolver.localDirToWorld(pose, leftLocalNorm);
 Vec3 rightWorldPos = ImmersiveHandAnchorSolver.localPosToWorld(pose, rightLocalPos);

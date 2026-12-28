@@ -194,6 +194,11 @@ HumanoidArm swingingArm = (player.swingingArm == null || player.swingingArm == I
 : mainArm.getOpposite();
 float rightSwing = (swingingArm == HumanoidArm.RIGHT) ? attackAnim : 0.0F;
 float leftSwing = (swingingArm == HumanoidArm.LEFT) ? attackAnim : 0.0F;
+if (ImmersiveInteractionAnchorTracker.isHandOverridden(true, nowNanos)
+|| ImmersiveInteractionAnchorTracker.isHandOverridden(false, nowNanos)) {
+rightSwing = 0.0F;
+leftSwing = 0.0F;
+}
 boolean isSlim = player.getSkin() != null && player.getSkin().model() == PlayerSkin.Model.SLIM;
 renderSingleViewArm(
 model, texture, poseStack, bufferSource, combinedLight,
