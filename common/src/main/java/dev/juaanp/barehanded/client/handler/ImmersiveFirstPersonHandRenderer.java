@@ -269,7 +269,7 @@ double shZ = cfg != null ? cfg.immersiveHandShoulderOffsetZ : 0.3;
 double tgtX = cfg != null ? cfg.immersiveHandTargetOffsetX : 0.0;
 double tgtY = cfg != null ? cfg.immersiveHandTargetOffsetY : 0.0;
 double tgtZ = cfg != null ? cfg.immersiveHandTargetOffsetZ : 0.0;
-double stretchFactor = cfg != null ? Mth.clamp(cfg.immersiveHandStretch, 0.0, 1.0) : 0.0;
+double stretchFactor = cfg != null ? Mth.clamp(cfg.immersiveHandStretch, 0.0, 1.0) : 0.1;
 double maxLength = cfg != null ? Math.max(MODEL_ARM_REACH_BLOCKS, cfg.immersiveHandMaxLength) : 3.2;
 ImmersiveHandGrabState.ViewImpulse impulse = ImmersiveHandGrabState.evaluateFirstPersonImpulse(camForward, camRight, camUp, side, nowNanos);
 float impulseScale = Mth.clamp(ease * 1.4F, 0.0F, 1.0F);

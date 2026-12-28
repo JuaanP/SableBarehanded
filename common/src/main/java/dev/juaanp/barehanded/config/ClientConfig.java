@@ -40,7 +40,7 @@ public boolean hideFirstPersonArms = false;
 public boolean hideThirdPersonArms = false;
 
 public boolean experimentalImmersiveHandGrabbing = false;
-public double immersiveHandStretch = 0.0;
+public double immersiveHandStretch = 0.1;
 public double immersiveHandMaxLength = 3.2;
 public double immersiveHandShoulderOffsetX = 0.34;
 public double immersiveHandShoulderOffsetY = -0.5;
@@ -103,7 +103,7 @@ public void sanitize() {
 grabArmOffsetX = sanitizeDouble(grabArmOffsetX, 0.18, -5.0, 5.0);
 grabArmOffsetY = sanitizeDouble(grabArmOffsetY, -0.6, -5.0, 5.0);
 grabArmOffsetZ = sanitizeDouble(grabArmOffsetZ, -0.2, -5.0, 5.0);
-immersiveHandStretch = sanitizeDouble(immersiveHandStretch, 0.0, 0.0, 1.0);
+immersiveHandStretch = sanitizeDouble(immersiveHandStretch, 0.1, 0.0, 1.0);
 immersiveHandMaxLength = sanitizeDouble(immersiveHandMaxLength, 3.2, 0.5, 6.0);
 immersiveHandShoulderOffsetX = sanitizeDouble(immersiveHandShoulderOffsetX, 0.34, -1.0, 1.0);
 immersiveHandShoulderOffsetY = sanitizeDouble(immersiveHandShoulderOffsetY, -0.5, -1.5, 0.5);
