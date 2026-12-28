@@ -165,16 +165,13 @@ float sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
             sleevePart.yRot = 0.0F;
             sleevePart.zRot = 0.0F;
             sleevePart.visible = true;
-
-            ClientRenderState.isRenderingCustomArm = true;
-
-            VertexConsumer solidBuffer = buffer.getBuffer(RenderType.entitySolid(texture));
-            armPart.render(poseStack, solidBuffer, combinedLight, OverlayTexture.NO_OVERLAY);
-
-            VertexConsumer translucentBuffer = buffer.getBuffer(RenderType.entityTranslucent(texture));
-            sleevePart.render(poseStack, translucentBuffer, combinedLight, OverlayTexture.NO_OVERLAY);
-        } finally {
-            ClientRenderState.isRenderingCustomArm = prevRenderingCustomArm;
+ClientRenderState.isRenderingCustomArm = true;
+int handLight = FirstPersonHandLightHelper.resolve(player, combinedLight);
+VertexConsumer solidBuffer = buffer.getBuffer(RenderType.entitySolid(texture));
+armPart.render(poseStack, solidBuffer, handLight, OverlayTexture.NO_OVERLAY);
+VertexConsumer translucentBuffer = buffer.getBuffer(RenderType.entityTranslucent(texture));
+sleevePart.render(poseStack, translucentBuffer, handLight, OverlayTexture.NO_OVERLAY);
+} finally {
 
             armPart.x = oldArmPosX;
             armPart.y = oldArmPosY;

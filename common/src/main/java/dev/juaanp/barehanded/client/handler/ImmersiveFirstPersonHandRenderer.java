@@ -200,13 +200,14 @@ rightSwing = 0.0F;
 leftSwing = 0.0F;
 }
 boolean isSlim = player.getSkin() != null && player.getSkin().model() == PlayerSkin.Model.SLIM;
+int handLight = FirstPersonHandLightHelper.resolve(player, combinedLight);
 renderSingleViewArm(
-model, texture, poseStack, bufferSource, combinedLight,
+model, texture, poseStack, bufferSource, handLight,
 camPos, camForward, camRight, camUp, fovScale,
 pair.right(), RIGHT_SMOOTH, 1.0F, true, isSlim, safeEase, rightSwing, nowNanos
 );
 renderSingleViewArm(
-model, texture, poseStack, bufferSource, combinedLight,
+model, texture, poseStack, bufferSource, handLight,
 camPos, camForward, camRight, camUp, fovScale,
 pair.left(), LEFT_SMOOTH, -1.0F, false, isSlim, safeEase, leftSwing, nowNanos
 );
