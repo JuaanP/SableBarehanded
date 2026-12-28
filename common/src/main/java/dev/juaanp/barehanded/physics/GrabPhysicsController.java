@@ -229,21 +229,27 @@ if (grab.rotationSwooshCooldownTicks > 0) {
 }
 if (grab.subLevel.logicalPose() != null && grab.subLevel.logicalPose().orientation() != null) {
     org.joml.Quaterniondc curOrient = grab.subLevel.logicalPose().orientation();
-    if (grab.hasLastOrientationForSwoosh && (grab.isRotating || grab.hasDesiredGridOrientation)) {
-        double orientDot = Mth.clamp(Math.abs(grab.lastOrientationForSwoosh.dot(curOrient)), 0.0, 1.0);
-        double deltaRad = 2.0 * Math.acos(orientDot);
-        double angularSpeedRadPerSec = deltaRad * 20.0;
-        if (angularSpeedRadPerSec >= 3.2 && grab.rotationSwooshCooldownTicks <= 0
-                && ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() != null) {
-            float speedNorm = (float) Mth.clamp((angularSpeedRadPerSec - 3.2) / 6.0, 0.0, 1.0);
-float vol = Mth.lerp(speedNorm, 0.09f, 0.18f);
-float pitch = Mth.lerp(speedNorm, 0.52f, 0.72f);
+if (grab.hasLastOrientationForSwoosh && (grab.isRotating || grab.hasDesiredGridOrientation)) {
+double orientDot = Mth.clamp(Math.abs(grab.lastOrientationForSwoosh.dot(curOrient)), 0.0, 1.0);
+double deltaRad = 2.0 * Math.acos(orientDot);
+double angularSpeedRadPerSec = deltaRad * 20.0;
+grab.smoothedAngularSpeed = Mth.lerp(0.35, grab.smoothedAngularSpeed, angularSpeedRadPerSec);
+double speed = grab.smoothedAngularSpeed;
+if (speed >= 2.2 && grab.rotationSwooshCooldownTicks <= 0
+&& ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() != null) {
+float speedNorm = (float) Mth.clamp((speed - 2.2) / 8.8, 0.0, 1.0);
+float volCurve = speedNorm * speedNorm;
+float vol = Mth.lerp(volCurve, 0.025f, 0.20f);
+float pitch = Mth.lerp(speedNorm, 0.42f, 0.92f);
+int cooldown = Math.round(Mth.lerp(speedNorm, 16.0f, 6.0f));
 player.level().playSound(null, player.blockPosition(),
 net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,
 net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
-grab.rotationSwooshCooldownTicks = 9;
-        }
-    }
+grab.rotationSwooshCooldownTicks = cooldown;
+}
+} else {
+grab.smoothedAngularSpeed = 0.0;
+}
     grab.lastOrientationForSwoosh.set(curOrient);
     grab.hasLastOrientationForSwoosh = true;
 }

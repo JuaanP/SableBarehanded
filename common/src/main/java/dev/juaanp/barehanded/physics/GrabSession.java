@@ -30,6 +30,7 @@ public boolean snapLockedToGrid = false;
 public final Quaterniond lastOrientationForSwoosh = new Quaterniond();
 public boolean hasLastOrientationForSwoosh = false;
 public int rotationSwooshCooldownTicks = 0;
+public double smoothedAngularSpeed = 0.0;
 
 public int suspendTicksLeft = 0;
 public boolean isAltDown = false;
