@@ -436,10 +436,7 @@ hasAny = true;
 
 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 if (mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
-double load = Math.max(
-dev.juaanp.barehanded.client.ClientGrabSession.getEncumbranceRatio(mc.player),
-dev.juaanp.barehanded.client.ClientGrabSession.currentTetherStrain
-);
+double load = dev.juaanp.barehanded.client.ClientGrabSession.smoothAppliedLoad;
 double threshold = Math.max(0.15, dev.juaanp.barehanded.config.ClientConfig.INSTANCE.visualShakeThreshold);
 if (load > threshold) {
 double strainFactor = Mth.clamp((load - threshold) / Math.max(0.1, 1.0 - threshold), 0.0, 1.0);
@@ -626,7 +623,7 @@ hasAny = true;
 
 Minecraft mc = Minecraft.getInstance();
 if (mc != null && mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
-double load = Math.max(ClientGrabSession.getEncumbranceRatio(mc.player), ClientGrabSession.currentTetherStrain);
+double load = ClientGrabSession.smoothAppliedLoad;
 double threshold = Math.max(0.15, ClientConfig.INSTANCE.visualShakeThreshold);
 if (load > threshold) {
 double strainFactor = Mth.clamp((load - threshold) / Math.max(0.1, 1.0 - threshold), 0.0, 1.0);

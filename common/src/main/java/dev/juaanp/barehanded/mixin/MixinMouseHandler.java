@@ -22,6 +22,7 @@ private void barehanded$onScroll(long windowPointer, double xOffset, double yOff
             && Double.isFinite(yOffset)
             && yOffset != 0.0) {
         double amount = (yOffset > 0 ? 0.5 : -0.5) * ClientConfig.INSTANCE.scrollDistanceSensitivity;
+        ClientGrabSession.recordDistanceInput(Math.abs(amount));
         Services.NETWORK.sendAdjustDistance(amount);
         ci.cancel();
     }

@@ -34,10 +34,17 @@ private double barehanded$applyCameraPhysics(LocalPlayer player, double deltaRot
     if (!Double.isFinite(deltaRot)) return 0.0;
 
     if (RotationInputHandler.handleRotation(isYaw ? deltaRot : 0.0, isYaw ? 0.0 : deltaRot)) {
+        if (ClientGrabSession.isHoldingGrab && Math.abs(deltaRot) >= 0.001) {
+            ClientGrabSession.recordRotateInput(Math.abs(deltaRot));
+        }
         return 0.0;
     }
 
     if (Math.abs(deltaRot) < 0.001) return deltaRot;
+
+    if (ClientGrabSession.isHoldingGrab) {
+        ClientGrabSession.recordTurnInput(Math.abs(deltaRot));
+    }
 
     double encumbrance = ClientGrabSession.getEffectiveEncumbranceRatio(player);
     if (encumbrance > 0.0 && ServerConfig.INSTANCE.maxCameraPenalty > 0.0) {

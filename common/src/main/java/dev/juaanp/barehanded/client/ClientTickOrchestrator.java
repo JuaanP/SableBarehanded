@@ -153,7 +153,8 @@ if (isActionDown(KeyBindings.PULL_KEY)) distanceDelta -= ClientConfig.INSTANCE.s
 if (isActionDown(KeyBindings.PUSH_KEY)) distanceDelta += ClientConfig.INSTANCE.scrollDistanceSensitivity * 0.25;
 if (distanceDelta != 0.0) {
 dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerPullPushImpulse(distanceDelta);
-Services.NETWORK.sendAdjustDistance(distanceDelta);
+ClientGrabSession.recordDistanceInput(Math.abs(distanceDelta));
+            Services.NETWORK.sendAdjustDistance(distanceDelta);
 }
 }
 
@@ -407,6 +408,7 @@ ClientInputTracker.grabToggleActive = false;
                 && (isRotateKeyDown || snapStateChanged || ClientInputTracker.pendingYaw != 0.0 || ClientInputTracker.pendingPitch != 0.0)) {
             boolean useCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isAltDown;
             float snapAngle = ClientInputTracker.getActiveSnapAngleDegrees();
+            ClientGrabSession.recordRotateInput(Math.hypot(ClientInputTracker.pendingYaw, ClientInputTracker.pendingPitch));
             Services.NETWORK.sendRotateGrab(ClientInputTracker.pendingYaw, ClientInputTracker.pendingPitch, useCenter, snapAngle);
 
             ClientInputTracker.pendingYaw = 0.0;
