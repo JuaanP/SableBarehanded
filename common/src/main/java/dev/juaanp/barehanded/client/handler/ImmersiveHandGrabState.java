@@ -225,6 +225,10 @@ public static boolean hasCachedReleasePair() {
 return lastResolvedPair != null && ClientRenderState.lastFirstPersonEase > 0.001F;
 }
 
+public static ResolvedHandPair getLastResolvedPair() {
+return lastResolvedPair;
+}
+
 public static void reset() {
 LEFT_TRACK.reset();
 RIGHT_TRACK.reset();
@@ -746,7 +750,7 @@ if (targetSubLevel != null && pose == null) {
 return lastResolvedPair;
 }
 long nowNanos = System.nanoTime();
-BlockPos pivotBlock = BlockPos.containing(localPivot.x, localPivot.y, localPivot.z);
+BlockPos pivotBlock = isAssembly ? ClientAssemblyTracker.assemblyTargetPos : ImmersiveHandAnchorSolver.resolveGrabbedBlockPos(shapeLevel, localPivot);
 long gameTime = mc.level.getGameTime();
 boolean sessionChanged = (sessionKey == null ? cachedSubLevelId != null : !sessionKey.equals(cachedSubLevelId))
 || (isAssembly != cachedIsAssembly);
@@ -770,12 +774,12 @@ cachedSubLevelId = sessionKey;
 cachedAnchorCenterBlock = pivotBlock;
 cachedIsAssembly = isAssembly;
 cachedGameTime = gameTime;
-cachedBoxes = isAssembly && targetSubLevel == null
+cachedBoxes = isAssembly
 ? ImmersiveHandAnchorSolver.collectWorldBlockSurfaceBoxes(shapeLevel, pivotBlock)
 : ImmersiveHandAnchorSolver.collectSubLevelSurfaceBoxes(targetSubLevel, localPivot);
 } else if (gameTime - cachedGameTime >= BOX_CACHE_REFRESH_TICKS || gameTime < cachedGameTime) {
 cachedGameTime = gameTime;
-cachedBoxes = isAssembly && targetSubLevel == null
+cachedBoxes = isAssembly
 ? ImmersiveHandAnchorSolver.collectWorldBlockSurfaceBoxes(shapeLevel, pivotBlock)
 : ImmersiveHandAnchorSolver.collectSubLevelSurfaceBoxes(targetSubLevel, localPivot);
 }
@@ -813,17 +817,18 @@ Vec3 up = right.cross(forward).normalize();
 double scale = Math.max(0.1, player.getScale());
 Vec3 leftShoulder = eyePos.add(right.scale(-0.34 * scale)).add(up.scale(-0.36 * scale)).add(forward.scale(-0.14 * scale));
 Vec3 rightShoulder = eyePos.add(right.scale(0.34 * scale)).add(up.scale(-0.36 * scale)).add(forward.scale(-0.14 * scale));
+Vector3d anchorSolvePivot = ImmersiveHandAnchorSolver.computeBoxesCenter(cachedBoxes, localPivot);
 boolean leftValid = LEFT_TRACK.initialized && LEFT_TRACK.targetAnchor != null
 && ImmersiveHandAnchorSolver.isAnchorStillComfortable(
-LEFT_TRACK.targetAnchor, shapeLevel, localPivot, pose, -1.0, forward, right
+LEFT_TRACK.targetAnchor, shapeLevel, pivotBlock, anchorSolvePivot, pose, -1.0, forward, right
 );
 boolean rightValid = RIGHT_TRACK.initialized && RIGHT_TRACK.targetAnchor != null
 && ImmersiveHandAnchorSolver.isAnchorStillComfortable(
-RIGHT_TRACK.targetAnchor, shapeLevel, localPivot, pose, 1.0, forward, right
+RIGHT_TRACK.targetAnchor, shapeLevel, pivotBlock, anchorSolvePivot, pose, 1.0, forward, right
 );
 if (!leftValid || !rightValid) {
 ImmersiveHandAnchorSolver.SolvedPair solved = ImmersiveHandAnchorSolver.solveAnchors(
-cachedBoxes, localPivot, pose, forward, right, up, leftShoulder, rightShoulder
+cachedBoxes, anchorSolvePivot, pose, shapeLevel, pivotBlock, forward, right, up, leftShoulder, rightShoulder
 );
 if (solved != null) {
 if (!leftValid) {

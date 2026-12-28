@@ -17,9 +17,11 @@ public abstract class MixinLivingEntity {
 @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true, ordinal = 0)
 private Vec3 barehanded$modifyTravelInput(Vec3 movementInput) {
     if ((Object) this instanceof LocalPlayer player) {
-        if (ClientAssemblyTracker.isActive() && !ClientGrabSession.isHoldingGrab
-                && ServerConfig.INSTANCE.enableEncumbrance
-                && !player.isCreative() && !player.isSpectator()) {
+        if (ClientAssemblyTracker.isActive() && !ClientGrabSession.isHoldingGrab && !player.isSpectator()) {
+            movementInput = ClientAssemblyTracker.constrainMovementInput(player, movementInput);
+            if (!ServerConfig.INSTANCE.enableEncumbrance || player.isCreative()) {
+                return movementInput;
+            }
             double movementScale = 1.0 - ServerConfig.INSTANCE.maxMovementPenalty;
             movementScale = Mth.clamp(movementScale, ServerConfig.INSTANCE.minSpeedWhileGrabbing, 1.0);
 

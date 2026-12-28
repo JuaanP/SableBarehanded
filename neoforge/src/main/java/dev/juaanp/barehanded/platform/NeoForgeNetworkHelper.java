@@ -77,13 +77,13 @@ public void broadcastSyncConfig(net.minecraft.server.MinecraftServer server, Str
 }
 
 @Override
-public void sendAssemblyStateToServer(boolean active) {
-    PacketDistributor.sendToServer(new AssemblyStateC2SPacket(active));
+public void sendAssemblyStateToServer(boolean active, float pullIntensity, float chargeProgress, boolean hasTargetPos, net.minecraft.core.BlockPos targetPos) {
+    PacketDistributor.sendToServer(new AssemblyStateC2SPacket(active, pullIntensity, chargeProgress, hasTargetPos, targetPos));
 }
 
 @Override
-public void broadcastAssemblyStateToTrackers(net.minecraft.server.level.ServerPlayer player, boolean active) {
-    PacketDistributor.sendToPlayersTrackingEntity(player, new AssemblyStateS2CPacket(player.getId(), active));
+public void broadcastAssemblyStateToTrackers(net.minecraft.server.level.ServerPlayer player, boolean active, float pullIntensity, float chargeProgress, boolean hasTargetPos, net.minecraft.core.BlockPos targetPos) {
+    PacketDistributor.sendToPlayersTrackingEntity(player, new AssemblyStateS2CPacket(player.getId(), active, pullIntensity, chargeProgress, hasTargetPos, targetPos));
 }
 
 @Override

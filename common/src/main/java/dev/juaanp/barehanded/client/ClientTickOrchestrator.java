@@ -29,6 +29,10 @@ public class ClientTickOrchestrator {
     private static Player lastPlayer = null;
     private static boolean wasDisassembleKeyDown = false;
     private static boolean wasAssemblingLastTick = false;
+    private static float lastSentPullIntensity = -1.0F;
+    private static float lastSentChargeProgress = -1.0F;
+    private static int ticksSinceAssemblySync = 0;
+    private static net.minecraft.core.BlockPos lastSentAssemblyTarget = null;
     private static boolean wasAltDownLastTick = false;
 private static boolean wasShoveKeyDown = false;
 
@@ -421,9 +425,30 @@ Services.NETWORK.sendDisassembleRequest(isAltDown);
 }
 wasDisassembleKeyDown = isDisassembleKeyDown;
         boolean currentAssemblyState = ClientAssemblyTracker.isActive();
-        if (currentAssemblyState != wasAssemblingLastTick) {
-            Services.NETWORK.sendAssemblyStateToServer(currentAssemblyState);
-            wasAssemblingLastTick = currentAssemblyState;
+        if (currentAssemblyState) {
+            float pull = Float.isFinite(ClientAssemblyTracker.smoothPullIntensity) ? Math.max(0.0F, Math.min(1.0F, ClientAssemblyTracker.smoothPullIntensity)) : 0.0F;
+            float maxTicks = Math.max(1.0F, (float) ClientAssemblyTracker.currentRequiredAssemblyTicks);
+            float charge = Math.max(0.0F, Math.min(1.0F, (float) ClientAssemblyTracker.assemblyChargeTicks / maxTicks));
+            ticksSinceAssemblySync++;
+            boolean hasTarget = ClientAssemblyTracker.assemblyTargetPos != null && ClientAssemblyTracker.assemblySubLevel == null;
+            net.minecraft.core.BlockPos targetPos = hasTarget ? ClientAssemblyTracker.assemblyTargetPos : net.minecraft.core.BlockPos.ZERO;
+            boolean targetChanged = hasTarget ? !targetPos.equals(lastSentAssemblyTarget) : lastSentAssemblyTarget != null;
+            if (!wasAssemblingLastTick || targetChanged || Math.abs(pull - lastSentPullIntensity) >= 0.05F || Math.abs(charge - lastSentChargeProgress) >= 0.05F || ticksSinceAssemblySync >= 10) {
+                Services.NETWORK.sendAssemblyStateToServer(true, pull, charge, hasTarget, targetPos);
+                lastSentPullIntensity = pull;
+                lastSentChargeProgress = charge;
+                lastSentAssemblyTarget = hasTarget ? targetPos : null;
+                ticksSinceAssemblySync = 0;
+            }
+            wasAssemblingLastTick = true;
+        } else if (wasAssemblingLastTick) {
+            Services.NETWORK.sendAssemblyStateToServer(false, 0.0F, 0.0F, false, net.minecraft.core.BlockPos.ZERO);
+            wasAssemblingLastTick = false;
+            lastSentPullIntensity = -1.0F;
+            lastSentChargeProgress = -1.0F;
+            lastSentAssemblyTarget = null;
+            ticksSinceAssemblySync = 0;
         }
+        dev.juaanp.barehanded.client.handler.AssemblyParticleHandler.tickRemoteAssemblyParticles(mc);
     }
 }

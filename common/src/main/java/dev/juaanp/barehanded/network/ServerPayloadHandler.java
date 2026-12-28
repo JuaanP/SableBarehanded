@@ -381,7 +381,12 @@ net.minecraft.sounds.SoundSource.PLAYERS, 0.14f + charge * 0.16f, 0.58f + charge
      */
     public static void handleAssemblyState(ServerPlayer player, AssemblyStateC2SPacket packet) {
         if (player == null || packet == null) return;
-        Services.NETWORK.broadcastAssemblyStateToTrackers(player, packet.active());
+        boolean active = packet.active() && !player.isRemoved() && !player.isDeadOrDying();
+        float pull = active && Float.isFinite(packet.pullIntensity()) ? Math.max(0.0F, Math.min(1.0F, packet.pullIntensity())) : 0.0F;
+        float charge = active && Float.isFinite(packet.chargeProgress()) ? Math.max(0.0F, Math.min(1.0F, packet.chargeProgress())) : 0.0F;
+        boolean hasTarget = active && packet.hasTargetPos() && packet.targetPos() != null && player.blockPosition().distSqr(packet.targetPos()) <= 64.0;
+        net.minecraft.core.BlockPos targetPos = hasTarget ? packet.targetPos() : net.minecraft.core.BlockPos.ZERO;
+        Services.NETWORK.broadcastAssemblyStateToTrackers(player, active, pull, charge, hasTarget, targetPos);
     }
 
     /**

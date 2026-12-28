@@ -18,8 +18,10 @@ void sendSyncGrabState(Player player, double mass, UUID subLevelId, Vector3d loc
 void sendPhysicsPlaceRequest(BlockPos pos, net.minecraft.core.Direction face, boolean isMainHand);
 void sendUpdateServerConfig(String json);
 void broadcastSyncConfig(net.minecraft.server.MinecraftServer server, String json);
-void sendAssemblyStateToServer(boolean active);
-void broadcastAssemblyStateToTrackers(net.minecraft.server.level.ServerPlayer player, boolean active);
+default void sendAssemblyStateToServer(boolean active) { sendAssemblyStateToServer(active, 0.0F, 0.0F, false, net.minecraft.core.BlockPos.ZERO); }
+    default void sendAssemblyStateToServer(boolean active, float pullIntensity, float chargeProgress) { sendAssemblyStateToServer(active, pullIntensity, chargeProgress, false, net.minecraft.core.BlockPos.ZERO); }
+    void sendAssemblyStateToServer(boolean active, float pullIntensity, float chargeProgress, boolean hasTargetPos, net.minecraft.core.BlockPos targetPos);
+void broadcastAssemblyStateToTrackers(net.minecraft.server.level.ServerPlayer player, boolean active, float pullIntensity, float chargeProgress, boolean hasTargetPos, net.minecraft.core.BlockPos targetPos);
 void sendAdjustDistance(double amount);
 void sendAltStateToServer(boolean isAltDown);
 void sendDisassembleRequest(boolean isAltDown);
