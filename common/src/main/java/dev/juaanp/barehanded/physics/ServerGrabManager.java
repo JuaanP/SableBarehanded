@@ -192,7 +192,23 @@ if (!linVel.isFinite()) { linVel.zero(); modified = true; }
 if (!angVel.isFinite()) { angVel.zero(); modified = true; }
 double maxLin = ServerConfig.INSTANCE.maxReleaseLinearSpeed;
 double maxAng = ServerConfig.INSTANCE.maxReleaseAngularSpeed;
-if (player != null && player.isShiftKeyDown()) {
+if (session.stickyBlockKind != 0 && player != null && !GrabSession.hasSuperStrength(player)) {
+linVel.mul(0.22);
+angVel.mul(0.30);
+maxLin *= 0.30;
+maxAng *= 0.35;
+modified = true;
+if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+boolean isHoney = session.stickyBlockKind == 2;
+sl.playSound(null, player.blockPosition(),
+isHoney ? net.minecraft.sounds.SoundEvents.HONEY_BLOCK_SLIDE : net.minecraft.sounds.SoundEvents.SLIME_BLOCK_STEP,
+net.minecraft.sounds.SoundSource.BLOCKS, 0.32f, 0.85f + sl.random.nextFloat() * 0.25f);
+Vector3d wp = session.subLevel.logicalPose().transformPosition(new Vector3d(session.localPivot));
+sl.sendParticles(
+isHoney ? net.minecraft.core.particles.ParticleTypes.DRIPPING_HONEY : net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
+wp.x, wp.y, wp.z, 4, 0.18, 0.18, 0.18, 0.03);
+}
+} else if (player != null && player.isShiftKeyDown()) {
 linVel.mul(0.25);
 angVel.mul(0.25);
 maxLin *= 0.35;

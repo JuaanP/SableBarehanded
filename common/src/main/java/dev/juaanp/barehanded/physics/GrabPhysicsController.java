@@ -586,42 +586,52 @@ grab.containerRattleCooldownTicks--;
 }
 double curLinSpeed = grab.subLevel.latestLinearVelocity != null && grab.subLevel.latestLinearVelocity.isFinite()
 ? grab.subLevel.latestLinearVelocity.length() : 0.0;
-if (grab.lastLinearSpeed >= 4.0 && (grab.lastLinearSpeed - curLinSpeed) >= 3.2 && grab.slamSoundCooldownTicks <= 0) {
+if (grab.lastLinearSpeed >= 4.8 && (grab.lastLinearSpeed - curLinSpeed) >= 3.8 && grab.slamSoundCooldownTicks <= 0) {
 dev.juaanp.barehanded.util.SubLevelMaterialHelper.playMaterialImpactSound(
 grab.subLevel,
 new Vec3(currentActualGrabBlockPos.x, currentActualGrabBlockPos.y, currentActualGrabBlockPos.z),
 grab.lastLinearSpeed, grab.localPivot, true);
-grab.slamSoundCooldownTicks = 8;
+grab.slamSoundCooldownTicks = 18 + (player.level() != null ? player.level().random.nextInt(10) : 4);
 }
-if (grab.containsContainerBlock && grab.containerRattleCooldownTicks <= 0
+if (grab.containerKind != 0 && grab.containerRattleCooldownTicks <= 0
 && ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() != null
-&& (Math.abs(grab.lastLinearSpeed - curLinSpeed) >= 2.2 || grab.smoothedAngularSpeed >= 5.5)) {
-float rattleVol = (float) Mth.clamp(0.12 + Math.abs(grab.lastLinearSpeed - curLinSpeed) * 0.025, 0.12, 0.22);
-float rattlePitch = 0.80f + (float) ((player.level().getGameTime() % 5) * 0.03f);
-player.level().playSound(null, player.blockPosition(),
-net.minecraft.sounds.SoundEvents.BARREL_CLOSE,
+&& (Math.abs(grab.lastLinearSpeed - curLinSpeed) >= 3.6 || grab.smoothedAngularSpeed >= 7.5)) {
+var rng = player.level().random;
+float rattleVol = (float) Mth.clamp(0.06 + Math.abs(grab.lastLinearSpeed - curLinSpeed) * 0.014, 0.06, 0.12);
+float rattlePitch = 0.72f + rng.nextFloat() * 0.42f;
+net.minecraft.sounds.SoundEvent rattleSound = grab.containerKind == 2
+? net.minecraft.sounds.SoundEvents.SHULKER_BOX_CLOSE
+: (rng.nextBoolean() ? net.minecraft.sounds.SoundEvents.WOOD_STEP : net.minecraft.sounds.SoundEvents.BARREL_CLOSE);
+player.level().playSound(null, player.blockPosition(), rattleSound,
 net.minecraft.sounds.SoundSource.BLOCKS, rattleVol, rattlePitch);
-grab.containerRattleCooldownTicks = 14;
+grab.containerRattleCooldownTicks = 34 + rng.nextInt(26);
 }
 grab.lastLinearSpeed = curLinSpeed;
 if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && grab.ambientEmitters.length > 0
-&& (++grab.ambientParticleTicker % 5 == 0) && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+&& player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+if (grab.ambientParticleTicker > 0) {
+grab.ambientParticleTicker--;
+} else {
+var rng = sl.random;
+grab.ambientParticleTicker = 14 + rng.nextInt(14);
 for (GrabSession.AmbientEmitter em : grab.ambientEmitters) {
+if (rng.nextFloat() > 0.60f) continue;
 Vector3d wp = grab.subLevel.logicalPose().transformPosition(new Vector3d(em.localX(), em.localY(), em.localZ()));
+double ox = (rng.nextDouble() - 0.5) * 0.14;
+double oz = (rng.nextDouble() - 0.5) * 0.14;
 if (em.kind() == 1) {
-sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, wp.x, wp.y, wp.z, 1, 0.06, 0.04, 0.06, 0.01);
-if (grab.ambientParticleTicker % 15 == 0) {
-sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, wp.x, wp.y - 0.15, wp.z, 1, 0.08, 0.04, 0.08, 0.005);
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, wp.x + ox, wp.y, wp.z + oz, 1, 0.04, 0.03, 0.04, 0.008);
+if (rng.nextFloat() < 0.30f) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, wp.x + ox, wp.y - 0.14, wp.z + oz, 1, 0.05, 0.03, 0.05, 0.004);
 }
 } else if (em.kind() == 2) {
-sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, wp.x, wp.y, wp.z, 1, 0.02, 0.02, 0.02, 0.004);
-if (grab.ambientParticleTicker % 10 == 0) {
-sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, wp.x, wp.y + 0.05, wp.z, 1, 0.02, 0.02, 0.02, 0.006);
-}
+sl.sendParticles(rng.nextBoolean() ? net.minecraft.core.particles.ParticleTypes.FLAME : net.minecraft.core.particles.ParticleTypes.SMOKE,
+wp.x + ox * 0.5, wp.y, wp.z + oz * 0.5, 1, 0.02, 0.02, 0.02, 0.004);
 } else if (em.kind() == 3) {
-sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, wp.x, wp.y, wp.z, 1, 0.02, 0.02, 0.02, 0.004);
-} else if (em.kind() == 4 && grab.ambientParticleTicker % 15 == 0) {
-sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRIPPING_OBSIDIAN_TEAR, wp.x, wp.y - 0.3, wp.z, 1, 0.18, 0.12, 0.18, 0.0);
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, wp.x + ox * 0.5, wp.y, wp.z + oz * 0.5, 1, 0.02, 0.02, 0.02, 0.004);
+} else if (em.kind() == 4 && rng.nextFloat() < 0.45f) {
+sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRIPPING_OBSIDIAN_TEAR, wp.x + ox, wp.y - 0.28, wp.z + oz, 1, 0.14, 0.10, 0.14, 0.0);
+}
 }
 }
 }

@@ -25,8 +25,8 @@ All notable changes to this project will be documented in this file.
 - **Entity Attributes:** Registered barehanded:grab_strength, barehanded:grab_reach, and barehanded:max_disassemble_blocks on players via MixinPlayer.createAttributes.
 - **Admin & Utility Commands:** Added /barehanded reload, /barehanded drop <targets>, /barehanded superstrength <targets> [enabled], and /barehanded inspect [target].
 - **Quick Config Presets:** Added VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, and SMP_SAFE presets at the top of Server Settings, with automatic config migrations for barehanded-server.json (v22 -> v23) and barehanded-client.json (v13 -> v14).
-- **Material-Aware Audio, Container Rattle & Fluid Splashes:** Samples held block SoundType for mass/velocity-scaled grab, gentle set-down, and slam sounds with dust particles; plays subtle wood creaks when jolting chests, barrels, or shulker boxes; and triggers water splash or lava sizzle audio, particles, and underwater drag.
-- **Fragile Block Shattering on Hard Throws:** High-speed thrown impacts can shatter glass, glass panes, ice, and decorated pots with sound and particles (enableFragileThrowShatter).
+- **Material-Aware Audio, Sticky Blocks & Fluid Splashes:** Samples held block SoundType with randomized pitch, volume, and sound-event variation for grab, set-down, and slam cues with restrained dust bursts; plays subtle, varied rattle cues when jolting non-empty chests, barrels, or shulker boxes; makes slime and honey blocks stick to your hands on throw attempts with squelch audio and particles; and triggers water splash or lava sizzle audio, particles, and underwater drag.
+- **Fragile Block Shattering on Hard Throws:** High-speed thrown impacts can shatter glass, glass panes, ice, decorated pots, and flower pots with loud shatter audio and full break particle bursts, and slamming decorated or flower pots also shatters them so Q keybind disassembly is required to set them down safely (enableFragileThrowShatter).
 - **Carryable Ambient Particles & Fatigue Cues:** Carried lit campfires, torches, soul torches/lanterns, candles, furnaces, and crying obsidian emit trailing particles; carrying near max capacity adds weighty walk bob and subtle low-hunger effort cues.
 - **Survival Potion Effects & Surface-Rest Assist:** Weakness reduces lifting strength, Haste and Mining Fatigue scale assembly speed, and gentle floor-proximity damping helps crates and furniture settle smoothly without bouncing.
 - **Cooperative Latch Feedback & Safety Cleanup:** Co-lifters trigger a tactile latch cue and immediately re-sync reduced effective mass so hand-shake strain eases; teleports, dimension/portal changes, sleeping, and heavy ladder climbing release grabs cleanly, and underwater throws have realistic drag.
@@ -34,7 +34,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - **Always Two-Handed Carry:** Removed the one-handed light carry mode so Immersive Hands always uses both hands when grabbing.
-- **Barrel Fast-Lifting:** Barrels (vanilla and modded c:barrels) now fast-lift just like chests instead of requiring full break-time charging.
+- **Expanded Fast-Lifting:** Barrels (vanilla and modded c:barrels), beehives, bee nests, shulker boxes, jukeboxes, flower pots, lanterns, cakes, pumpkins, melons, TNT, hay bales, composters, note blocks, slime blocks, and honey blocks now fast-lift just like chests instead of requiring full break-time charging.
 - **Walking Carry Feel:** Held objects now stay at a steady distance while walking without lunging on small steps or jumps.
 - **Rotation Feedback:** Replaced the snap-step UI button click with the velocity-gated wind swoosh sound.
 - **Removed Unused Client Audio Toggle:** Removed the unused enableTactileClientAudio option from Client > HUD (all tactile audio is governed by enableTactileAudioAndParticles under Server > Grab).

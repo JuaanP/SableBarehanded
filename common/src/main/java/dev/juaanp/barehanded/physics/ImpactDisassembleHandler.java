@@ -108,8 +108,13 @@ calculatedVelocities.put(subLevelId, new Vector3d(currentVelocity));
     }
 
 if (!(player.level() instanceof ServerLevel level)) return false;
-    double rotTol = ServerConfig.INSTANCE.impactRotationTolerance;
-    double posTol = ServerConfig.INSTANCE.impactPositionTolerance;
+if (dev.juaanp.barehanded.util.SubLevelMaterialHelper.tryShatterPotsOnSlam(subLevel) == 2) {
+ServerGrabManager.stopGrabbing(player.getUUID());
+cleanup(subLevel.getUniqueId());
+return true;
+}
+double rotTol = ServerConfig.INSTANCE.impactRotationTolerance;
+double posTol = ServerConfig.INSTANCE.impactPositionTolerance;
 
     if (grab.isAltDown) {
         for (ServerSubLevel targetShip : DisassembleHandler.findTargetSubLevels(level, subLevel)) {

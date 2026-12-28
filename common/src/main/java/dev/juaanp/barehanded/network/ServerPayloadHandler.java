@@ -139,6 +139,26 @@ mass /= lifters;
 }
 float charge = Float.isFinite(packet.chargeRatio()) ? Mth.clamp(packet.chargeRatio(), 0.0f, 1.0f) : 0.0f;
 boolean superStrength = GrabSession.hasSuperStrength(player);
+if (grab.stickyBlockKind != 0 && !superStrength) {
+Vec3 look = player.getLookAngle().normalize();
+double tugSpeed = 1.6 + 1.8 * charge;
+grab.pipeline.wakeUp(subLevel);
+grab.pipeline.addLinearAndAngularVelocity(subLevel,
+new Vector3d(look.x * tugSpeed, look.y * tugSpeed + 0.15, look.z * tugSpeed),
+new Vector3d(0.0, 0.0, 0.0));
+if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+boolean isHoney = grab.stickyBlockKind == 2;
+float pitch = (isHoney ? 0.85f : 0.78f) + sl.random.nextFloat() * 0.30f;
+sl.playSound(null, player.blockPosition(),
+isHoney ? net.minecraft.sounds.SoundEvents.HONEY_BLOCK_SLIDE : net.minecraft.sounds.SoundEvents.SLIME_BLOCK_FALL,
+net.minecraft.sounds.SoundSource.BLOCKS, 0.55f + charge * 0.25f, pitch);
+Vector3d wp = subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+sl.sendParticles(
+isHoney ? net.minecraft.core.particles.ParticleTypes.DRIPPING_HONEY : net.minecraft.core.particles.ParticleTypes.ITEM_SLIME,
+wp.x, wp.y, wp.z, 6 + (int) (charge * 6), 0.22, 0.22, 0.22, 0.05);
+}
+return;
+}
 double maxCap = Math.max(1.0, dev.juaanp.barehanded.util.EncumbranceHelper.getMaxCapacity(player));
 double objectWeight = mass * ServerConfig.INSTANCE.physicsGravity;
 double weightRatio = superStrength ? 0.0 : Mth.clamp(objectWeight / maxCap, 0.0, 2.0);

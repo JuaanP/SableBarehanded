@@ -58,11 +58,13 @@ public static void playMaterialGrabSound(ServerSubLevel subLevel, Player player,
     BlockState state = getSampleBlockState(subLevel, localPivot);
     if (state == null) return;
     SoundType soundType = state.getSoundType();
+    var rand = level.random;
     double mass = subLevel.getMassTracker() != null ? subLevel.getMassTracker().getMass() : 10.0;
     float massNorm = (float) Mth.clamp(Math.log1p(Math.max(0.0, mass)) / 6.0, 0.0, 1.0);
-    float vol = Mth.lerp(massNorm, 0.20f, 0.42f);
-    float pitch = Mth.lerp(massNorm, 1.05f, 0.72f) * soundType.getPitch();
-    level.playSound(null, player.blockPosition(), soundType.getStepSound(), SoundSource.BLOCKS, vol, Mth.clamp(pitch, 0.45f, 1.5f));
+    float vol = Mth.lerp(massNorm, 0.18f, 0.36f) * (0.85f + rand.nextFloat() * 0.28f);
+    float pitch = Mth.lerp(massNorm, 1.06f, 0.72f) * soundType.getPitch() * (0.88f + rand.nextFloat() * 0.24f);
+    SoundEvent sound = rand.nextBoolean() ? soundType.getStepSound() : soundType.getHitSound();
+    level.playSound(null, player.blockPosition(), sound, SoundSource.BLOCKS, vol, Mth.clamp(pitch, 0.45f, 1.5f));
 }
 
 public static void playMaterialImpactSound(ServerSubLevel subLevel, Vec3 worldPos, double impactSpeed, Vector3d localPivot, boolean spawnParticles) {
@@ -72,22 +74,28 @@ public static void playMaterialImpactSound(ServerSubLevel subLevel, Vec3 worldPo
     BlockState state = getSampleBlockState(subLevel, localPivot);
     if (state == null) return;
     SoundType soundType = state.getSoundType();
+    var rand = level.random;
     double mass = subLevel.getMassTracker() != null ? subLevel.getMassTracker().getMass() : 10.0;
-    float speedNorm = (float) Mth.clamp((impactSpeed - 1.0) / 8.0, 0.0, 1.0);
+    float speedNorm = (float) Mth.clamp((impactSpeed - 1.2) / 8.5, 0.0, 1.0);
     float massNorm = (float) Mth.clamp(Math.log1p(Math.max(0.0, mass)) / 6.0, 0.0, 1.0);
-    boolean hardImpact = impactSpeed >= 3.2;
-    SoundEvent sound = hardImpact ? soundType.getFallSound() : soundType.getPlaceSound();
-    float vol = Mth.lerp(speedNorm, 0.16f, 0.65f) * Mth.lerp(massNorm, 0.75f, 1.15f);
-    float pitch = Mth.lerp(massNorm, 1.02f, 0.65f) * soundType.getPitch();
+    boolean hardImpact = impactSpeed >= 3.8;
+    SoundEvent sound;
+    if (hardImpact) {
+        sound = rand.nextInt(3) == 0 ? soundType.getHitSound() : soundType.getFallSound();
+    } else {
+        sound = rand.nextBoolean() ? soundType.getPlaceSound() : soundType.getStepSound();
+    }
+    float vol = Mth.lerp(speedNorm, 0.14f, 0.56f) * Mth.lerp(massNorm, 0.75f, 1.12f) * (0.82f + rand.nextFloat() * 0.32f);
+    float pitch = Mth.lerp(massNorm, 1.02f, 0.65f) * soundType.getPitch() * (0.84f + rand.nextFloat() * 0.30f);
     level.playSound(null, worldPos.x, worldPos.y, worldPos.z, sound, SoundSource.BLOCKS,
-            Mth.clamp(vol, 0.12f, 0.85f), Mth.clamp(pitch, 0.42f, 1.45f));
-if (spawnParticles && hardImpact) {
-int count = (int) Mth.clamp(4 + speedNorm * 10 + massNorm * 6, 4, 18);
-level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-worldPos.x, worldPos.y, worldPos.z, count, 0.28, 0.18, 0.28, 0.08);
+            Mth.clamp(vol, 0.10f, 0.78f), Mth.clamp(pitch, 0.42f, 1.48f));
+    if (spawnParticles && hardImpact) {
+        int count = (int) Mth.clamp(3 + speedNorm * 5 + massNorm * 3 + rand.nextInt(3) - 1, 3, 11);
+        double spread = 0.22 + rand.nextDouble() * 0.16;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                worldPos.x, worldPos.y, worldPos.z, count, spread, 0.14 + rand.nextDouble() * 0.08, spread, 0.05 + rand.nextDouble() * 0.04);
+    }
 }
-}
-
 
 public static int getFluidState(ServerSubLevel subLevel) {
     if (subLevel == null || subLevel.isRemoved() || subLevel.boundingBox() == null) return 0;
@@ -134,49 +142,94 @@ private static boolean isFragileBlock(BlockState state) {
             || blk == net.minecraft.world.level.block.Blocks.ICE
             || blk == net.minecraft.world.level.block.Blocks.FROSTED_ICE
             || blk instanceof net.minecraft.world.level.block.StainedGlassBlock
-            || blk instanceof net.minecraft.world.level.block.StainedGlassPaneBlock
-            || blk instanceof net.minecraft.world.level.block.TintedGlassBlock
-            || blk instanceof net.minecraft.world.level.block.DecoratedPotBlock;
+|| blk instanceof net.minecraft.world.level.block.StainedGlassPaneBlock
+|| blk instanceof net.minecraft.world.level.block.TintedGlassBlock
+|| isPotBlock(state);
+}
+
+private static boolean isPotBlock(BlockState state) {
+if (state == null || state.isAir()) return false;
+var blk = state.getBlock();
+return blk instanceof net.minecraft.world.level.block.DecoratedPotBlock
+|| blk instanceof net.minecraft.world.level.block.FlowerPotBlock;
+}
+
+private static void shatterBlockAt(ServerSubLevel subLevel, ServerLevel sl, BlockPos targetPos, BlockState state) {
+Vector3d wp = subLevel.logicalPose().transformPosition(new Vector3d(targetPos.getX() + 0.5, targetPos.getY() + 0.5, targetPos.getZ() + 0.5));
+sl.setBlock(targetPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+var rand = sl.random;
+SoundEvent shatterSound = isPotBlock(state)
+? net.minecraft.sounds.SoundEvents.DECORATED_POT_SHATTER
+: net.minecraft.sounds.SoundEvents.GLASS_BREAK;
+sl.levelEvent(2001, BlockPos.containing(wp.x, wp.y, wp.z), net.minecraft.world.level.block.Block.getId(state));
+sl.playSound(null, wp.x, wp.y, wp.z, shatterSound, SoundSource.BLOCKS, 1.4f, 0.88f + rand.nextFloat() * 0.24f);
+sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), wp.x, wp.y, wp.z, 36, 0.38, 0.38, 0.38, 0.24);
+sl.sendParticles(ParticleTypes.POOF, wp.x, wp.y, wp.z, 6, 0.22, 0.22, 0.22, 0.06);
+}
+
+public static int tryShatterPotsOnSlam(ServerSubLevel subLevel) {
+if (!ServerConfig.INSTANCE.enableFragileThrowShatter || subLevel == null || subLevel.isRemoved()) return 0;
+if (subLevel.getPlot() == null) return 0;
+ServerLevel sl = subLevel.getLevel();
+if (sl == null) return 0;
+int checked = 0;
+int shattered = 0;
+int remainingNonAir = 0;
+BlockPos.MutableBlockPos iter = new BlockPos.MutableBlockPos();
+for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
+if (chunk == null || chunk.getBoundingBox() == null) continue;
+BoundingBox3ic b = chunk.getBoundingBox();
+int bx = chunk.getPos().getMinBlockX();
+int bz = chunk.getPos().getMinBlockZ();
+for (int x = b.minX(); x <= b.maxX(); x++) {
+for (int y = b.minY(); y <= b.maxY(); y++) {
+for (int z = b.minZ(); z <= b.maxZ(); z++) {
+if (++checked > 128) break;
+iter.set(bx + x, y, bz + z);
+BlockState state = sl.getBlockState(iter);
+if (state.isAir()) continue;
+if (shattered < 8 && isPotBlock(state)) {
+shatterBlockAt(subLevel, sl, iter.immutable(), state);
+shattered++;
+} else {
+remainingNonAir++;
+}
+}
+}
+}
+}
+if (shattered == 0) return 0;
+return remainingNonAir == 0 ? 2 : 1;
 }
 
 public static void tryShatterFragileBlocks(ServerSubLevel subLevel, double impactSpeed) {
-    if (!ServerConfig.INSTANCE.enableFragileThrowShatter || impactSpeed < 6.0 || subLevel == null || subLevel.isRemoved()) return;
-    if (subLevel.getPlot() == null) return;
-    ServerLevel sl = subLevel.getLevel();
-    if (sl == null) return;
-    int checked = 0;
-    int shattered = 0;
-    int remainingNonAir = 0;
-    BlockPos.MutableBlockPos iter = new BlockPos.MutableBlockPos();
-    for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
-        if (chunk == null || chunk.getBoundingBox() == null) continue;
-        BoundingBox3ic b = chunk.getBoundingBox();
-        int bx = chunk.getPos().getMinBlockX();
-        int bz = chunk.getPos().getMinBlockZ();
-        for (int x = b.minX(); x <= b.maxX(); x++) {
-            for (int y = b.minY(); y <= b.maxY(); y++) {
-                for (int z = b.minZ(); z <= b.maxZ(); z++) {
-                    if (++checked > 128) break;
-                    iter.set(bx + x, y, bz + z);
-                    BlockState state = sl.getBlockState(iter);
-                    if (state.isAir()) continue;
-                    if (shattered < 8 && isFragileBlock(state)) {
-                        BlockPos targetPos = iter.immutable();
-                        sl.setBlock(targetPos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                        Vector3d wp = subLevel.logicalPose().transformPosition(new Vector3d(targetPos.getX() + 0.5, targetPos.getY() + 0.5, targetPos.getZ() + 0.5));
-                        sl.playSound(null, wp.x, wp.y, wp.z, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.85f, 0.95f);
-                        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), wp.x, wp.y, wp.z, 14, 0.25, 0.25, 0.25, 0.12);
-                        shattered++;
-                    } else {
-                        remainingNonAir++;
-                    }
-                }
-            }
-        }
-    }
-    if (shattered > 0 && remainingNonAir == 0) {
-        
-    }
+if (!ServerConfig.INSTANCE.enableFragileThrowShatter || impactSpeed < 5.0 || subLevel == null || subLevel.isRemoved()) return;
+if (subLevel.getPlot() == null) return;
+ServerLevel sl = subLevel.getLevel();
+if (sl == null) return;
+int checked = 0;
+int shattered = 0;
+BlockPos.MutableBlockPos iter = new BlockPos.MutableBlockPos();
+for (PlotChunkHolder chunk : subLevel.getPlot().getLoadedChunks()) {
+if (chunk == null || chunk.getBoundingBox() == null) continue;
+BoundingBox3ic b = chunk.getBoundingBox();
+int bx = chunk.getPos().getMinBlockX();
+int bz = chunk.getPos().getMinBlockZ();
+for (int x = b.minX(); x <= b.maxX(); x++) {
+for (int y = b.minY(); y <= b.maxY(); y++) {
+for (int z = b.minZ(); z <= b.maxZ(); z++) {
+if (++checked > 128) break;
+iter.set(bx + x, y, bz + z);
+BlockState state = sl.getBlockState(iter);
+if (state.isAir()) continue;
+if (shattered < 8 && isFragileBlock(state)) {
+shatterBlockAt(subLevel, sl, iter.immutable(), state);
+shattered++;
+}
+}
+}
+}
+}
 }
 
 }

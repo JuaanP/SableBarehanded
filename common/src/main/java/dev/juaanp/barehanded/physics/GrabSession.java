@@ -37,7 +37,8 @@ public int ambientParticleTicker = 0;
 public int lastFluidState = 0;
 public int fluidSplashCooldownTicks = 0;
 public int containerRattleCooldownTicks = 0;
-public final boolean containsContainerBlock;
+public final int containerKind;
+public final int stickyBlockKind;
 public final AmbientEmitter[] ambientEmitters;
 
 public record AmbientEmitter(double localX, double localY, double localZ, int kind) {}
@@ -89,11 +90,15 @@ public GrabSession(ServerSubLevel subLevel, float distance, Vector3d localPivot,
     this.desiredGridOrientation.set(initialOrient);
     this.approxRadius = computeApproxRadius(subLevel);
 this.ambientEmitters = collectAmbientEmitters(subLevel);
-this.containsContainerBlock = detectContainerBlock(subLevel);
+int[] traits = detectSubLevelTraits(subLevel);
+this.containerKind = traits[0];
+this.stickyBlockKind = traits[1];
 }
 
-private static boolean detectContainerBlock(ServerSubLevel subLevel) {
-if (subLevel == null || subLevel.getPlot() == null || subLevel.getLevel() == null) return false;
+private static int[] detectSubLevelTraits(ServerSubLevel subLevel) {
+int container = 0;
+int sticky = 0;
+if (subLevel == null || subLevel.getPlot() == null || subLevel.getLevel() == null) return new int[]{0, 0};
 net.minecraft.server.level.ServerLevel sl = subLevel.getLevel();
 net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
 int checked = 0;
@@ -105,16 +110,36 @@ int bz = chunk.getPos().getMinBlockZ();
 for (int x = b.minX(); x <= b.maxX(); x++) {
 for (int y = b.minY(); y <= b.maxY(); y++) {
 for (int z = b.minZ(); z <= b.maxZ(); z++) {
-if (++checked > 128) return false;
+if (++checked > 128) return new int[]{container, sticky};
 pos.set(bx + x, y, bz + z);
 var blk = sl.getBlockState(pos).getBlock();
-if (blk instanceof net.minecraft.world.level.block.ChestBlock
-|| blk instanceof net.minecraft.world.level.block.BarrelBlock
-|| blk instanceof net.minecraft.world.level.block.ShulkerBoxBlock) {
+if (blk instanceof net.minecraft.world.level.block.ShulkerBoxBlock) {
+if (hasContainerItems(sl, pos)) container = 2;
+} else if (container == 0 && (blk instanceof net.minecraft.world.level.block.ChestBlock
+|| blk instanceof net.minecraft.world.level.block.BarrelBlock)) {
+if (hasContainerItems(sl, pos)) container = 1;
+}
+if (blk instanceof net.minecraft.world.level.block.HoneyBlock) {
+sticky = 2;
+} else if (sticky == 0 && blk instanceof net.minecraft.world.level.block.SlimeBlock) {
+sticky = 1;
+}
+}
+}
+}
+}
+return new int[]{container, sticky};
+}
+
+private static boolean hasContainerItems(net.minecraft.server.level.ServerLevel sl, net.minecraft.core.BlockPos pos) {
+net.minecraft.world.level.block.entity.BlockEntity be = sl.getBlockEntity(pos);
+if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null) {
 return true;
 }
-}
-}
+if (be instanceof net.minecraft.world.Container c) {
+int size = c.getContainerSize();
+for (int i = 0; i < size; i++) {
+if (!c.getItem(i).isEmpty()) return true;
 }
 }
 return false;

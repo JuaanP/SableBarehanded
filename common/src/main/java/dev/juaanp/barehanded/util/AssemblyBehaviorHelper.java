@@ -74,9 +74,28 @@ public static boolean isIgnored(Level level, BlockPos pos, BlockState state) {
  */
 public static boolean isFastLift(Level level, BlockPos pos, BlockState state) {
 if (level == null || pos == null || state == null) return false;
+Block blk = state.getBlock();
+if (blk instanceof net.minecraft.world.level.block.BeehiveBlock
+|| blk instanceof BarrelBlock
+|| state.is(COMMON_BARRELS)
+|| blk instanceof net.minecraft.world.level.block.ShulkerBoxBlock
+|| blk instanceof net.minecraft.world.level.block.JukeboxBlock
+|| blk instanceof net.minecraft.world.level.block.FlowerPotBlock
+|| blk instanceof net.minecraft.world.level.block.LanternBlock
+|| blk instanceof net.minecraft.world.level.block.CakeBlock
+|| blk instanceof net.minecraft.world.level.block.PumpkinBlock
+|| blk instanceof net.minecraft.world.level.block.CarvedPumpkinBlock
+|| blk == net.minecraft.world.level.block.Blocks.MELON
+|| blk instanceof net.minecraft.world.level.block.TntBlock
+|| blk instanceof net.minecraft.world.level.block.HayBlock
+|| blk instanceof net.minecraft.world.level.block.ComposterBlock
+|| blk instanceof net.minecraft.world.level.block.NoteBlock
+|| blk instanceof net.minecraft.world.level.block.SlimeBlock
+|| blk instanceof net.minecraft.world.level.block.HoneyBlock) {
+return true;
+}
 if (!state.hasBlockEntity()) return false;
-if (!state.isCollisionShapeFullBlock(level, pos)) return true;
-return state.getBlock() instanceof BarrelBlock || state.is(COMMON_BARRELS);
+return !state.isCollisionShapeFullBlock(level, pos);
 }
 
 /**
