@@ -34,6 +34,7 @@ public class NeoForgeClient {
         event.register(KeyBindings.PULL_KEY);
 event.register(KeyBindings.PUSH_KEY);
 event.register(KeyBindings.SNAP_TOGGLE_KEY);
+event.register(KeyBindings.SHOVE_KEY);
     }
 @SubscribeEvent
 public static void onClientTickPre(ClientTickEvent.Pre event) {
@@ -51,6 +52,17 @@ ClientTickOrchestrator.tick(mc);
 @SubscribeEvent
 public static void onRenderGui(RenderGuiEvent.Post event) {
 ClientHudRenderer.renderOverlay(event.getGuiGraphics());
+}
+
+@SubscribeEvent
+public static void onRenderLevelStage(RenderLevelStageEvent event) {
+if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+Minecraft mc = Minecraft.getInstance();
+if (mc != null && mc.renderBuffers() != null) {
+dev.juaanp.barehanded.client.handler.DisassembleGhostRenderer.render(
+event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera());
+}
+}
 }
 
 

@@ -18,7 +18,7 @@ private static final Logger LOGGER = LogUtils.getLogger();
 private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-public int configVersion = 13;
+public int configVersion = 14;
 public double verticalRotationSensitivity = 0.1;
 public double horizontalRotationSensitivity = 0.1;
 public double scrollDistanceSensitivity = 0.5;
@@ -64,6 +64,11 @@ public boolean showSnapHint = false;
 public boolean showInteractHint = false;
 public boolean showDistanceHint = false;
 public boolean showDisassembleHint = false;
+public boolean showDisassembleGhostPreview = false;
+public boolean showDiegeticWeightCue = false;
+public boolean showThrowChargeBar = false;
+public boolean showFirstGrabHint = true;
+public boolean hasSeenFirstGrabHint = false;
 
 public double grabArmOffsetX = 0.18;
 public double grabArmOffsetY = -0.6;
@@ -134,11 +139,17 @@ loaded = GSON.fromJson(reader, ClientConfig.class);
 }
 if (loaded != null) {
 if (loaded.configVersion < INSTANCE.configVersion) {
-if (loaded.configVersion == 11 || loaded.configVersion == 12) {
+if (loaded.configVersion == 11 || loaded.configVersion == 12 || loaded.configVersion == 13) {
 int oldVer = loaded.configVersion;
 if (oldVer == 11) {
 loaded.enableClientAssembly = true;
 loaded.enableClientDisassembly = true;
+}
+if (oldVer <= 13) {
+loaded.showDisassembleGhostPreview = false;
+loaded.showDiegeticWeightCue = false;
+loaded.showThrowChargeBar = false;
+loaded.showFirstGrabHint = true;
 }
 loaded.configVersion = INSTANCE.configVersion;
 loaded.sanitize();

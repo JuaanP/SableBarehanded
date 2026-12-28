@@ -289,6 +289,16 @@ startAction(ActionType.THROW, 320.0, intensity, throwVel, 0.0F, now);
 }
 }
 
+public static void triggerChargedThrowImpulse(Player player, float chargeRatio) {
+if (!isEnabled()) return;
+long now = System.nanoTime();
+float c = Mth.clamp(chargeRatio, 0.0F, 1.0F);
+float intensity = 0.55F + 0.70F * c;
+Vec3 lookDir = player != null ? player.getLookAngle() : new Vec3(0.0, 0.1, -1.0);
+lastManualActionNanos = now;
+startAction(ActionType.THROW, 280.0 + 110.0 * c, intensity, lookDir, 0.0F, now);
+}
+
 public static void triggerServerStopOrSlamImpulse() {
 if (!isEnabled()) return;
 long now = System.nanoTime();
@@ -368,6 +378,86 @@ lastRelVel = relVel;
 }
 
 public static ViewImpulse evaluateFirstPersonImpulse(Vec3 camForward, Vec3 camRight, Vec3 camUp, float side, long nowNanos) {
+ViewImpulse continuous = evaluateContinuousHandCues(side, nowNanos);
+ViewImpulse action = evaluateFirstPersonActionImpulse(camForward, camRight, camUp, side, nowNanos);
+if (continuous == ViewImpulse.ZERO) {
+return action;
+}
+if (action == ViewImpulse.ZERO) {
+return continuous;
+}
+return new ViewImpulse(
+action.originOffset().add(continuous.originOffset()),
+action.targetOffset().add(continuous.targetOffset()),
+action.rollRad() + continuous.rollRad(),
+action.pitchRad() + continuous.pitchRad()
+);
+}
+
+private static ViewImpulse evaluateContinuousHandCues(float side, long nowNanos) {
+if (!dev.juaanp.barehanded.client.ClientGrabSession.isHoldingGrab) {
+return ViewImpulse.ZERO;
+}
+double ox = 0.0, oy = 0.0, oz = 0.0;
+double tx = 0.0, ty = 0.0, tz = 0.0;
+float roll = 0.0F;
+float pitch = 0.0F;
+boolean hasAny = false;
+double sec = (nowNanos & 0xFFFFFFFFFL) * 1.0e-9;
+
+if (dev.juaanp.barehanded.client.ClientGrabSession.isChargingThrow) {
+float c = Mth.clamp(dev.juaanp.barehanded.client.ClientGrabSession.throwChargeProgress, 0.0F, 1.0F);
+double pull = Math.pow(c, 0.85);
+tx += -side * 0.05 * pull;
+ty += 0.06 * pull;
+tz += 0.28 * pull;
+ox += -side * 0.018 * pull;
+oy += 0.025 * pull;
+oz += 0.11 * pull;
+roll += (float) (-side * 0.14 * pull);
+pitch += (float) (0.22 * pull);
+if (c > 0.20F) {
+double tension = (c - 0.20) / 0.80;
+double amp = 0.014 * tension * tension;
+double jx = Math.sin(sec * 47.0 + side * 1.9) * amp;
+double jy = Math.cos(sec * 53.0 + side * 1.1) * amp;
+tx += jx;
+ty += jy;
+ox += jx * 0.4;
+oy += jy * 0.4;
+roll += (float) (Math.sin(sec * 41.0 + side) * 0.028 * tension);
+}
+hasAny = true;
+}
+
+net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+if (mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
+double load = Math.max(
+dev.juaanp.barehanded.client.ClientGrabSession.getEncumbranceRatio(mc.player),
+dev.juaanp.barehanded.client.ClientGrabSession.currentTetherStrain
+);
+double threshold = Math.max(0.15, dev.juaanp.barehanded.config.ClientConfig.INSTANCE.visualShakeThreshold);
+if (load > threshold) {
+double strainFactor = Mth.clamp((load - threshold) / Math.max(0.1, 1.0 - threshold), 0.0, 1.0);
+double amp = 0.018 * strainFactor * strainFactor;
+double sx = Math.sin(sec * 37.0 + side * 1.7) * amp;
+double sy = Math.cos(sec * 43.0 + side * 0.9) * amp * 1.15;
+double sz = Math.sin(sec * 29.0 - side * 1.3) * amp * 0.6;
+tx += sx;
+ty += sy - 0.04 * strainFactor;
+tz += sz;
+ox += sx * 0.45;
+oy += sy * 0.45 - 0.015 * strainFactor;
+oz += sz * 0.45;
+roll += (float) (Math.sin(sec * 33.0 + side) * 0.035 * strainFactor);
+hasAny = true;
+}
+}
+
+return hasAny ? new ViewImpulse(new Vec3(ox, oy, oz), new Vec3(tx, ty, tz), roll, pitch) : ViewImpulse.ZERO;
+}
+
+private static ViewImpulse evaluateFirstPersonActionImpulse(Vec3 camForward, Vec3 camRight, Vec3 camUp, float side, long nowNanos) {
 if (activeAction == ActionType.NONE || actionIntensity <= 0.001F) {
 return ViewImpulse.ZERO;
 }

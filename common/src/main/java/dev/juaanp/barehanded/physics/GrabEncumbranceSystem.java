@@ -20,6 +20,12 @@ return;
 }
 
 double mass = grab.subLevel.getMassTracker().getMass();
+if (ServerConfig.INSTANCE.enableCooperativeLifting && grab.subLevel != null) {
+int lifters = ServerGrabManager.getLifterCount(grab.subLevel.getUniqueId());
+if (lifters > 1) {
+mass /= lifters;
+}
+}
 if (!Double.isFinite(mass) || mass < 0.0) {
     mass = 0.0;
 }

@@ -37,7 +37,21 @@ if (mc.player != null && mc.getConnection() != null && (mc.hasSingleplayerServer
         ConfigCategory client = builder.getOrCreateCategory(Component.translatable("config.barehanded.category.client"));
         ConfigEntryBuilder eb = builder.entryBuilder();
 
-        buildServerCategories(server, eb);
+        dev.juaanp.barehanded.config.ServerConfigPreset[] selectedPreset = {dev.juaanp.barehanded.config.ServerConfigPreset.CUSTOM};
+server.addEntry(eb.startEnumSelector(
+Component.translatable("config.barehanded.option.preset"),
+dev.juaanp.barehanded.config.ServerConfigPreset.class,
+selectedPreset[0])
+.setDefaultValue(dev.juaanp.barehanded.config.ServerConfigPreset.CUSTOM)
+.setTooltip(Component.translatable("config.barehanded.option.preset.tooltip"))
+.setSaveConsumer(preset -> {
+selectedPreset[0] = preset;
+if (preset != null && preset != dev.juaanp.barehanded.config.ServerConfigPreset.CUSTOM) {
+preset.applyTo(ServerConfig.INSTANCE);
+}
+})
+.build());
+buildServerCategories(server, eb);
         buildClientCategories(client, eb);
 
         return builder.build();
@@ -98,6 +112,19 @@ addBoolean(grab, eb, "preventItemPickupInGrabbingHand",
 ServerConfig.INSTANCE.preventItemPickupInGrabbingHand,
 SERVER_DEFAULTS.preventItemPickupInGrabbingHand,
 v -> ServerConfig.INSTANCE.preventItemPickupInGrabbingHand = v);
+addBoolean(grab, eb, "enableLandClaimProtection", ServerConfig.INSTANCE.enableLandClaimProtection, SERVER_DEFAULTS.enableLandClaimProtection, v -> ServerConfig.INSTANCE.enableLandClaimProtection = v);
+addBoolean(grab, eb, "enableCooperativeLifting", ServerConfig.INSTANCE.enableCooperativeLifting, SERVER_DEFAULTS.enableCooperativeLifting, v -> ServerConfig.INSTANCE.enableCooperativeLifting = v);
+addDouble(grab, eb, "cooperativeForceBonusPerExtraPlayer", 0.0, 1.0, ServerConfig.INSTANCE.cooperativeForceBonusPerExtraPlayer, SERVER_DEFAULTS.cooperativeForceBonusPerExtraPlayer, v -> ServerConfig.INSTANCE.cooperativeForceBonusPerExtraPlayer = v);
+addBoolean(grab, eb, "enableThrowDamage", ServerConfig.INSTANCE.enableThrowDamage, SERVER_DEFAULTS.enableThrowDamage, v -> ServerConfig.INSTANCE.enableThrowDamage = v);
+addDouble(grab, eb, "throwDamageMinSpeed", 0.5, 20.0, ServerConfig.INSTANCE.throwDamageMinSpeed, SERVER_DEFAULTS.throwDamageMinSpeed, v -> ServerConfig.INSTANCE.throwDamageMinSpeed = v);
+addDouble(grab, eb, "throwDamageScale", 0.05, 5.0, ServerConfig.INSTANCE.throwDamageScale, SERVER_DEFAULTS.throwDamageScale, v -> ServerConfig.INSTANCE.throwDamageScale = v);
+addDouble(grab, eb, "throwDamageMax", 1.0, 100.0, ServerConfig.INSTANCE.throwDamageMax, SERVER_DEFAULTS.throwDamageMax, v -> ServerConfig.INSTANCE.throwDamageMax = v);
+addInt(grab, eb, "throwDamageWindowTicks", 10, 400, ServerConfig.INSTANCE.throwDamageWindowTicks, SERVER_DEFAULTS.throwDamageWindowTicks, v -> ServerConfig.INSTANCE.throwDamageWindowTicks = v);
+addDouble(grab, eb, "shoveImpulseMultiplier", 0.1, 4.0, ServerConfig.INSTANCE.shoveImpulseMultiplier, SERVER_DEFAULTS.shoveImpulseMultiplier, v -> ServerConfig.INSTANCE.shoveImpulseMultiplier = v);
+addInt(grab, eb, "throwMaxChargeTicks", 4, 200, ServerConfig.INSTANCE.throwMaxChargeTicks, SERVER_DEFAULTS.throwMaxChargeTicks, v -> ServerConfig.INSTANCE.throwMaxChargeTicks = v);
+addDouble(grab, eb, "throwBaseExhaustion", 0.0, 10.0, ServerConfig.INSTANCE.throwBaseExhaustion, SERVER_DEFAULTS.throwBaseExhaustion, v -> ServerConfig.INSTANCE.throwBaseExhaustion = v);
+addDouble(grab, eb, "throwChargeExhaustion", 0.0, 20.0, ServerConfig.INSTANCE.throwChargeExhaustion, SERVER_DEFAULTS.throwChargeExhaustion, v -> ServerConfig.INSTANCE.throwChargeExhaustion = v);
+addBoolean(grab, eb, "enableTactileAudioAndParticles", ServerConfig.INSTANCE.enableTactileAudioAndParticles, SERVER_DEFAULTS.enableTactileAudioAndParticles, v -> ServerConfig.INSTANCE.enableTactileAudioAndParticles = v);
 server.addEntry(grab.build());
 }
 
@@ -389,6 +416,10 @@ addBoolean(hud, eb, "showSnapHint", ClientConfig.INSTANCE.showSnapHint, CLIENT_D
 addBoolean(hud, eb, "showInteractHint", ClientConfig.INSTANCE.showInteractHint, CLIENT_DEFAULTS.showInteractHint, v -> ClientConfig.INSTANCE.showInteractHint = v);
 addBoolean(hud, eb, "showDistanceHint", ClientConfig.INSTANCE.showDistanceHint, CLIENT_DEFAULTS.showDistanceHint, v -> ClientConfig.INSTANCE.showDistanceHint = v);
 addBoolean(hud, eb, "showDisassembleHint", ClientConfig.INSTANCE.showDisassembleHint, CLIENT_DEFAULTS.showDisassembleHint, v -> ClientConfig.INSTANCE.showDisassembleHint = v);
+addBoolean(hud, eb, "showDisassembleGhostPreview", ClientConfig.INSTANCE.showDisassembleGhostPreview, CLIENT_DEFAULTS.showDisassembleGhostPreview, v -> ClientConfig.INSTANCE.showDisassembleGhostPreview = v);
+addBoolean(hud, eb, "showDiegeticWeightCue", ClientConfig.INSTANCE.showDiegeticWeightCue, CLIENT_DEFAULTS.showDiegeticWeightCue, v -> ClientConfig.INSTANCE.showDiegeticWeightCue = v);
+addBoolean(hud, eb, "showThrowChargeBar", ClientConfig.INSTANCE.showThrowChargeBar, CLIENT_DEFAULTS.showThrowChargeBar, v -> ClientConfig.INSTANCE.showThrowChargeBar = v);
+addBoolean(hud, eb, "showFirstGrabHint", ClientConfig.INSTANCE.showFirstGrabHint, CLIENT_DEFAULTS.showFirstGrabHint, v -> ClientConfig.INSTANCE.showFirstGrabHint = v);
 client.addEntry(hud.build());
 }
 private static void buildImmersiveHands(ConfigCategory client, ConfigEntryBuilder eb) {
@@ -397,6 +428,7 @@ addBoolean(imm, eb, "legacyHandAnimations",
 ClientConfig.INSTANCE.legacyHandAnimations,
 CLIENT_DEFAULTS.legacyHandAnimations,
 v -> ClientConfig.INSTANCE.legacyHandAnimations = v);
+
 addDouble(imm, eb, "immersiveHandStretch", 0.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandStretch,
 CLIENT_DEFAULTS.immersiveHandStretch,

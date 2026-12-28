@@ -23,6 +23,20 @@ public class BarehandedFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerConfig.load();
+dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_STRENGTH = net.minecraft.core.Registry.registerForHolder(
+net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE,
+dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_STRENGTH_ID,
+dev.juaanp.barehanded.registry.BarehandedAttributes.createGrabStrengthAttribute());
+dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_REACH = net.minecraft.core.Registry.registerForHolder(
+net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE,
+dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_REACH_ID,
+dev.juaanp.barehanded.registry.BarehandedAttributes.createGrabReachAttribute());
+dev.juaanp.barehanded.registry.BarehandedAttributes.MAX_DISASSEMBLE_BLOCKS = net.minecraft.core.Registry.registerForHolder(
+net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE,
+dev.juaanp.barehanded.registry.BarehandedAttributes.MAX_DISASSEMBLE_BLOCKS_ID,
+dev.juaanp.barehanded.registry.BarehandedAttributes.createMaxDisassembleBlocksAttribute());
+net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+dev.juaanp.barehanded.command.BarehandedCommands.register(dispatcher));
 
         PayloadTypeRegistry.playC2S().register(RequestGrabPacket.TYPE, RequestGrabPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(AssembleGrabPacket.TYPE, AssembleGrabPacket.CODEC);
@@ -35,6 +49,7 @@ public class BarehandedFabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(AdjustDistancePacket.TYPE, AdjustDistancePacket.CODEC);
         PayloadTypeRegistry.playC2S().register(AltStateC2SPacket.TYPE, AltStateC2SPacket.CODEC);
         PayloadTypeRegistry.playC2S().register(ClientPreferencesC2SPacket.TYPE, ClientPreferencesC2SPacket.CODEC);
+PayloadTypeRegistry.playC2S().register(ShoveGrabPacket.TYPE, ShoveGrabPacket.CODEC);
 
         PayloadTypeRegistry.playS2C().register(StartGrabbingAnimationPacket.TYPE, StartGrabbingAnimationPacket.CODEC);
         PayloadTypeRegistry.playS2C().register(StopGrabbingAnimationPacket.TYPE, StopGrabbingAnimationPacket.CODEC);
@@ -85,13 +100,21 @@ public class BarehandedFabric implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(ClientPreferencesC2SPacket.TYPE, (payload, context) -> {
             context.server().execute(() -> ServerPayloadHandler.handleClientPreferences(context.player(), payload));
+});
+
+
+
+    ServerPlayNetworking.registerGlobalReceiver(ShoveGrabPacket.TYPE, (payload, context) -> {
+        context.server().execute(() -> ServerPayloadHandler.handleShoveGrab(context.player(), (ShoveGrabPacket) payload));
+
         });
 
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                GrabPhysicsController.tickPlayer(player);
-            }
-        });
+ServerTickEvents.END_SERVER_TICK.register(server -> {
+for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+GrabPhysicsController.tickPlayer(player);
+}
+dev.juaanp.barehanded.physics.ThrownSubLevelTracker.tick(server);
+});
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             SyncConfigPacket syncPacket = new SyncConfigPacket(GSON.toJson(ServerConfig.INSTANCE));
@@ -105,6 +128,7 @@ public class BarehandedFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             ServerGrabManager.clearAll();
             ImpactDisassembleHandler.clearAll();
+dev.juaanp.barehanded.physics.ThrownSubLevelTracker.clearAll();
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {

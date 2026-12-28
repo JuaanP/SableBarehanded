@@ -27,6 +27,9 @@ public double snapPitchAccum = 0.0;
 public boolean wasSnapRotating = false;
 public double lastSnapAngleDegrees = 0.0;
 public boolean snapLockedToGrid = false;
+public final Quaterniond lastOrientationForSwoosh = new Quaterniond();
+public boolean hasLastOrientationForSwoosh = false;
+public int rotationSwooshCooldownTicks = 0;
 
 public int suspendTicksLeft = 0;
 public boolean isAltDown = false;
@@ -115,7 +118,8 @@ public void syncRelativeOrientation(net.minecraft.world.entity.player.Player pla
 
 public static boolean hasSuperStrength(net.minecraft.world.entity.player.Player player) {
     return (player.isCreative() && dev.juaanp.barehanded.config.ServerConfig.INSTANCE.creativeSuperStrength) ||
-            (player.isSpectator() && dev.juaanp.barehanded.config.ServerConfig.INSTANCE.spectatorSuperStrength);
+            (player.isSpectator() && dev.juaanp.barehanded.config.ServerConfig.INSTANCE.spectatorSuperStrength) ||
+ServerGrabManager.hasSuperStrengthOverride(player);
 }
 
 }

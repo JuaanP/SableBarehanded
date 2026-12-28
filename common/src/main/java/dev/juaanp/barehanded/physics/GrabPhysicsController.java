@@ -165,6 +165,12 @@ public static void tickPlayer(Player player) {
 
     double strengthMultiplier = calculateStrengthMultiplier(player);
     double actualMaxForce = ServerConfig.INSTANCE.maxForce * strengthMultiplier;
+if (ServerConfig.INSTANCE.enableCooperativeLifting && grab.subLevel != null) {
+int lifters = ServerGrabManager.getLifterCount(grab.subLevel.getUniqueId());
+if (lifters > 1) {
+actualMaxForce *= (1.0 + (lifters - 1) * ServerConfig.INSTANCE.cooperativeForceBonusPerExtraPlayer);
+}
+}
 
     updateTargetDistance(player, grab, hasSuperStrength, strengthMultiplier);
 
@@ -212,9 +218,36 @@ double targetDelta = grab.hasSmoothedTarget ? grab.smoothedTargetAnchor.distance
         grab.smoothedTargetAnchor.lerp(currentCameraTarget, alpha);
     }
 
-    boolean wasRotating = grab.isRotating;
-    grab.isRotating = grab.rotationTicksLeft > 0;
-    grab.rotationTicksLeft = Math.max(0, grab.rotationTicksLeft - 1);
+boolean wasRotating = grab.isRotating;
+grab.isRotating = grab.rotationTicksLeft > 0;
+grab.rotationTicksLeft = Math.max(0, grab.rotationTicksLeft - 1);
+
+
+
+if (grab.rotationSwooshCooldownTicks > 0) {
+    grab.rotationSwooshCooldownTicks--;
+}
+if (grab.subLevel.logicalPose() != null && grab.subLevel.logicalPose().orientation() != null) {
+    org.joml.Quaterniondc curOrient = grab.subLevel.logicalPose().orientation();
+    if (grab.hasLastOrientationForSwoosh && (grab.isRotating || grab.hasDesiredGridOrientation)) {
+        double orientDot = Mth.clamp(Math.abs(grab.lastOrientationForSwoosh.dot(curOrient)), 0.0, 1.0);
+        double deltaRad = 2.0 * Math.acos(orientDot);
+        double angularSpeedRadPerSec = deltaRad * 20.0;
+        if (angularSpeedRadPerSec >= 3.2 && grab.rotationSwooshCooldownTicks <= 0
+                && ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() != null) {
+            float speedNorm = (float) Mth.clamp((angularSpeedRadPerSec - 3.2) / 6.0, 0.0, 1.0);
+float vol = Mth.lerp(speedNorm, 0.09f, 0.18f);
+float pitch = Mth.lerp(speedNorm, 0.52f, 0.72f);
+player.level().playSound(null, player.blockPosition(),
+net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,
+net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
+grab.rotationSwooshCooldownTicks = 9;
+        }
+    }
+    grab.lastOrientationForSwoosh.set(curOrient);
+    grab.hasLastOrientationForSwoosh = true;
+}
+
 
     boolean isGhostEverything = grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationEverything : ServerConfig.INSTANCE.ignoreCollisionsGrabEverything;
     boolean isCameraLocked = ServerConfig.INSTANCE.cameraLockedRotationX || ServerConfig.INSTANCE.cameraLockedRotationY;
@@ -573,7 +606,7 @@ public static final double CREATIVE_REACH = 128.0;
 public static double getGrabReach(Player player) {
     AttributeInstance reachAttr = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
     double baseReach = reachAttr != null ? reachAttr.getValue() : 4.5;
-    double normalReach = baseReach + ServerConfig.INSTANCE.grabReachBonus;
+    double normalReach = baseReach + ServerConfig.INSTANCE.grabReachBonus + dev.juaanp.barehanded.registry.BarehandedAttributes.getGrabReachBonus(player);
     if (GrabSession.hasSuperStrength(player)) {
         return Math.max(CREATIVE_REACH, normalReach);
     }

@@ -24,4 +24,5 @@ void sendAdjustDistance(double amount);
 void sendAltStateToServer(boolean isAltDown);
 void sendDisassembleRequest(boolean isAltDown);
 void sendClientPreferences(boolean enableDisassembly);
+void sendShoveGrabRequest(float chargeRatio);
 }

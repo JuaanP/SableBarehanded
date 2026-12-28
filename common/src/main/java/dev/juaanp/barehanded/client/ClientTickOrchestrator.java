@@ -30,6 +30,7 @@ public class ClientTickOrchestrator {
     private static boolean wasDisassembleKeyDown = false;
     private static boolean wasAssemblingLastTick = false;
     private static boolean wasAltDownLastTick = false;
+private static boolean wasShoveKeyDown = false;
 
     /**
      * Resets all client grab, input, assembly, and payload state.
@@ -250,7 +251,42 @@ ClientGrabSession.forceResetAndNotify();
             SimulatedCompatHelper.stopClientHoldInteraction();
         }
 
-        ClientInputTracker.tickDebounce(eitherDown, bothDown, grabKeyPressed);
+        boolean shoveDown = isActionDown(KeyBindings.SHOVE_KEY);
+if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync) {
+if (shoveDown) {
+if (!ClientGrabSession.isChargingThrow) {
+ClientGrabSession.isChargingThrow = true;
+ClientGrabSession.throwChargeProgress = 0.0f;
+}
+boolean superStrength = dev.juaanp.barehanded.physics.GrabSession.hasSuperStrength(mc.player);
+double encRatio = ClientGrabSession.getEncumbranceRatio(mc.player);
+double massSpeedFactor = superStrength ? 1.5 : net.minecraft.util.Mth.lerp(encRatio, 1.0, 0.35);
+if (!superStrength && ServerConfig.INSTANCE.enableExhaustion
+&& !mc.player.isCreative() && !mc.player.isSpectator()
+&& mc.player.getFoodData().getFoodLevel() <= 4) {
+massSpeedFactor *= 0.55;
+}
+double maxChargeTicks = Math.max(4.0, ServerConfig.INSTANCE.throwMaxChargeTicks);
+ClientGrabSession.throwChargeProgress = net.minecraft.util.Mth.clamp(
+ClientGrabSession.throwChargeProgress + (float) (massSpeedFactor / maxChargeTicks),
+0.0f, 1.0f);
+} else if (ClientGrabSession.isChargingThrow) {
+float chargeToSend = ClientGrabSession.throwChargeProgress;
+ClientGrabSession.isChargingThrow = false;
+ClientGrabSession.throwChargeProgress = 0.0f;
+dev.juaanp.barehanded.client.handler.ImmersiveHandGrabState.triggerChargedThrowImpulse(mc.player, chargeToSend);
+Services.NETWORK.sendShoveGrabRequest(chargeToSend);
+}
+} else {
+ClientGrabSession.isChargingThrow = false;
+ClientGrabSession.throwChargeProgress = 0.0f;
+}
+wasShoveKeyDown = shoveDown;
+
+
+
+    ClientInputTracker.tickDebounce(eitherDown, bothDown, grabKeyPressed);
+
 
         boolean isTryingToGrab = bothDown || ClientInputTracker.grabToggleActive;
         boolean isMaintainingGrab = eitherDown || ClientInputTracker.grabToggleActive;

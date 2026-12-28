@@ -25,8 +25,10 @@ public class ClientGrabSession {
     public static double grabbedMass = 0.0;
     public static UUID grabbedSubLevelId = null;
     public static Vector3d localGrabPivot = null;
-    public static double grabRestDistance = 0.0;
-    public static double currentTetherStrain = 0.0;
+public static double grabRestDistance = 0.0;
+public static double currentTetherStrain = 0.0;
+public static boolean isChargingThrow = false;
+public static float throwChargeProgress = 0.0f;
 
     /**
      * Marks the client as awaiting a server grab-sync response after requesting a grab.
@@ -67,9 +69,11 @@ public class ClientGrabSession {
      */
     public static void reset() {
         grabbedMass = 0.0;
-        grabbedSubLevelId = null;
-        localGrabPivot = null;
-        grabRestDistance = 0.0;
+grabRestDistance = 0.0;
+currentTetherStrain = 0.0;
+isChargingThrow = false;
+throwChargeProgress = 0.0f;
+isHoldingGrab = false;
         currentTetherStrain = 0.0;
         isHoldingGrab = false;
         isWaitingForGrabSync = false;

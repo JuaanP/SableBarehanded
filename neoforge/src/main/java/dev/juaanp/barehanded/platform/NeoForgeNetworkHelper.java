@@ -96,4 +96,9 @@ public void sendClientPreferences(boolean enableDisassembly) {
     PacketDistributor.sendToServer(new ClientPreferencesC2SPacket(enableDisassembly));
 }
 
+@Override
+public void sendShoveGrabRequest(float chargeRatio) {
+PacketDistributor.sendToServer(new ShoveGrabPacket(chargeRatio));
+}
+
 }

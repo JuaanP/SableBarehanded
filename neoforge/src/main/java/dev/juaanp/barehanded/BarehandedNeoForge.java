@@ -37,6 +37,7 @@ public class BarehandedNeoForge {
         );
 
         modEventBus.addListener(this::registerPayloads);
+modEventBus.addListener(this::registerAttributes);
 
         NeoForge.EVENT_BUS.addListener(this::onPlayerJoin);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
@@ -44,6 +45,8 @@ public class BarehandedNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(this::onStartTracking);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
+NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
 
         if (FMLEnvironment.dist.isClient()) {
             NeoForgeClient.init(modEventBus, modContainer);
@@ -66,6 +69,37 @@ public class BarehandedNeoForge {
     private void onServerStopping(ServerStoppingEvent event) {
         ServerGrabManager.clearAll();
         ImpactDisassembleHandler.clearAll();
+dev.juaanp.barehanded.physics.ThrownSubLevelTracker.clearAll();
+}
+
+
+
+private void registerAttributes(net.neoforged.neoforge.registries.RegisterEvent event) {
+    if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ATTRIBUTE)) {
+        event.register(net.minecraft.core.registries.Registries.ATTRIBUTE, helper -> {
+            dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_STRENGTH = net.minecraft.core.Registry.registerForHolder(
+                    net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE,
+                    dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_STRENGTH_ID,
+                    dev.juaanp.barehanded.registry.BarehandedAttributes.createGrabStrengthAttribute());
+            dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_REACH = net.minecraft.core.Registry.registerForHolder(
+                    net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE,
+                    dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_REACH_ID,
+                    dev.juaanp.barehanded.registry.BarehandedAttributes.createGrabReachAttribute());
+            dev.juaanp.barehanded.registry.BarehandedAttributes.MAX_DISASSEMBLE_BLOCKS = net.minecraft.core.Registry.registerForHolder(
+                    net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE,
+                    dev.juaanp.barehanded.registry.BarehandedAttributes.MAX_DISASSEMBLE_BLOCKS_ID,
+                    dev.juaanp.barehanded.registry.BarehandedAttributes.createMaxDisassembleBlocksAttribute());
+        });
+    }
+}
+
+private void onRegisterCommands(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
+    dev.juaanp.barehanded.command.BarehandedCommands.register(event.getDispatcher());
+}
+
+private void onServerTickPost(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+    dev.juaanp.barehanded.physics.ThrownSubLevelTracker.tick(event.getServer());
+
     }
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -135,6 +169,12 @@ public class BarehandedNeoForge {
 
         registrar.playToServer(ClientPreferencesC2SPacket.TYPE, ClientPreferencesC2SPacket.CODEC, (payload, context) ->
                 context.enqueueWork(() -> ServerPayloadHandler.handleClientPreferences((ServerPlayer) context.player(), payload)));
+
+
+
+    registrar.playToServer(ShoveGrabPacket.TYPE, ShoveGrabPacket.CODEC, (payload, context) ->
+            context.enqueueWork(() -> ServerPayloadHandler.handleShoveGrab((ServerPlayer) context.player(), payload)));
+
 
         registrar.playToClient(StartGrabbingAnimationPacket.TYPE, StartGrabbingAnimationPacket.CODEC, (payload, context) ->
                 context.enqueueWork(() -> ClientPayloadHandler.handleStartGrabbingAnimation(payload)));

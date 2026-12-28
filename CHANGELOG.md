@@ -2,21 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
-## [1.8.0] - 2026-12-28
+## [2.0.0] - 2026-12-28
 
 > **Highlights**
-> - **Immersive Hand Grabbing:** New default hand animation system where your hands dynamically track held objects, react to actions, and physically interact with levers, cranks, and buttons.
+> - **Immersive Hand Grabbing:** New default two-handed dynamic hand animation system where your hands track held objects, pull back to charge throws, shake under heavy loads, and physically interact with levers, cranks, and buttons.
+> - **Ghost Block Disassembly Preview:** Optional real-time translucent ghost preview of the actual grabbed block(s) at the exact snapped position and cardinal rotation where they will place (green when valid, red when blocked or misaligned).
+> - **Chargeable Throw (Z), Cooperative Lifting & Kinetic Damage:** Hold Z to charge throws scaled by weight, energy, and hunger, lift heavy sub-levels together with other players, and deal configurable mass/velocity impact damage.
+> - **SMP Protection, Entity Attributes, Commands & Presets:** Land-claim checks (FTB Chunks, Flan, Cadmus, spawn/border), barehanded:grab_strength / barehanded:grab_reach / barehanded:max_disassemble_blocks, /barehanded commands, and one-click Quick Presets.
 > - **Smoother Carrying & Lighting:** Eliminated held-object lag while walking, fixed first-person hands turning pitch black near solid blocks, and made barrels fast-lift like chests.
 
 ### Added
-- **Immersive Hands:** Dynamic first-person and third-person hand animations are now the default, featuring surface-contact tracking, action impulses (throws, slams, disassembling, distance scrolling), and fine-tuning options under `Client > Immersive Hands`.
-- **Legacy Hand Animations Toggle:** Added a `Legacy Hand Animations` option in Client Config to switch back to the classic outstretched pose anytime.
-- **Immersive HUD Mode:** Added an `Immersive Mode` option under `Client > HUD` (OFF by default) that hides all mod HUD overlays and alerts, plus individual toggles for every permanent reminder (OFF by default) and brief actionbar alert (physics placement, snap angle cycling, rotation mode switching).
+- **Immersive Hands:** Dynamic first-person and third-person two-handed grab animations are now the default, featuring surface-contact tracking, action impulses (throws, slams, disassembling, distance scrolling), and fine-tuning options under Client > Immersive Hands.
+- **Diegetic Hand Animations (Throw Charge & Heavy Strain):** Holding Z visually pulls both hands back with building tension tremor and thrusts them forward proportionally on release. Carrying heavy loads or high tether strain above visualShakeThreshold subtly shakes and weighs down your hands as a diegetic force cue.
+- **Legacy Hand Animations Toggle:** Added a Legacy Hand Animations option in Client Config to switch back to the classic outstretched pose anytime.
+- **Immersive HUD Mode & Optional Crosshair Bars:** Added Immersive Mode under Client > HUD (OFF by default) to hide all mod HUD overlays and alerts, individual toggles for every permanent reminder and brief actionbar alert, optional vanilla-style crosshair bars for weight/strain (showDiegeticWeightCue, OFF by default) and throw charge (showThrowChargeBar, OFF by default), and a one-time first-grab chat tip (showFirstGrabHint).
 - **Interactive Hand Anchors:** Your closer hand physically flips levers, turns rotary cranks and valves (such as Create hand cranks), and presses buttons on held objects.
+- **Ghost Block Disassembly Preview:** Renders a translucent ghost of the actual grabbed block(s) (up to 256 blocks) at the exact world-grid position and orthogonal rotation where they will place on both Fabric and NeoForge (showDisassembleGhostPreview, OFF by default).
+- **Chargeable Throw / Shove (Z) & Kinetic Throw Damage:** Added ThrownSubLevelTracker, ShoveGrabPacket, and rebindable SHOVE_KEY (Z). Holding Z charges the throw slower for heavier objects and low hunger (faster with super strength); releasing applies velocity scaled by weight, energy, and charge, adds hunger exhaustion (throwBaseExhaustion, throwChargeExhaustion), applies recoil on heavy throws, and deals configurable impact damage.
+- **Cooperative Multi-Player Lifting:** Pools maxForce and splits encumbrance, exhaustion, and throw load across all players holding the same sub-level (enableCooperativeLifting, cooperativeForceBonusPerExtraPlayer).
+- **Velocity-Gated Wind Swoosh & Tactile Feedback:** Plays a subtle wind swoosh sound when rotating a held object fast (angular speed >= 3.2 rad/s, staying silent for slow-rotating heavy objects), plus charge-scaled throw audio and impact anvil/crit feedback (enableTactileAudioAndParticles).
+- **Land-Claim Protection:** Checks vanilla world border, spawn protection, mayInteract, and optional FTB Chunks, Flan, and Cadmus claims before assembling (enableLandClaimProtection).
+- **Entity Attributes:** Registered barehanded:grab_strength, barehanded:grab_reach, and barehanded:max_disassemble_blocks on players via MixinPlayer.createAttributes.
+- **Admin & Utility Commands:** Added /barehanded reload, /barehanded drop <targets>, /barehanded superstrength <targets> [enabled], and /barehanded inspect [target].
+- **Quick Config Presets:** Added VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, and SMP_SAFE presets at the top of Server Settings, with automatic config migrations for barehanded-server.json (v22 -> v23) and barehanded-client.json (v13 -> v14).
+- **Config UI & Localization:** Exposed all new server and client options in BarehandedConfigScreen and synced translation keys across all 31 locales.
 
 ### Changed
-- **Barrel Fast-Lifting:** Barrels (vanilla and modded `c:barrels`) now fast-lift just like chests instead of requiring full break-time charging.
+- **Always Two-Handed Carry:** Removed the one-handed light carry mode so Immersive Hands always uses both hands when grabbing.
+- **Barrel Fast-Lifting:** Barrels (vanilla and modded c:barrels) now fast-lift just like chests instead of requiring full break-time charging.
 - **Walking Carry Feel:** Held objects now stay at a steady distance while walking without lunging on small steps or jumps.
+- **Rotation Feedback:** Replaced the snap-step UI button click with the velocity-gated wind swoosh sound.
+- **Removed Unused Client Audio Toggle:** Removed the unused enableTactileClientAudio option from Client > HUD (all tactile audio is governed by enableTactileAudioAndParticles under Server > Grab).
 
 ### Fixed
 - **First-Person Hand Darkening:** Fixed first-person hands turning pitch black when carrying or pressing against solid blocks while preserving cave, night, and shader lighting.
@@ -30,7 +46,8 @@ All notable changes to this project will be documented in this file.
 - **Item Pickup Dropping Grabbed Sub-Levels:** Picked-up items now skip the empty main-hand slot while you are actively grabbing a sub-level and route into other free inventory slots instead (or stay on the ground if no other slot is free), preventing accidental drops.
 
 ### Added
-- **Prevent Item Pickup in Grabbing Hand Config:** Added the `preventItemPickupInGrabbingHand` server configuration option (enabled by default, with automatic migration from server config v21 to v22) in the Grab config subcategory, localized across all 31 languages.
+- **Prevent Item Pickup in Grabbing Hand Config:** Added the preventItemPickupInGrabbingHand server configuration option (enabled by default, with automatic migration from server config v21 to v22) in the Grab config subcategory, localized across all 31 languages.
+- **Prevent Item Pickup in Grabbing Hand Config:** Added the preventItemPickupInGrabbingHand server configuration option (enabled by default, with automatic migration from server config v21 to v22) in the Grab config subcategory, localized across all 31 languages.
 
 ## [1.7.1] - 2026-12-25
 

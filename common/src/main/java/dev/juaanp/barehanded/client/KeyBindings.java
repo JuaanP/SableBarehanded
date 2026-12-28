@@ -18,9 +18,10 @@ public class KeyBindings {
 public static final KeyMapping PULL_KEY = new KeyMapping("key.barehanded.pull", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_MINUS, "key.categories.barehanded");
 public static final KeyMapping PUSH_KEY = new KeyMapping("key.barehanded.push", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_EQUAL, "key.categories.barehanded");
 public static final KeyMapping SNAP_TOGGLE_KEY = new KeyMapping("key.barehanded.snap_toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.barehanded");
+public static final KeyMapping SHOVE_KEY = new KeyMapping("key.barehanded.shove", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.barehanded");
 
 private static final KeyMapping[] ALL_KEYS = {
-        ROTATE_KEY, PIVOT_KEY, DISASSEMBLE_KEY, PLACE_TOGGLE_KEY, GRAB_KEY, PULL_KEY, PUSH_KEY, SNAP_TOGGLE_KEY
+        ROTATE_KEY, PIVOT_KEY, DISASSEMBLE_KEY, PLACE_TOGGLE_KEY, GRAB_KEY, PULL_KEY, PUSH_KEY, SNAP_TOGGLE_KEY, SHOVE_KEY
 };
 
 

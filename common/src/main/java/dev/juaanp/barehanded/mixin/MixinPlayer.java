@@ -49,8 +49,26 @@ public class MixinPlayer {
         CollisionFilterHandler.pushProcessingEntity((Entity) (Object) this);
     }
 
-    @Inject(method = "canFallAtLeast", at = @At("RETURN"))
-    private void barehanded$onCanFallAtLeastReturn(double x, double z, float distance, CallbackInfoReturnable<Boolean> cir) {
-        CollisionFilterHandler.popProcessingEntity();
+@Inject(method = "canFallAtLeast", at = @At("RETURN"))
+private void barehanded$onCanFallAtLeastReturn(double x, double z, float distance, CallbackInfoReturnable cir) {
+CollisionFilterHandler.popProcessingEntity();
+}
+
+
+
+@Inject(method = "createAttributes", at = @At("RETURN"))
+private static void barehanded$addAttributes(CallbackInfoReturnable<net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder> cir) {
+    net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder builder = cir.getReturnValue();
+    if (builder == null) return;
+    if (dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_STRENGTH != null) {
+        builder.add(dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_STRENGTH);
     }
+    if (dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_REACH != null) {
+        builder.add(dev.juaanp.barehanded.registry.BarehandedAttributes.GRAB_REACH);
+    }
+    if (dev.juaanp.barehanded.registry.BarehandedAttributes.MAX_DISASSEMBLE_BLOCKS != null) {
+        builder.add(dev.juaanp.barehanded.registry.BarehandedAttributes.MAX_DISASSEMBLE_BLOCKS);
+    }
+}
+
 }

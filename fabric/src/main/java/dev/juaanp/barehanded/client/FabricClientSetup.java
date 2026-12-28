@@ -34,6 +34,7 @@ public void onInitializeClient() {
     KeyBindingHelper.registerKeyBinding(KeyBindings.PULL_KEY);
 KeyBindingHelper.registerKeyBinding(KeyBindings.PUSH_KEY);
 KeyBindingHelper.registerKeyBinding(KeyBindings.SNAP_TOGGLE_KEY);
+KeyBindingHelper.registerKeyBinding(KeyBindings.SHOVE_KEY);
 
     ClientPlayNetworking.registerGlobalReceiver(StartGrabbingAnimationPacket.TYPE, (payload, context) -> {
         context.client().execute(() -> ClientPayloadHandler.handleStartGrabbingAnimation(payload));
@@ -79,6 +80,12 @@ KeyBindingHelper.registerKeyBinding(KeyBindings.SNAP_TOGGLE_KEY);
     ClientTickEvents.END_CLIENT_TICK.register(client -> KeyBindings.clientTick());
 
 HudRenderCallback.EVENT.register((graphics, tickDelta) -> ClientHudRenderer.renderOverlay(graphics));
+WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
+if (context.matrixStack() != null && context.consumers() != null && context.camera() != null) {
+dev.juaanp.barehanded.client.handler.DisassembleGhostRenderer.render(
+context.matrixStack(), context.consumers(), context.camera());
+}
+});
 AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
         if (world.isClientSide() && dev.juaanp.barehanded.client.handler.ClientInteractionHandler.shouldCancelInteraction()) {
             return InteractionResult.FAIL;

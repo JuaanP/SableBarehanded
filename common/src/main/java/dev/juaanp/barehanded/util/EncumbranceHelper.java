@@ -45,7 +45,8 @@ public class EncumbranceHelper {
             multiplier *= Mth.lerp(vitality, minFactor, 1.0);
         }
 
-        return Double.isFinite(multiplier) && multiplier > 0.0 ? multiplier : 1.0;
+        multiplier *= dev.juaanp.barehanded.registry.BarehandedAttributes.getGrabStrengthMultiplier(player);
+return Double.isFinite(multiplier) && multiplier > 0.0 ? multiplier : 1.0;
     }
 
     /**

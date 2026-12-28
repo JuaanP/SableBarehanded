@@ -12,14 +12,25 @@ Grab, rotate, assemble, disassemble, and throw Sable sub-levels using your bare 
 - **Physics Block Placement:** Toggle a mode that places blocks directly as physics sub-levels.
 - **Held-Sublevel Interaction:** Interact with blocks and containers on a held sub-level when enabled (`allowHeldSubLevelInteraction`).
 - **Encumbrance, Tethering & Exhaustion:** Object weight dynamically scales movement speed, jump/sneak restrictions, camera sensitivity, physical arm tether recoil, and hunger drain. Optional health and hunger strength scaling is also available.
-- **In-Game Config & Tags:** Client and server config screens (`barehanded-client.json` v12, `barehanded-server.json` v19) with auto-backups/migrations and tag support (`#barehanded:grabbable`, `#barehanded:ungrabbable`, `#barehanded:tree_logs`).
+
+
+Immersive Hands & Interactive Anchors (2.0.0+): Dynamic first-person and third-person two-handed grab animations with surface-contact tracking, action impulses, and physical interaction with levers, cranks, and buttons on held objects.
+
+Ghost Block Disassembly Preview & Diegetic Cues: Translucent ghost preview of the actual grabbed block(s) at the exact snapped position and cardinal rotation (green when valid, red when blocked/misaligned), a compact crosshair load/strain bar, velocity-gated wind swoosh audio on fast rotations, and a one-time first-grab tip.
+
+Cooperative Lifting & Chargeable Throws: Multiple players can grab the same sub-level together to pool force and split encumbrance/exhaustion. Hold Z (rebindable) to charge a throw scaled by weight, energy, and hunger, dealing configurable kinetic impact damage.
+
+SMP Protection, Attributes & Commands: Land-claim protection checks (vanilla spawn/border, FTB Chunks, Flan, Cadmus), entity attributes (barehanded:grab_strength, barehanded:grab_reach, barehanded:max_disassemble_blocks), and /barehanded admin/utility commands (reload, drop, superstrength, inspect).
+
+In-Game Config, Presets & Tags: Client and server config screens (barehanded-client.json v14, barehanded-server.json v23) with Quick Presets (VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, SMP_SAFE), auto-backups/migrations, and tag support (#barehanded:grabbable, #barehanded:ungrabbable, #barehanded:tree_logs).
 
 ## Controls
 
 All keybinds are customizable in Minecraft Controls under **Barehanded**.
 
 | Input | Action |
-| :--- | :--- |
+| Hold Z | Charge throw / shove grabbed sub-level |
+| Scroll Wheel / - / = | Pull held object closer or push it further away |
 | `Left Click + Right Click` | Grab a sub-level (hold either button after grabbing to keep holding) |
 | `G` | Toggle grab / detach (assemble) a world block into a sub-level |
 | `ALT + G` | Rip a single block off a sub-level |

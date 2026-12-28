@@ -26,6 +26,7 @@ private static final ResourceLocation MOVEMENT_PENALTY_ID = ResourceLocation.fro
 private static final Map<UUID, GrabSession> ACTIVE_GRABS = new HashMap<>();
 private static final Set PENDING_PHYSICS_PLACEMENTS = new HashSet<>();
 private static final Map<UUID, Boolean> CLIENT_DISASSEMBLY_ENABLED = new HashMap<>();
+private static final Set SUPER_STRENGTH_OVERRIDES = new HashSet<>();
 
 public static Map<UUID, GrabSession> getActiveGrabs() {
 return ACTIVE_GRABS;
@@ -49,6 +50,37 @@ CLIENT_DISASSEMBLY_ENABLED.put(player.getUUID(), enabled);
 
 public static boolean isClientDisassemblyEnabled(Player player) {
 return CLIENT_DISASSEMBLY_ENABLED.getOrDefault(player.getUUID(), true);
+}
+
+public static void setSuperStrengthOverride(Player player, boolean enabled) {
+if (player == null) return;
+if (enabled) {
+SUPER_STRENGTH_OVERRIDES.add(player.getUUID());
+} else {
+SUPER_STRENGTH_OVERRIDES.remove(player.getUUID());
+}
+}
+
+public static boolean hasSuperStrengthOverride(Player player) {
+return player != null && SUPER_STRENGTH_OVERRIDES.contains(player.getUUID());
+}
+
+public static int getLifterCount(UUID subLevelId) {
+if (subLevelId == null) return 0;
+int count = 0;
+for (GrabSession session : ACTIVE_GRABS.values()) {
+if (session != null && session.subLevel != null && !session.subLevel.isRemoved()
+&& subLevelId.equals(session.subLevel.getUniqueId())) {
+count++;
+}
+}
+return count;
+}
+
+public static int getDisassembleBlockLimit(Player player) {
+int base = ServerConfig.INSTANCE.disassembleBlockLimit;
+if (base <= 0) return 0;
+return base + dev.juaanp.barehanded.registry.BarehandedAttributes.getExtraDisassembleBlocks(player);
 }
 
 public static boolean canPlayerGrab(Player player) {
@@ -99,6 +131,9 @@ session.pipeline.wakeUp(session.subLevel);
 session.constraintHandle.remove();
 }
 clampReleaseVelocity(session, player);
+if (getLifterCount(session.subLevel.getUniqueId()) == 0) {
+ThrownSubLevelTracker.track(session.subLevel, player);
+}
 Services.NETWORK.sendGhostStateSync(session.subLevel, playerId, (byte) 0);
 if (player != null) {
 clearPlayerMovementPenalty(player);
@@ -205,6 +240,8 @@ session.constraintHandle.remove();
 ACTIVE_GRABS.clear();
 PENDING_PHYSICS_PLACEMENTS.clear();
 CLIENT_DISASSEMBLY_ENABLED.clear();
+SUPER_STRENGTH_OVERRIDES.clear();
+ThrownSubLevelTracker.clearAll();
 GrabPhysicsController.clearAll();
 }
 

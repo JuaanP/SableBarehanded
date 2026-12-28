@@ -120,4 +120,9 @@ public void sendClientPreferences(boolean enableDisassembly) {
     ClientPlayNetworking.send(new ClientPreferencesC2SPacket(enableDisassembly));
 }
 
+@Override
+public void sendShoveGrabRequest(float chargeRatio) {
+ClientPlayNetworking.send(new ShoveGrabPacket(chargeRatio));
+}
+
 }

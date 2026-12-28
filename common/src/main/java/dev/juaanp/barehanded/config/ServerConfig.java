@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 22;
+public static final int CONFIG_VERSION = 23;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -44,6 +44,19 @@ public boolean allowGrabbingUnbreakableBlocks = false;
 public boolean preventGrabbingSubLevelsWithUngrabbableBlocks = true;
 public boolean allowHeldSubLevelInteraction = true;
 public boolean preventItemPickupInGrabbingHand = true;
+public boolean enableLandClaimProtection = true;
+public boolean enableCooperativeLifting = true;
+public double cooperativeForceBonusPerExtraPlayer = 0.15;
+public boolean enableThrowDamage = true;
+public double throwDamageMinSpeed = 2.2;
+public double throwDamageScale = 0.45;
+public double throwDamageMax = 14.0;
+public int throwDamageWindowTicks = 60;
+public double shoveImpulseMultiplier = 1.0;
+public int throwMaxChargeTicks = 24;
+public double throwBaseExhaustion = 0.35;
+public double throwChargeExhaustion = 1.65;
+public boolean enableTactileAudioAndParticles = true;
 
 public String[] surfMechanicalBlocks = new String[]{
         "simulated:swivel_bearing",
@@ -388,6 +401,15 @@ creativeMaxMotorForce = sanitizeDouble(creativeMaxMotorForce, 1e12, 1.0, 1e15);
 maxReleaseLinearSpeed = sanitizeDouble(maxReleaseLinearSpeed, 12.0, 0.5, 40.0);
 maxReleaseAngularSpeed = sanitizeDouble(maxReleaseAngularSpeed, 4.0, 0.1, 20.0);
 throwVelocityMultiplier = sanitizeDouble(throwVelocityMultiplier, 1.25, 0.1, 3.0);
+cooperativeForceBonusPerExtraPlayer = sanitizeDouble(cooperativeForceBonusPerExtraPlayer, 0.15, 0.0, 1.0);
+throwDamageMinSpeed = sanitizeDouble(throwDamageMinSpeed, 2.2, 0.5, 20.0);
+throwDamageScale = sanitizeDouble(throwDamageScale, 0.45, 0.05, 5.0);
+throwDamageMax = sanitizeDouble(throwDamageMax, 14.0, 1.0, 100.0);
+throwDamageWindowTicks = sanitizeInt(throwDamageWindowTicks, 10, 400);
+shoveImpulseMultiplier = sanitizeDouble(shoveImpulseMultiplier, 1.0, 0.1, 4.0);
+throwMaxChargeTicks = sanitizeInt(throwMaxChargeTicks, 4, 200);
+throwBaseExhaustion = sanitizeDouble(throwBaseExhaustion, 0.35, 0.0, 10.0);
+throwChargeExhaustion = sanitizeDouble(throwChargeExhaustion, 1.65, 0.0, 20.0);
     sableRagdollsCompatMobRagdollMaxSize = sanitizeDouble(sableRagdollsCompatMobRagdollMaxSize, 1.0, 0.1, 1000.0);
     if (treeAssemblyMode == null) {
         treeAssemblyMode = TreeAssemblyMode.AUTO;
@@ -410,7 +432,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20 || loaded.configVersion == 21) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20 || loaded.configVersion == 21 || loaded.configVersion == 22) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -502,6 +524,18 @@ if (loaded.disassembleBlockLimit == 6) loaded.disassembleBlockLimit = 8;
 }
 if (oldVersion <= 21) {
 loaded.preventItemPickupInGrabbingHand = true;
+}
+if (oldVersion <= 22) {
+loaded.enableLandClaimProtection = true;
+loaded.enableCooperativeLifting = true;
+loaded.cooperativeForceBonusPerExtraPlayer = 0.15;
+loaded.enableThrowDamage = true;
+loaded.throwDamageMinSpeed = 2.2;
+loaded.throwDamageScale = 0.45;
+loaded.throwDamageMax = 14.0;
+loaded.throwDamageWindowTicks = 60;
+loaded.shoveImpulseMultiplier = 1.0;
+loaded.enableTactileAudioAndParticles = true;
 }
 loaded.configVersion = CONFIG_VERSION;
 loaded.sanitize();

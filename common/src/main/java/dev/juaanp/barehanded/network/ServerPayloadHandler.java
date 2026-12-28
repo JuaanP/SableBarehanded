@@ -120,8 +120,85 @@ public class ServerPayloadHandler {
     public static void handleStopGrabbing(ServerPlayer player, StopGrabbingPacket packet) {
         if (player == null || packet == null) return;
         ServerGrabManager.stopGrabbing(player.getUUID());
-    }
+}
 
+
+
+public static void handleShoveGrab(ServerPlayer player, ShoveGrabPacket packet) {
+if (player == null || packet == null) return;
+GrabSession grab = ServerGrabManager.getGrabSession(player);
+if (grab == null || grab.subLevel == null || grab.subLevel.isRemoved() || grab.pipeline == null) return;
+ServerSubLevel subLevel = grab.subLevel;
+double mass = subLevel.getMassTracker() != null ? subLevel.getMassTracker().getMass() : 1.0;
+if (!Double.isFinite(mass) || mass <= 0.0) mass = 1.0;
+if (ServerConfig.INSTANCE.enableCooperativeLifting) {
+int lifters = ServerGrabManager.getLifterCount(subLevel.getUniqueId());
+if (lifters > 1) {
+mass /= lifters;
+}
+}
+float charge = Float.isFinite(packet.chargeRatio()) ? Mth.clamp(packet.chargeRatio(), 0.0f, 1.0f) : 0.0f;
+boolean superStrength = GrabSession.hasSuperStrength(player);
+double maxCap = Math.max(1.0, dev.juaanp.barehanded.util.EncumbranceHelper.getMaxCapacity(player));
+double objectWeight = mass * ServerConfig.INSTANCE.physicsGravity;
+double weightRatio = superStrength ? 0.0 : Mth.clamp(objectWeight / maxCap, 0.0, 2.0);
+double weightFactor = superStrength ? 1.0 : Mth.clamp(maxCap / Math.max(1.0, objectWeight), 0.15, 1.0);
+
+
+
+double energyFactor = 1.0;
+boolean applySurvivalCost = !superStrength
+        && !player.isCreative()
+        && !player.isSpectator()
+        && ServerConfig.INSTANCE.enableExhaustion
+        && player.level() != null
+        && player.level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL;
+if (applySurvivalCost) {
+    int foodLevel = player.getFoodData().getFoodLevel();
+    energyFactor = Mth.clamp(foodLevel / 12.0, 0.25, 1.0);
+    float throwExhaustion = (float) ((ServerConfig.INSTANCE.throwBaseExhaustion + charge * ServerConfig.INSTANCE.throwChargeExhaustion)
+            * (0.35 + weightRatio * 1.65));
+    if (Float.isFinite(throwExhaustion) && throwExhaustion > 0.0f) {
+        player.causeFoodExhaustion(throwExhaustion);
+    }
+}
+
+double chargeCurve = 0.35 + 1.35 * Math.pow(charge, 1.25);
+double baseSpeed = ServerConfig.INSTANCE.maxReleaseLinearSpeed * 0.72 * ServerConfig.INSTANCE.shoveImpulseMultiplier;
+double maxAllowedSpeed = ServerConfig.INSTANCE.maxReleaseLinearSpeed * Math.max(1.0, ServerConfig.INSTANCE.shoveImpulseMultiplier) * 1.85;
+double shoveSpeed = Mth.clamp(baseSpeed * chargeCurve * weightFactor * energyFactor, 1.0, maxAllowedSpeed);
+
+Vec3 look = player.getLookAngle().normalize();
+double upwardLift = 0.12 + 0.20 * charge * weightFactor;
+Vector3d impulseVel = new Vector3d(look.x * shoveSpeed, Math.max(0.18, look.y * shoveSpeed + upwardLift), look.z * shoveSpeed);
+
+ServerGrabManager.stopGrabbing(player.getUUID());
+grab.pipeline.wakeUp(subLevel);
+grab.pipeline.resetVelocity(subLevel);
+grab.pipeline.addLinearAndAngularVelocity(subLevel, impulseVel, new Vector3d(0.0, 0.0, 0.0));
+subLevel.latestLinearVelocity.set(impulseVel);
+ThrownSubLevelTracker.track(subLevel, player);
+
+if (!superStrength && !player.isCreative() && !player.isSpectator() && weightRatio > 0.25) {
+    double recoil = Mth.clamp(weightRatio * (0.10 + 0.22 * charge), 0.0, 0.45);
+    player.setDeltaMovement(player.getDeltaMovement().add(-look.x * recoil, 0.03 * recoil, -look.z * recoil));
+    player.hurtMarked = true;
+}
+
+if (ServerConfig.INSTANCE.enableTactileAudioAndParticles && player.level() != null) {
+    float vol = Mth.lerp(charge, 0.40f, 0.85f);
+    float pitch = (float) Mth.clamp(0.85 + charge * 0.35 - (1.0 - weightFactor) * 0.25, 0.6, 1.4);
+    player.level().playSound(null, player.blockPosition(),
+            net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG,
+            net.minecraft.sounds.SoundSource.PLAYERS, vol, pitch);
+    if (charge >= 0.35f) {
+        player.level().playSound(null, player.blockPosition(),
+net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,
+net.minecraft.sounds.SoundSource.PLAYERS, 0.14f + charge * 0.16f, 0.58f + charge * 0.22f);
+    }
+}
+
+}
     /**
      * Handles a client request to place a block as a physics sub-level within validated reach.
      *

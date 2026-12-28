@@ -197,10 +197,10 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
                 snapOrientationToGrid(grab.desiredGridOrientation, snapStepRad);
             } else {
                 grab.desiredGridOrientation.normalize();
-            }
-            grab.hasDesiredGridOrientation = true;
-        }
-        return;
+}
+grab.hasDesiredGridOrientation = true;
+}
+return;
     }
 
     grab.snapLockedToGrid = false;

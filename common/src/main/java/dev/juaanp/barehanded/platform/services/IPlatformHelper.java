@@ -14,4 +14,11 @@ public interface IPlatformHelper {
     }
 
     boolean fireBlockBreakEvent(ServerPlayer player, ServerLevel level, BlockPos pos);
+
+
+
+default boolean canModifyBlock(ServerPlayer player, ServerLevel level, BlockPos pos, boolean isPlace) {
+    return true;
+}
+
 }

@@ -41,6 +41,11 @@ if (mc.font == null || mc.getWindow() == null) return;
 
 
 renderPlaceToggle(graphics, mc);
+if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync) {
+renderFirstGrabHint(mc);
+renderDiegeticWeightCue(graphics, mc);
+renderThrowChargeBar(graphics, mc);
+}
 
 if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) return;
 if (mc.screen != null) return;
@@ -176,6 +181,62 @@ private static void drawCenteredHint(GuiGraphics graphics, Minecraft mc, Compone
     int width = mc.font.width(text);
     int x = Math.max(2, (screenWidth - width) / 2);
     graphics.drawString(mc.font, text, x, y, color, true);
+}
+
+private static void renderFirstGrabHint(Minecraft mc) {
+if (!ClientConfig.INSTANCE.showFirstGrabHint || ClientConfig.INSTANCE.hasSeenFirstGrabHint) return;
+if (mc.player == null) return;
+ClientConfig.INSTANCE.hasSeenFirstGrabHint = true;
+ClientConfig.save();
+String rotateKey = getKeyLabel(KeyBindings.ROTATE_KEY);
+String snapKey = getKeyLabel(KeyBindings.SNAP_TOGGLE_KEY);
+String disKey = getKeyLabel(KeyBindings.DISASSEMBLE_KEY);
+String shoveKey = getKeyLabel(KeyBindings.SHOVE_KEY);
+mc.player.displayClientMessage(
+Component.translatable("hud.barehanded.first_grab_tip", rotateKey, snapKey, disKey, shoveKey),
+false);
+}
+
+private static void renderDiegeticWeightCue(GuiGraphics graphics, Minecraft mc) {
+if (!ClientConfig.INSTANCE.showDiegeticWeightCue || mc.player == null) return;
+if (mc.player.isCreative() || mc.player.isSpectator()) return;
+double ratio = ClientGrabSession.getEncumbranceRatio(mc.player);
+double strain = ClientGrabSession.currentTetherStrain;
+double load = Math.max(ratio, strain);
+if (load < 0.15) return;
+
+
+
+int cx = mc.getWindow().getGuiScaledWidth() / 2;
+int cy = mc.getWindow().getGuiScaledHeight() / 2 + 12;
+int barW = 18;
+int barH = 2;
+int left = cx - barW / 2;
+int fillW = Math.max(1, (int) Math.round(barW * Math.min(1.0, load)));
+int fillMain = load >= 0.85 ? 0xFFC94A4A : (load >= 0.55 ? 0xFFD99E4E : 0xFFDCDCDC);
+int fillShade = load >= 0.85 ? 0xFF8F3131 : (load >= 0.55 ? 0xFF9C6D2F : 0xFF9E9E9E);
+graphics.fill(left - 1, cy - 1, left + barW + 1, cy + barH + 1, 0xCC000000);
+graphics.fill(left, cy, left + barW, cy + barH, 0xFF2B2B2B);
+graphics.fill(left, cy, left + fillW, cy + 1, fillMain);
+graphics.fill(left, cy + 1, left + fillW, cy + barH, fillShade);
+
+}
+
+private static void renderThrowChargeBar(GuiGraphics graphics, Minecraft mc) {
+if (!ClientConfig.INSTANCE.showThrowChargeBar || !ClientGrabSession.isChargingThrow || mc.player == null) return;
+float charge = net.minecraft.util.Mth.clamp(ClientGrabSession.throwChargeProgress, 0.0f, 1.0f);
+int cx = mc.getWindow().getGuiScaledWidth() / 2;
+int cy = mc.getWindow().getGuiScaledHeight() / 2 + 17;
+int barW = 18;
+int barH = 2;
+int left = cx - barW / 2;
+int fillW = Math.max(1, (int) Math.round(barW * charge));
+int fillMain = charge >= 0.99f ? 0xFFE6C875 : 0xFFE6E6E6;
+int fillShade = charge >= 0.99f ? 0xFFA88E46 : 0xFFA8A8A8;
+graphics.fill(left - 1, cy - 1, left + barW + 1, cy + barH + 1, 0xCC000000);
+graphics.fill(left, cy, left + barW, cy + barH, 0xFF2B2B2B);
+graphics.fill(left, cy, left + fillW, cy + 1, fillMain);
+graphics.fill(left, cy + 1, left + fillW, cy + barH, fillShade);
 }
 
 private static String getKeyLabel(KeyMapping mapping) {

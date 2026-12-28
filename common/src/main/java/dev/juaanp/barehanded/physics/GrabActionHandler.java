@@ -190,13 +190,22 @@ public static void assembleAndGrab(Player player, BlockPos pos, boolean unsneakO
 
         ripBlockOffAndGrab(player, serverSubLevel, pos, unsneakOnTreeBreak);
         return;
-    }
+}
 
-    double reach = GrabPhysicsController.getGrabReach(player);
-    if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > (reach * reach)) {
+
+
+if (player instanceof net.minecraft.server.level.ServerPlayer sp && level instanceof ServerLevel sl) {
+    if (!dev.juaanp.barehanded.compat.ProtectionCompatHelper.canModifyBlock(sp, sl, pos, false)) {
         Services.NETWORK.sendStopGrabbingAnimation(player);
         return;
     }
+}
+
+double reach = GrabPhysicsController.getGrabReach(player);
+if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > (reach * reach)) {
+Services.NETWORK.sendStopGrabbingAnimation(player);
+return;
+}
 
     double maxDist = ServerConfig.INSTANCE.barehandedAssemblyMaxDistance + ServerConfig.INSTANCE.assemblyServerDistanceTolerance;
     if (player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > (maxDist * maxDist)) {

@@ -102,7 +102,7 @@ calculatedVelocities.put(subLevelId, new Vector3d(currentVelocity));
         return false;
     }
 
-    int limit = ServerConfig.INSTANCE.disassembleBlockLimit;
+    int limit = ServerGrabManager.getDisassembleBlockLimit(player);
     if (limit > 0 && DisassembleHandler.getBlockCount(subLevel) > limit) {
         return false;
     }

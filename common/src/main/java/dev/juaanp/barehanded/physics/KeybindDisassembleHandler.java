@@ -29,7 +29,7 @@ ServerGrabManager.stopGrabbing(player.getUUID());
 return;
 }
 
-int limit = ServerConfig.INSTANCE.disassembleBlockLimit;
+int limit = ServerGrabManager.getDisassembleBlockLimit(player);
 if (limit > 0 && DisassembleHandler.getBlockCount(subLevel) > limit) {
 sendFailureMessage(player, "message.barehanded.disassemble.structure_too_large", limit);
 return;
