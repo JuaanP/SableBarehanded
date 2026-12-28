@@ -22,8 +22,8 @@ public int configVersion = 14;
 public double verticalRotationSensitivity = 0.1;
 public double horizontalRotationSensitivity = 0.1;
 public double scrollDistanceSensitivity = 0.5;
-public boolean invertVerticalRotation = false;
-public boolean invertHorizontalRotation = false;
+public boolean invertVerticalRotation = true;
+public boolean invertHorizontalRotation = true;
 public boolean rotateAroundCenter = false;
 public boolean preventMovementWhileRotating = false;
 
