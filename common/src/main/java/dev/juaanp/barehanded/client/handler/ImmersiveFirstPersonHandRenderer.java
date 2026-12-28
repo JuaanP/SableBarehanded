@@ -284,13 +284,17 @@ cx * fovScale + side * tgtX,
 cy * fovScale + tgtY,
 -cFwd - tgtZ
 );
+float sinSwing = 0.0F;
+float sqrtSin = 0.0F;
+float sinSq = 0.0F;
 if (swingProgress > 0.0F) {
-float sinSwing = Mth.sin(swingProgress * (float) Math.PI);
-float sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
+sinSwing = Mth.sin(swingProgress * (float) Math.PI);
+sqrtSin = Mth.sin(Mth.sqrt(swingProgress) * (float) Math.PI);
+sinSq = Mth.sin(swingProgress * swingProgress * (float) Math.PI);
 targetHandView = targetHandView.add(
--side * 0.10 * sqrtSin * ease,
-0.08 * sinSwing * ease,
--0.16 * sqrtSin * ease
+-side * 0.18 * sqrtSin * ease,
+(0.13 * sinSwing - 0.08 * sinSq) * ease,
+-0.22 * sqrtSin * ease
 );
 }
 Vec3 effectiveHandView = restHandView.lerp(targetHandView, ease)
@@ -313,6 +317,13 @@ targetOriginView = shoulderView.add(dir.scale(dist - renderedLen));
 targetOriginView = targetOriginView
 .add(0.0, -(1.0 - ease) * 0.38, 0.0)
 .add(impulse.originOffset().scale(impulseScale));
+if (swingProgress > 0.0F) {
+targetOriginView = targetOriginView.add(
+-side * 0.05 * sqrtSin * ease,
+(0.04 * sinSwing - 0.02 * sinSq) * ease,
+-0.10 * sqrtSin * ease
+);
+}
 Vector3f yAxis = new Vector3f((float) dir.x, (float) dir.y, (float) dir.z).normalize();
 Vec3 worldNorm = hand.worldNormal();
 Vec3 normView = new Vec3(
@@ -345,9 +356,19 @@ yAxis.x, yAxis.y, yAxis.z,
 zAxis.x, zAxis.y, zAxis.z
 );
 Quaternionf targetQuat = new Quaternionf().setFromNormalized(rotMat);
+boolean quatModified = false;
 if (Math.abs(impulse.pitchRad()) > 1.0e-4F || Math.abs(impulse.rollRad()) > 1.0e-4F) {
 targetQuat.rotateX(impulse.pitchRad() * impulseScale);
 targetQuat.rotateY(impulse.rollRad() * impulseScale);
+quatModified = true;
+}
+if (swingProgress > 0.0F) {
+targetQuat.rotateX(-0.26F * sqrtSin * ease);
+targetQuat.rotateY(-side * 0.22F * sinSwing * ease);
+targetQuat.rotateZ(side * 0.10F * sinSq * ease);
+quatModified = true;
+}
+if (quatModified) {
 targetQuat.normalize();
 }
 smoother.update(targetOriginView, targetQuat, targetScaleY, nowNanos);

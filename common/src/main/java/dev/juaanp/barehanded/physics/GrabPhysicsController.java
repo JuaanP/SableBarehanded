@@ -174,9 +174,9 @@ if (grab.hasLastPlayerEyePos) {
 playerEyeDelta.set(currentEyePos).sub(grab.lastPlayerEyePos);
 if (playerEyeDelta.lengthSquared() <= 25.0) {
 if (grab.hasSmoothedTarget) {
-grab.smoothedTargetAnchor.add(playerEyeDelta);
+grab.smoothedTargetAnchor.add(playerEyeDelta.x, 0.0, playerEyeDelta.z);
 }
-double velAlpha = playerEyeDelta.lengthSquared() > 1.0e-5 ? 0.65 : 0.80;
+double velAlpha = playerEyeDelta.lengthSquared() > 1.0e-5 ? 0.35 : 0.65;
 grab.smoothedPlayerEyeDelta.lerp(playerEyeDelta, velAlpha);
 } else {
 playerEyeDelta.set(0.0, 0.0, 0.0);
@@ -430,14 +430,8 @@ double bodySusDistSq = ServerConfig.INSTANCE.grabProximityBodySuspendDistance * 
 
     syncGhostState(playerId, grab, isGhostEverything);
 
-Vec3 rawPVel = player.getDeltaMovement();
-Vec3 pVel = new Vec3(
-Math.abs(playerEyeDelta.x) > Math.abs(rawPVel.x) ? playerEyeDelta.x : rawPVel.x,
-Math.abs(playerEyeDelta.y) > Math.abs(rawPVel.y) ? playerEyeDelta.y : rawPVel.y,
-Math.abs(playerEyeDelta.z) > Math.abs(rawPVel.z) ? playerEyeDelta.z : rawPVel.z
-);
+Vec3 pVel = player.getDeltaMovement();
 double playerSpeed = pVel.length();
-
     if (!isPrecisionMode && playerSpeed > ServerConfig.INSTANCE.leadVelocityThreshold) {
         double leadX = pVel.x * ServerConfig.INSTANCE.leadPredictionFactor;
         double leadY = pVel.y > 0 ? pVel.y * ServerConfig.INSTANCE.leadPredictionFactor : Math.max(pVel.y * ServerConfig.INSTANCE.leadPredictionFactor, ServerConfig.INSTANCE.leadDownwardClamp);
@@ -482,9 +476,15 @@ double playerSpeed = pVel.length();
 
         double verticalMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : leveragedMaxForce * (1.0 + massCurve * ServerConfig.INSTANCE.heavyObjectMaxForceFactor));
         double horizontalMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : verticalMaxForce * ServerConfig.INSTANCE.heavyDragHorizontalFactor);
-
-        Vector3d effectiveTargetAnchor = new Vector3d(targetAnchor);
-        if (!hasSuperStrength) {
+Vector3d effectiveTargetAnchor = new Vector3d(targetAnchor);
+if (!hasSuperStrength) {
+Vector3d pullError = new Vector3d(effectiveTargetAnchor).sub(currentActualGrabBlockPos);
+double pullErrorLen = pullError.length();
+double maxPullError = isPrecisionMode ? 1.15 : 3.25;
+if (pullErrorLen > maxPullError && pullErrorLen > 1.0e-5) {
+effectiveTargetAnchor.set(currentActualGrabBlockPos).add(pullError.mul(maxPullError / pullErrorLen));
+}
+}
 double massDampingScale = Mth.clamp(1.0 + Math.log1p(Math.max(0.0, mass)) * 0.22, 1.0, 2.5);
 double swingStiffnessBoost = 1.0;
 double swingDampingScale = 1.0;
@@ -495,26 +495,25 @@ swingDampingScale = Mth.lerp(swingT, 1.0, 0.85);
 }
 double currentLinearStiffness = disableMotors ? 0.0 : (baseStiffness * speedMultiplier) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityStiffnessFactor) * (isPrecisionMode ? 0.85 : 1.0) * swingStiffnessBoost;
 double currentLinearDamping = disableMotors ? 0.0 : (linearDamping * Math.sqrt(speedMultiplier) * massDampingScale) * (hasSuperStrength ? 1.0 : ServerConfig.INSTANCE.grabElasticityDampingFactor) * (isPrecisionMode ? 1.25 : 1.0) * swingDampingScale;
-
-if (!disableMotors && currentLinearStiffness > 1.0e-4 && grab.smoothedPlayerEyeDelta.lengthSquared() > 1.0e-6) {
+if (!disableMotors && !isPrecisionMode && currentLinearStiffness > 1.0e-4) {
+double horizStepSpeed = Math.hypot(grab.smoothedPlayerEyeDelta.x, grab.smoothedPlayerEyeDelta.z);
+double walkRamp = Mth.clamp((horizStepSpeed - 0.08) / 0.12, 0.0, 1.0);
+if (walkRamp > 1.0e-4) {
 double dampingLagTicks = (currentLinearDamping / currentLinearStiffness) * 20.0;
-double totalCompTicks = dampingLagTicks + 1.15;
-double ffX = grab.smoothedPlayerEyeDelta.x * totalCompTicks;
-double ffY = grab.smoothedPlayerEyeDelta.y > 0.0
-? grab.smoothedPlayerEyeDelta.y * totalCompTicks
-: Math.max(grab.smoothedPlayerEyeDelta.y * dampingLagTicks, -0.45);
-double ffZ = grab.smoothedPlayerEyeDelta.z * totalCompTicks;
-Vector3d feedforward = new Vector3d(ffX, ffY, ffZ);
-double ffLenSq = feedforward.lengthSquared();
-if (ffLenSq > 1.8 * 1.8) {
-feedforward.mul(1.8 / Math.sqrt(ffLenSq));
+double compTicks = dampingLagTicks * 0.75 * walkRamp;
+double ffX = grab.smoothedPlayerEyeDelta.x * compTicks;
+double ffZ = grab.smoothedPlayerEyeDelta.z * compTicks;
+double ffLenSq = ffX * ffX + ffZ * ffZ;
+if (ffLenSq > 0.65 * 0.65) {
+double scale = 0.65 / Math.sqrt(ffLenSq);
+ffX *= scale;
+ffZ *= scale;
 }
-effectiveTargetAnchor.add(feedforward);
+effectiveTargetAnchor.add(ffX, 0.0, ffZ);
 }
-
+}
 Vector3d globalOffset = new Vector3d(effectiveTargetAnchor).sub(grab.anchorGlobalOrigin);
 Vector3d localOffset = new Vector3d(globalOffset).rotate(new Quaterniond(grab.baseOrientation).invert());
-
 Vector3d worldAxisX = new Vector3d(1.0, 0.0, 0.0).rotate(grab.baseOrientation);
 Vector3d worldAxisY = new Vector3d(0.0, 1.0, 0.0).rotate(grab.baseOrientation);
 Vector3d worldAxisZ = new Vector3d(0.0, 0.0, 1.0).rotate(grab.baseOrientation);
@@ -524,6 +523,7 @@ double maxForceZ = Mth.lerp(Math.abs(worldAxisZ.y), horizontalMaxForce, vertical
 grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_X, localOffset.x, currentLinearStiffness, currentLinearDamping, true, maxForceX);
 grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Y, localOffset.y, currentLinearStiffness, currentLinearDamping, true, maxForceY);
 grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Z, localOffset.z, currentLinearStiffness, currentLinearDamping, true, maxForceZ);
+if (grab.isRotating || grab.snapLockedToGrid || isCameraLocked) {
             double angularStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.rotatingAngularStiffnessBase + (ServerConfig.INSTANCE.rotatingAngularStiffnessRange * rotStable));
             double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((effectiveAngularForce - baseAngularForce) * rotStable)));
             double currentAngularDamping = disableMotors ? 0.0 : angularDamping;
