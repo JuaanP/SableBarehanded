@@ -75,9 +75,9 @@ public class ClientInputTracker {
         boolean isDown = ClientTickOrchestrator.isActionDown(KeyBindings.PLACE_TOGGLE_KEY);
         if (isDown && !lastPlaceToggleDown) {
             placeToggleActive = !placeToggleActive;
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc != null && mc.player != null && ClientConfig.INSTANCE.showPhysicsPlacementMessage) {
-                net.minecraft.network.chat.Component stateComp = placeToggleActive
+net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showPhysicsPlacementMessage) {
+net.minecraft.network.chat.Component stateComp = placeToggleActive
                     ? net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode.physics").withStyle(net.minecraft.ChatFormatting.AQUA)
                     : net.minecraft.network.chat.Component.translatable("message.barehanded.placement_mode.normal").withStyle(net.minecraft.ChatFormatting.WHITE);
                 mc.player.displayClientMessage(

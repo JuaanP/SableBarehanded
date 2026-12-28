@@ -3,9 +3,13 @@ package dev.juaanp.barehanded.util;
 import dev.juaanp.barehanded.Constants;
 import dev.juaanp.barehanded.config.ServerConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +32,7 @@ import java.util.Set;
 public class AssemblyBehaviorHelper {
 
 private static final int DEFAULT_BFS_CAP = 4096;
+private static final TagKey< Block > COMMON_BARRELS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "barrels"));
 
 /**
  * Returns true if the given block state should be ignored during assembly/grabbing.
@@ -68,8 +73,10 @@ public static boolean isIgnored(Level level, BlockPos pos, BlockState state) {
  * Returns true if the block entity is non-full-cube and qualifies for fast-lift assembly timing.
  */
 public static boolean isFastLift(Level level, BlockPos pos, BlockState state) {
-    if (level == null || pos == null || state == null) return false;
-    return state.hasBlockEntity() && !state.isCollisionShapeFullBlock(level, pos);
+if (level == null || pos == null || state == null) return false;
+if (!state.hasBlockEntity()) return false;
+if (!state.isCollisionShapeFullBlock(level, pos)) return true;
+return state.getBlock() instanceof BarrelBlock || state.is(COMMON_BARRELS);
 }
 
 /**

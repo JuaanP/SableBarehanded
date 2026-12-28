@@ -218,7 +218,7 @@ private ImmersiveHandGrabState() {
 }
 
 public static boolean isEnabled() {
-return ClientConfig.INSTANCE != null && ClientConfig.INSTANCE.experimentalImmersiveHandGrabbing;
+return ClientConfig.INSTANCE == null || !ClientConfig.INSTANCE.legacyHandAnimations;
 }
 
 public static boolean hasCachedReleasePair() {

@@ -18,9 +18,7 @@ private static final Logger LOGGER = LogUtils.getLogger();
 private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-public static final int ANIMATION_STYLE_PROMPT_VERSION = 1;
 public int configVersion = 13;
-public int animationStylePromptVersion = 0;
 public double verticalRotationSensitivity = 0.1;
 public double horizontalRotationSensitivity = 0.1;
 public double scrollDistanceSensitivity = 0.5;
@@ -39,7 +37,7 @@ public boolean hideHandsWhileGrabbing = false;
 public boolean hideFirstPersonArms = false;
 public boolean hideThirdPersonArms = false;
 
-public boolean experimentalImmersiveHandGrabbing = false;
+public boolean legacyHandAnimations = false;
 public double immersiveHandStretch = 0.1;
 public double immersiveHandMaxLength = 3.2;
 public double immersiveHandShoulderOffsetX = 0.34;
@@ -54,6 +52,7 @@ public double shakeFrequencyY = 4.0;
 public double shakeFrequencyZ = 5.0;
 public double visualShakeThreshold = 0.3;
 
+public boolean immersiveMode = true;
 public boolean hideGrabHud = false;
 public boolean hidePhysicsPlacementOverlay = false;
 public boolean showPhysicsPlacementMessage = true;
@@ -133,7 +132,6 @@ if (oldVer == 11) {
 loaded.enableClientAssembly = true;
 loaded.enableClientDisassembly = true;
 }
-loaded.animationStylePromptVersion = 0;
 loaded.configVersion = INSTANCE.configVersion;
 loaded.sanitize();
 INSTANCE = loaded;

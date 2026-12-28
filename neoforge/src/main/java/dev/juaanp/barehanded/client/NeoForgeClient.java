@@ -38,7 +38,6 @@ event.register(KeyBindings.SNAP_TOGGLE_KEY);
 @SubscribeEvent
 public static void onClientTickPre(ClientTickEvent.Pre event) {
 Minecraft mc = Minecraft.getInstance();
-AnimationStyleOnboardingScreen.tryShowOnTitleScreen(mc);
 if (mc.player == null || mc.level == null) return;
 ClientTickOrchestrator.tick(mc);
 }

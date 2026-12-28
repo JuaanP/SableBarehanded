@@ -33,13 +33,12 @@ private static final int COLOR_BG_PIVOT = 0x88000000;
 private static final int COLOR_BG_BADGE = 0xAA000000;
 
 public static void renderOverlay(GuiGraphics graphics) {
-    if (graphics == null) return;
-    Minecraft mc = Minecraft.getInstance();
-    if (mc == null || mc.player == null || mc.options == null || mc.options.hideGui) return;
-    if (mc.font == null || mc.getWindow() == null) return;
-
-    renderPlaceToggle(graphics, mc);
-
+if (graphics == null) return;
+if (ClientConfig.INSTANCE.immersiveMode) return;
+Minecraft mc = Minecraft.getInstance();
+if (mc == null || mc.player == null || mc.options == null || mc.options.hideGui) return;
+if (mc.font == null || mc.getWindow() == null) return;
+renderPlaceToggle(graphics, mc);
     if (ClientConfig.INSTANCE.hideGrabHud) return;
     if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) return;
     if (mc.screen != null) return;

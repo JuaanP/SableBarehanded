@@ -5,14 +5,17 @@ All notable changes to this project will be documented in this file.
 ## [1.8.0] - 2026-12-28
 
 > **Highlights**
-> - **Immersive Hand Grabbing:** New optional hand animation style where your hands dynamically track held objects, react to actions, and physically interact with levers, cranks, and buttons.
-> - **Smoother Carrying & Lighting:** Eliminated held-object lag while walking and fixed first-person hands turning pitch black near solid blocks.
+> - **Immersive Hand Grabbing:** New default hand animation system where your hands dynamically track held objects, react to actions, and physically interact with levers, cranks, and buttons.
+> - **Smoother Carrying & Lighting:** Eliminated held-object lag while walking, fixed first-person hands turning pitch black near solid blocks, and made barrels fast-lift like chests.
 
 ### Added
-- **Immersive Hands:** Dynamic first-person and third-person hand animations with surface-contact tracking, action impulses (throws, slams, disassembling, distance scrolling), and fine-tuning options under `Client > Immersive Hands`.
-- **Interactive Hand Anchors:** In Immersive mode, your closer hand physically flips levers, turns rotary cranks and valves (such as Create hand cranks), and presses buttons on held objects.
+- **Immersive Hands:** Dynamic first-person and third-person hand animations are now the default, featuring surface-contact tracking, action impulses (throws, slams, disassembling, distance scrolling), and fine-tuning options under `Client > Immersive Hands`.
+- **Legacy Hand Animations Toggle:** Added a `Legacy Hand Animations` option in Client Config to switch back to the classic outstretched pose anytime.
+- **Immersive HUD Mode:** Added an `Immersive Mode` option under `Client > HUD` (enabled by default) that hides all mod HUD overlays and placement messages.
+- **Interactive Hand Anchors:** Your closer hand physically flips levers, turns rotary cranks and valves (such as Create hand cranks), and presses buttons on held objects.
 
 ### Changed
+- **Barrel Fast-Lifting:** Barrels (vanilla and modded `c:barrels`) now fast-lift just like chests instead of requiring full break-time charging.
 - **Walking Carry Feel:** Held objects now stay at a steady distance while walking without lunging on small steps or jumps.
 
 ### Fixed

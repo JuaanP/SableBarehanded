@@ -87,7 +87,6 @@ lastPlayer = null;
      * @param mc the active Minecraft client instance
      */
 public static void tick(Minecraft mc) {
-AnimationStyleOnboardingScreen.tryShowOnTitleScreen(mc);
 if (mc == null || mc.player == null || mc.level == null) {
 onClientDisconnect();
 return;

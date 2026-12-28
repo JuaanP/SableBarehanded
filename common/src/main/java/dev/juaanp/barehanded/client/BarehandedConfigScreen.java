@@ -377,6 +377,7 @@ buildAssemblyClient(client, eb);
 }
 private static void buildHud(ConfigCategory client, ConfigEntryBuilder eb) {
 SubCategoryBuilder hud = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.hud"));
+addBoolean(hud, eb, "immersiveMode", ClientConfig.INSTANCE.immersiveMode, CLIENT_DEFAULTS.immersiveMode, v -> ClientConfig.INSTANCE.immersiveMode = v);
 addBoolean(hud, eb, "hideGrabHud", ClientConfig.INSTANCE.hideGrabHud, CLIENT_DEFAULTS.hideGrabHud, v -> ClientConfig.INSTANCE.hideGrabHud = v);
 addBoolean(hud, eb, "hidePhysicsPlacementOverlay", ClientConfig.INSTANCE.hidePhysicsPlacementOverlay, CLIENT_DEFAULTS.hidePhysicsPlacementOverlay, v -> ClientConfig.INSTANCE.hidePhysicsPlacementOverlay = v);
 addBoolean(hud, eb, "showPhysicsPlacementMessage", ClientConfig.INSTANCE.showPhysicsPlacementMessage, CLIENT_DEFAULTS.showPhysicsPlacementMessage, v -> ClientConfig.INSTANCE.showPhysicsPlacementMessage = v);
@@ -384,10 +385,10 @@ client.addEntry(hud.build());
 }
 private static void buildImmersiveHands(ConfigCategory client, ConfigEntryBuilder eb) {
 SubCategoryBuilder imm = eb.startSubCategory(Component.translatable("config.barehanded.subcategory.immersive_hands"));
-addBoolean(imm, eb, "experimentalImmersiveHandGrabbing",
-ClientConfig.INSTANCE.experimentalImmersiveHandGrabbing,
-CLIENT_DEFAULTS.experimentalImmersiveHandGrabbing,
-v -> ClientConfig.INSTANCE.experimentalImmersiveHandGrabbing = v);
+addBoolean(imm, eb, "legacyHandAnimations",
+ClientConfig.INSTANCE.legacyHandAnimations,
+CLIENT_DEFAULTS.legacyHandAnimations,
+v -> ClientConfig.INSTANCE.legacyHandAnimations = v);
 addDouble(imm, eb, "immersiveHandStretch", 0.0, 1.0,
 ClientConfig.INSTANCE.immersiveHandStretch,
 CLIENT_DEFAULTS.immersiveHandStretch,
