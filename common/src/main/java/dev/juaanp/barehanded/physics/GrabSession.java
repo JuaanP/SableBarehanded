@@ -55,6 +55,9 @@ public boolean hasSmoothedTarget = false;
 public final Vector3d lastPlayerEyePos = new Vector3d();
 public final Vector3d smoothedPlayerEyeDelta = new Vector3d();
 public boolean hasLastPlayerEyePos = false;
+public final Vector3d lastPlayerPos = new Vector3d();
+public final Vector3d smoothedPlayerDelta = new Vector3d();
+public boolean hasLastPlayerPos = false;
 public final Quaterniond baseOrientation = new Quaterniond();
 public final Quaterniond targetGlobalOrientation = new Quaterniond();
 public final Quaterniond desiredGridOrientation = new Quaterniond();
@@ -224,6 +227,51 @@ public void syncRelativeOrientation(net.minecraft.world.entity.player.Player pla
     Quaterniond playerYaw = new Quaterniond().rotateY(Math.toRadians(-player.getYRot()));
     this.relativeOrientation.set(playerYaw).invert().mul(worldOrientation).normalize();
     this.hasSyncedRelativeOrientation = true;
+}
+
+public Vector3d getPlayerVelocityBlocksPerSec(net.minecraft.world.entity.player.Player player) {
+Vector3d vel = new Vector3d();
+if (this.hasLastPlayerPos && this.smoothedPlayerDelta.isFinite()) {
+vel.set(this.smoothedPlayerDelta);
+if (player != null) {
+double dx = player.getX() - this.lastPlayerPos.x;
+double dy = player.getY() - this.lastPlayerPos.y;
+double dz = player.getZ() - this.lastPlayerPos.z;
+double dSq = dx * dx + dy * dy + dz * dz;
+if (Double.isFinite(dSq) && dSq <= 25.0) {
+vel.lerp(new Vector3d(dx, dy, dz), 0.45);
+}
+}
+vel.mul(20.0);
+} else if (player != null) {
+double dx = player.getX() - player.xo;
+double dy = player.getY() - player.yo;
+double dz = player.getZ() - player.zo;
+double dSq = dx * dx + dy * dy + dz * dz;
+if (Double.isFinite(dSq) && dSq > 1.0e-6 && dSq <= 25.0) {
+vel.set(dx * 20.0, dy * 20.0, dz * 20.0);
+} else {
+net.minecraft.world.phys.Vec3 dm = player.getDeltaMovement();
+if (Double.isFinite(dm.x) && Double.isFinite(dm.y) && Double.isFinite(dm.z)) {
+vel.set(dm.x * 20.0, dm.y * 20.0, dm.z * 20.0);
+}
+}
+}
+if (player != null && vel.lengthSquared() < 1.0e-4) {
+net.minecraft.world.phys.Vec3 dm = player.getDeltaMovement();
+if (Double.isFinite(dm.x) && Double.isFinite(dm.y) && Double.isFinite(dm.z)) {
+vel.set(dm.x * 20.0, dm.y * 20.0, dm.z * 20.0);
+}
+}
+if (!vel.isFinite()) {
+vel.zero();
+} else {
+double lenSq = vel.lengthSquared();
+if (lenSq > 30.0 * 30.0) {
+vel.mul(30.0 / Math.sqrt(lenSq));
+}
+}
+return vel;
 }
 
 public static boolean hasSuperStrength(net.minecraft.world.entity.player.Player player) {

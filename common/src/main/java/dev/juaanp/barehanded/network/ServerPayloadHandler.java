@@ -193,7 +193,14 @@ shoveSpeed *= 0.62;
 
 Vec3 look = player.getLookAngle().normalize();
 double upwardLift = 0.12 + 0.20 * charge * weightFactor;
-Vector3d impulseVel = new Vector3d(look.x * shoveSpeed, Math.max(0.18, look.y * shoveSpeed + upwardLift), look.z * shoveSpeed);
+Vector3d playerVel = grab.getPlayerVelocityBlocksPerSec(player);
+double addY = playerVel.y >= 0.0 ? Math.min(playerVel.y * 0.85, 12.0) : Math.max(playerVel.y * 0.50, -8.0);
+Vector3d impulseVel = new Vector3d(look.x * shoveSpeed + playerVel.x, Math.max(0.18, look.y * shoveSpeed + upwardLift) + addY, look.z * shoveSpeed + playerVel.z);
+double finalCap = maxAllowedSpeed + Math.min(playerVel.length(), 20.0);
+double impulseLenSq = impulseVel.lengthSquared();
+if (impulseLenSq > finalCap * finalCap) {
+impulseVel.mul(finalCap / Math.sqrt(impulseLenSq));
+}
 
 ServerGrabManager.stopGrabbing(player.getUUID());
 grab.pipeline.wakeUp(subLevel);

@@ -231,12 +231,15 @@ if (!hasSuperStrength) {
 maxLin *= Mth.lerp(encRatio, 1.0, 0.35);
 }
 double speed = linVel.length();
-Vec3 pDelta = player != null ? player.getDeltaMovement() : Vec3.ZERO;
-boolean playerMoving = pDelta.lengthSqr() > 1.0E-4;
+Vector3d playerVel = session.getPlayerVelocityBlocksPerSec(player);
+double playerSpeed = playerVel.length();
+boolean playerMoving = playerSpeed > 0.2;
 if (speed > 0.35 || playerMoving) {
-if (player != null) {
-double playerVelTransfer = 20.0 * 0.35 * (1.0 - encRatio * 0.65);
-linVel.add(pDelta.x * playerVelTransfer, pDelta.y * playerVelTransfer, pDelta.z * playerVelTransfer);
+if (player != null && playerMoving) {
+double playerVelTransfer = 0.45 * (1.0 - encRatio * 0.5);
+double addY = playerVel.y >= 0.0 ? Math.min(playerVel.y * playerVelTransfer, 10.0) : Math.max(playerVel.y * playerVelTransfer * 0.5, -6.0);
+linVel.add(playerVel.x * playerVelTransfer, addY, playerVel.z * playerVelTransfer);
+maxLin += Math.min(playerSpeed, 15.0);
 }
 double throwBoost = hasSuperStrength
 ? ServerConfig.INSTANCE.throwVelocityMultiplier

@@ -199,6 +199,23 @@ grab.smoothedPlayerEyeDelta.set(0.0, 0.0, 0.0);
 }
 grab.lastPlayerEyePos.set(currentEyePos);
 grab.hasLastPlayerEyePos = true;
+double curPosX = player.getX();
+double curPosY = player.getY();
+double curPosZ = player.getZ();
+if (grab.hasLastPlayerPos) {
+double pdx = curPosX - grab.lastPlayerPos.x;
+double pdy = curPosY - grab.lastPlayerPos.y;
+double pdz = curPosZ - grab.lastPlayerPos.z;
+double pdSq = pdx * pdx + pdy * pdy + pdz * pdz;
+if (Double.isFinite(pdSq) && pdSq <= 25.0) {
+double posAlpha = pdSq > 1.0e-5 ? 0.45 : 0.70;
+grab.smoothedPlayerDelta.lerp(new Vector3d(pdx, pdy, pdz), posAlpha);
+} else {
+grab.smoothedPlayerDelta.set(0.0, 0.0, 0.0);
+}
+}
+grab.lastPlayerPos.set(curPosX, curPosY, curPosZ);
+grab.hasLastPlayerPos = true;
 Vector3d currentCameraTarget = JOMLConversion.toJOML(player.getEyePosition().add(player.getLookAngle().scale(Math.max(ServerConfig.INSTANCE.minDistance, grab.distance))));
 double mass = grab.subLevel.getMassTracker().getMass();
 boolean isPrecisionMode = player.isShiftKeyDown() || player.containerMenu != player.inventoryMenu;
