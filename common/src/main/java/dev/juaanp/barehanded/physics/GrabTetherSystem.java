@@ -23,9 +23,9 @@ if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player
 
     if (!Double.isFinite(tension) || !Double.isFinite(grab.distance)) return;
 
- double stretch = tension - grab.distance;
+ 
  double armStretchTolerance = ServerConfig.INSTANCE.armStretchTolerance;
- if (!Double.isFinite(stretch) || !Double.isFinite(armStretchTolerance)) return;
+ if (!Double.isFinite(armStretchTolerance)) return;
 
  double mass = grab.subLevel.getMassTracker().getMass();
  if (!Double.isFinite(mass) || mass < 0.0) return;
@@ -51,6 +51,8 @@ if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player
  if (!Double.isFinite(pullDistSq) || pullDistSq < PhysicsConstants.MIN_PULL_DISTANCE_SQ) return;
 
  double pullDist = Math.sqrt(pullDistSq);
+        double stretch = pullDist - grab.distance;
+        if (!Double.isFinite(stretch)) return;
  if (!Double.isFinite(pullDist) || pullDist <= 0.0) return;
  Vec3 pullDirection = pullDelta.scale(1.0 / pullDist);
  Vec3 awayDirection = pullDirection.scale(-1.0);
@@ -100,7 +102,7 @@ if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player
  }
 
  double maxAllowedDist = grab.distance + armStretchTolerance + ServerConfig.INSTANCE.tetherHardEscapeBuffer;
- if (Double.isFinite(maxAllowedDist) && tension > maxAllowedDist) {
+ if (Double.isFinite(maxAllowedDist) && pullDist > maxAllowedDist) {
      double escapeSpeed = currentVel.dot(awayDirection);
      if (Double.isFinite(escapeSpeed) && escapeSpeed > ServerConfig.INSTANCE.recoilVelocityThreshold) {
          newVel = newVel.subtract(awayDirection.scale(escapeSpeed));

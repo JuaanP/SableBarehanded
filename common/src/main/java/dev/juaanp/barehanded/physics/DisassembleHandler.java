@@ -110,6 +110,7 @@ private record OrthoRotation(
     @SuppressWarnings("unchecked")
     BlockState applyState(BlockState state) {
         if (state == null || state.isAir()) return state;
+        if (pureY) return state.rotate(yRotation);
         BlockState result = state;
         for (Property<?> prop : state.getProperties()) {
             if (prop instanceof EnumProperty<?> enumProp) {
@@ -713,9 +714,9 @@ double yaw = Math.atan2(2.0 * (rel.y * rel.w - rel.x * rel.z), 1.0 - 2.0 * (rel.
 if (!Double.isFinite(yaw)) return Rotation.NONE;
 double degrees = (Math.toDegrees(yaw) + 360) % 360;
 if (degrees >= 315 || degrees < 45) return Rotation.NONE;
-if (degrees >= 45 && degrees < 135) return Rotation.CLOCKWISE_90;
+if (degrees >= 45 && degrees < 135) return Rotation.COUNTERCLOCKWISE_90;
 if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
-return Rotation.COUNTERCLOCKWISE_90;
+return Rotation.CLOCKWISE_90;
 }
 
 private static boolean isRelativelyAligned(ServerSubLevel source, ServerSubLevel target, double rotTol, double posTol) {
@@ -1086,7 +1087,8 @@ Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
 BlockPos disassemblyGoal = isFinite(worldCenter)
 ? BlockPos.containing(worldCenter.x, worldCenter.y, worldCenter.z)
 : BlockPos.ZERO;
-Rotation rotation = getSubLevelRotation(subLevel);
+OrthoRotation ortho = getSubLevelOrthoRotation(subLevel);
+Rotation rotation = ortho.pureY() ? ortho.yRotation() : Rotation.NONE;
 
 return new PlacementResult(plotAnchor, disassemblyGoal, rotation);
 }
@@ -1225,9 +1227,9 @@ double yaw = Math.atan2(2.0 * (q.y * q.w - q.x * q.z), 1.0 - 2.0 * (q.y * q.y + 
 if (!Double.isFinite(yaw)) return Rotation.NONE;
 double degrees = (Math.toDegrees(yaw) + 360) % 360;
 if (degrees >= 315 || degrees < 45) return Rotation.NONE;
-if (degrees >= 45 && degrees < 135) return Rotation.CLOCKWISE_90;
+if (degrees >= 45 && degrees < 135) return Rotation.COUNTERCLOCKWISE_90;
 if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
-return Rotation.COUNTERCLOCKWISE_90;
+return Rotation.CLOCKWISE_90;
 }
 
 // Checks whether subLevel is aligned to the world block grid within the given tolerances.
