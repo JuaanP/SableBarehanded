@@ -137,7 +137,9 @@ double dx = eyePos.x - actualJoml.x;
 double dy = eyePos.y - actualJoml.y;
 double dz = eyePos.z - actualJoml.z;
 double currentDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-double tautDist = grabRestDistance + ServerConfig.INSTANCE.armStretchTolerance;
+double encumbrance = getEncumbranceRatio(player);
+double extraLightSlack = (1.0 - Mth.clamp(encumbrance / 0.45, 0.0, 1.0)) * 0.65;
+double tautDist = grabRestDistance + ServerConfig.INSTANCE.armStretchTolerance + extraLightSlack;
 if (!Double.isFinite(currentDist) || !Double.isFinite(tautDist)) return movementInput;
 double horizLenSq = dx * dx + dz * dz;
 if (horizLenSq <= 1.0e-6) return movementInput;
@@ -152,7 +154,7 @@ double worldZ = movementInput.z * cos + movementInput.x * sin;
 double outwardIntent = worldX * awayDirX + worldZ * awayDirZ;
 if (outwardIntent > 0.0) {
 double remainingSlack = tautDist - currentDist;
-double rampZone = 0.45;
+double rampZone = Math.min(0.22, ServerConfig.INSTANCE.armStretchTolerance * 0.65);
 if (remainingSlack <= 0.02) {
 worldX -= awayDirX * outwardIntent;
 worldZ -= awayDirZ * outwardIntent;

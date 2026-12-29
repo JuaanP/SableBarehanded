@@ -3,6 +3,7 @@ package dev.juaanp.barehanded.physics.impact;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.physics.DisassembleHandler;
 import dev.juaanp.barehanded.util.BlockReplacementHelper;
+import dev.juaanp.barehanded.util.DisassemblePlacementHelper;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -53,7 +54,7 @@ public final class ImpactFaceDetector {
         }
         Vec3 normalizedApproach = approachDir.scale(1.0 / approachLen);
 
-        BoundingBox3dc bounds = subLevel.boundingBox();
+        BoundingBox3dc bounds = DisassemblePlacementHelper.computeWorldShapeBounds(subLevel);
         if (bounds == null || !isFinite(bounds)) {
             return Optional.empty();
         }
@@ -108,7 +109,8 @@ public final class ImpactFaceDetector {
             return Optional.empty();
         }
 
-        BlockPos faceBlockPos = BlockPos.containing(faceCenter);
+        Vec3 nudged = faceCenter.subtract(face.getStepX() * 1.0E-4, face.getStepY() * 1.0E-4, face.getStepZ() * 1.0E-4);
+        BlockPos faceBlockPos = BlockPos.containing(nudged);
         BlockPos currentPos = faceBlockPos.relative(face);
 
         List<BlockPos> blocksToBreak = new ArrayList<>();

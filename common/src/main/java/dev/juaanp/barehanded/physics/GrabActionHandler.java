@@ -16,26 +16,40 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
+import dev.ryanhcode.sable.platform.SableAssemblyPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.ObserverBlock;
+import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GrabActionHandler {
 
@@ -259,6 +273,7 @@ return;
     SubLevel subLevel = SubLevelAssemblyHelper.assembleBlocks(serverLevel, pos, orderedBlocks, bounds);
 
     if (subLevel instanceof ServerSubLevel serverSubLevel) {
+        refreshAssembledSubLevelBlocks(serverSubLevel);
         BarehandedEvents.fireOnAssemble(player, serverSubLevel, orderedBlocks);
 
         boolean isFastLift = AssemblyBehaviorHelper.isFastLift(level, pos, mainState);
@@ -453,6 +468,7 @@ private static void ripBlockOffAndGrab(Player player, ServerSubLevel serverSubLe
     );
 
     if (newSubLevel instanceof ServerSubLevel newServerSubLevel) {
+        refreshAssembledSubLevelBlocks(newServerSubLevel);
         var rippedSet = new java.util.HashSet<>(localBlocksToRip);
         for (BlockPos ripPos : localBlocksToRip) {
             for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
@@ -665,6 +681,126 @@ public static void forceGrab(Player player, ServerSubLevel serverSubLevel, Block
     );
     ServerGrabManager.registerGrab(player, session);
     BarehandedEvents.fireOnGrab(player, serverSubLevel);
+}
+
+private record ShapeUpdate(BlockPos pos, BlockState oldState, BlockState newState) {}
+
+public static void refreshAssembledSubLevelBlocks(ServerSubLevel subLevel) {
+    if (subLevel == null || subLevel.isRemoved()) return;
+    if (!(subLevel.getLevel() instanceof ServerLevel plotLevel)) return;
+    LevelPlot plot = subLevel.getPlot();
+    if (plot == null) return;
+
+    List<BlockPos> plotPositions = new ArrayList<>();
+    for (PlotChunkHolder chunk : plot.getLoadedChunks()) {
+        BoundingBox3ic bounds = chunk.getBoundingBox();
+        if (bounds == null || bounds == BoundingBox3i.EMPTY) continue;
+        int minBx = chunk.getPos().getMinBlockX();
+        int minBz = chunk.getPos().getMinBlockZ();
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                    BlockPos pos = new BlockPos(x + minBx, y, z + minBz);
+                    if (!plotLevel.getBlockState(pos).isAir()) {
+                        plotPositions.add(pos);
+                    }
+                }
+            }
+        }
+    }
+
+    if (plotPositions.isEmpty()) return;
+
+    List<ShapeUpdate> shapeUpdates = null;
+    for (BlockPos pos : plotPositions) {
+        try {
+            BlockState currentState = plotLevel.getBlockState(pos);
+            if (currentState.isAir()
+                    || currentState.getBlock() instanceof ObserverBlock
+                    || currentState.getBlock() instanceof ScaffoldingBlock) {
+                continue;
+            }
+            if (!currentState.canSurvive(plotLevel, pos)) continue;
+            BlockState updatedState = Block.updateFromNeighbourShapes(currentState, plotLevel, pos);
+            if (updatedState != currentState && !updatedState.isAir() && updatedState.is(currentState.getBlock())) {
+                if (shapeUpdates == null) {
+                    shapeUpdates = new ArrayList<>();
+                }
+                shapeUpdates.add(new ShapeUpdate(pos, currentState, updatedState));
+            }
+        } catch (Exception e) {
+            Constants.LOG.error("Failed to refresh neighbor shapes for assembled block at {}", pos, e);
+        }
+    }
+
+    if (shapeUpdates != null) {
+        SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(plotLevel, true);
+        try {
+            for (ShapeUpdate update : shapeUpdates) {
+                BlockPos pos = update.pos();
+                try {
+                    LevelChunk chunk = plotLevel.getChunk(
+                            SectionPos.blockToSectionCoord(pos.getX()),
+                            SectionPos.blockToSectionCoord(pos.getZ())
+                    );
+                    chunk.setBlockState(pos, update.newState(), true);
+                } catch (Exception e) {
+                    Constants.LOG.error("Failed to apply neighbor shape update for assembled block at {}", pos, e);
+                }
+            }
+        } finally {
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(plotLevel, false);
+        }
+
+        for (ShapeUpdate update : shapeUpdates) {
+            try {
+                plotLevel.sendBlockUpdated(update.pos(), update.oldState(), update.newState(), Block.UPDATE_ALL);
+            } catch (Exception e) {
+                Constants.LOG.error("Failed to sync neighbor shape update for assembled block at {}", update.pos(), e);
+            }
+        }
+    }
+
+    for (BlockPos pos : plotPositions) {
+        try {
+            BlockState currentState = plotLevel.getBlockState(pos);
+            if (currentState.isAir()) continue;
+            if (currentState.isSignalSource()) {
+                for (Direction dir : Direction.values()) {
+                    if (currentState.getDirectSignal(plotLevel, pos, dir.getOpposite()) > 0) {
+                        plotLevel.updateNeighborsAt(pos.relative(dir), currentState.getBlock());
+                    }
+                }
+            }
+            currentState = plotLevel.getBlockState(pos);
+            if (currentState.isAir()) continue;
+            boolean canSafelyNotify = currentState.canSurvive(plotLevel, pos)
+                    || currentState.getBlock() instanceof DoorBlock
+                    || currentState.getBlock() instanceof RedstoneTorchBlock
+                    || currentState.getBlock() instanceof BellBlock;
+            if (!canSafelyNotify) continue;
+
+            Block sourceBlock = Blocks.AIR;
+            BlockPos sourcePos = pos;
+            for (Direction dir : Direction.values()) {
+                BlockPos adjPos = pos.relative(dir);
+                BlockState adjState = plotLevel.getBlockState(adjPos);
+                if (adjState.is(currentState.getBlock())) continue;
+                if (plotLevel.getSignal(adjPos, dir) > 0) {
+                    sourceBlock = adjState.getBlock();
+                    sourcePos = adjPos;
+                    break;
+                }
+                if (adjState.isSignalSource() && sourceBlock == Blocks.AIR) {
+                    sourceBlock = adjState.getBlock();
+                    sourcePos = adjPos;
+                }
+            }
+            plotLevel.neighborChanged(pos, sourceBlock, sourcePos);
+        } catch (Exception e) {
+            Constants.LOG.error("Failed to trigger post-assembly neighbor update at {}", pos, e);
+        }
+    }
 }
 
 }

@@ -66,6 +66,7 @@ private void barehanded$onPlace(BlockPlaceContext context, CallbackInfoReturnabl
         ServerSubLevel subLevel = SubLevelAssemblyHelper.assembleBlocks(level, targetPos, blocks, bounds);
 
         if (subLevel != null) {
+            GrabActionHandler.refreshAssembledSubLevelBlocks(subLevel);
             SubLevelContainer rawContainer = SubLevelContainer.getContainer(level);
             if (rawContainer instanceof ServerSubLevelContainer container) {
                 container.physicsSystem().getPipeline().wakeUp(subLevel);

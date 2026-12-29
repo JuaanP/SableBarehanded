@@ -296,6 +296,9 @@ net.minecraft.sounds.SoundSource.PLAYERS, 0.14f + charge * 0.16f, 0.58f + charge
                 );
 
                 if (newSubLevel != null) {
+                    if (newSubLevel instanceof ServerSubLevel newServerSubLevel) {
+                        GrabActionHandler.refreshAssembledSubLevelBlocks(newServerSubLevel);
+                    }
                     if (!player.isCreative()) stack.shrink(1);
                     level.playSound(null, placePos, stateToPlace.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0f, 0.8f);
                 } else {

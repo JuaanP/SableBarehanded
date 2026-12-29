@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.juaanp.barehanded.client.ClientGrabSession;
 import dev.juaanp.barehanded.config.ClientConfig;
 import dev.juaanp.barehanded.config.ServerConfig;
+import dev.juaanp.barehanded.util.DisassemblePlacementHelper;
+import dev.juaanp.barehanded.util.DisassemblePlacementHelper.OrthoRotation;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
@@ -21,21 +23,18 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3d;
-import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class DisassembleGhostRenderer {
 private static final int MAX_PREVIEW_BLOCKS = 256;
@@ -43,107 +42,6 @@ private static final int MAX_PREVIEW_BLOCKS = 256;
 
 
 private record GhostBlockEntry(BlockPos srcPos, BlockState srcState) {}
-
-private record OrthoRot(
-        int m00, int m01, int m02,
-        int m10, int m11, int m12,
-        int m20, int m21, int m22,
-        Quaterniond quat
-) {
-    int rotX(int x, int y, int z) { return m00 * x + m01 * y + m02 * z; }
-    int rotY(int x, int y, int z) { return m10 * x + m11 * y + m12 * z; }
-    int rotZ(int x, int y, int z) { return m20 * x + m21 * y + m22 * z; }
-
-    BlockPos applyPos(BlockPos pos, BlockPos srcAnchor, BlockPos dstAnchor) {
-        int dx = pos.getX() - srcAnchor.getX();
-        int dy = pos.getY() - srcAnchor.getY();
-        int dz = pos.getZ() - srcAnchor.getZ();
-        return new BlockPos(
-                dstAnchor.getX() + rotX(dx, dy, dz),
-                dstAnchor.getY() + rotY(dx, dy, dz),
-                dstAnchor.getZ() + rotZ(dx, dy, dz)
-        );
-    }
-
-    Direction rotateDirection(Direction dir) {
-        Direction mapped = Direction.fromDelta(
-                rotX(dir.getStepX(), dir.getStepY(), dir.getStepZ()),
-                rotY(dir.getStepX(), dir.getStepY(), dir.getStepZ()),
-                rotZ(dir.getStepX(), dir.getStepY(), dir.getStepZ())
-        );
-        return mapped != null ? mapped : dir;
-    }
-
-    Direction.Axis rotateAxis(Direction.Axis axis) {
-        int dx = axis == Direction.Axis.X ? 1 : 0;
-        int dy = axis == Direction.Axis.Y ? 1 : 0;
-        int dz = axis == Direction.Axis.Z ? 1 : 0;
-        if (rotX(dx, dy, dz) != 0) return Direction.Axis.X;
-        if (rotY(dx, dy, dz) != 0) return Direction.Axis.Y;
-        return Direction.Axis.Z;
-    }
-
-    @SuppressWarnings("unchecked")
-    BlockState applyState(BlockState state) {
-        if (state == null || state.isAir()) return state;
-        BlockState result = state;
-        for (Property<?> prop : state.getProperties()) {
-            if (prop instanceof EnumProperty<?> enumProp) {
-                Class<?> valueClass = enumProp.getValueClass();
-                if (valueClass == Direction.class) {
-                    Property<Direction> dirProp = (Property<Direction>) enumProp;
-                    Direction next = rotateDirection(result.getValue(dirProp));
-                    if (dirProp.getPossibleValues().contains(next)) {
-                        result = result.setValue(dirProp, next);
-                    }
-                } else if (valueClass == Direction.Axis.class) {
-                    Property<Direction.Axis> axisProp = (Property<Direction.Axis>) enumProp;
-                    Direction.Axis next = rotateAxis(result.getValue(axisProp));
-                    if (axisProp.getPossibleValues().contains(next)) {
-                        result = result.setValue(axisProp, next);
-                    }
-                } else if (valueClass == FrontAndTop.class) {
-                    Property<FrontAndTop> oriProp = (Property<FrontAndTop>) enumProp;
-                    FrontAndTop oldOri = result.getValue(oriProp);
-                    FrontAndTop next = FrontAndTop.fromFrontAndTop(rotateDirection(oldOri.front()), rotateDirection(oldOri.top()));
-                    if (oriProp.getPossibleValues().contains(next)) {
-                        result = result.setValue(oriProp, next);
-                    }
-                }
-            }
-        }
-        return result;
-    }
-}
-
-private static final OrthoRot IDENTITY = new OrthoRot(1, 0, 0, 0, 1, 0, 0, 0, 1, new Quaterniond());
-private static final OrthoRot[] CARDINALS = buildCardinals();
-
-private static OrthoRot[] buildCardinals() {
-    List<OrthoRot> list = new ArrayList<>(24);
-    for (int rx = 0; rx < 3; rx++) {
-        for (int sx = -1; sx <= 1; sx += 2) {
-            int c0x = rx == 0 ? sx : 0;
-            int c0y = rx == 1 ? sx : 0;
-            int c0z = rx == 2 ? sx : 0;
-            for (int ry = 0; ry < 3; ry++) {
-                if (ry == rx) continue;
-                for (int sy = -1; sy <= 1; sy += 2) {
-                    int c1x = ry == 0 ? sy : 0;
-                    int c1y = ry == 1 ? sy : 0;
-                    int c1z = ry == 2 ? sy : 0;
-                    int c2x = c0y * c1z - c0z * c1y;
-                    int c2y = c0z * c1x - c0x * c1z;
-                    int c2z = c0x * c1y - c0y * c1x;
-                    Quaterniond q = new Matrix3d(c0x, c0y, c0z, c1x, c1y, c1z, c2x, c2y, c2z)
-                            .getUnnormalizedRotation(new Quaterniond()).normalize();
-                    list.add(new OrthoRot(c0x, c1x, c2x, c0y, c1y, c2y, c0z, c1z, c2z, q));
-                }
-            }
-        }
-    }
-    return list.toArray(new OrthoRot[0]);
-}
 
 private static final class GhostVertexConsumer implements VertexConsumer {
     private final VertexConsumer delegate;
@@ -257,7 +155,7 @@ public static void render(PoseStack poseStack, MultiBufferSource bufferSource, C
     if (entries.isEmpty()) return;
     if (plotAnchor == null) plotAnchor = fallbackAnchor;
 
-    Vector3d localCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
+    Vector3d localCenter = DisassemblePlacementHelper.getLocalAnchorPoint(plotLevel, plotAnchor);
     Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
     if (!Double.isFinite(worldCenter.x) || !Double.isFinite(worldCenter.y) || !Double.isFinite(worldCenter.z)) {
         return;
@@ -265,36 +163,26 @@ public static void render(PoseStack poseStack, MultiBufferSource bufferSource, C
     BlockPos disassemblyGoal = BlockPos.containing(worldCenter.x, worldCenter.y, worldCenter.z);
 
     Quaterniondc rawOrient = subLevel.logicalPose().orientation();
-    OrthoRot ortho = IDENTITY;
-    double minAngleDeg = 0.0;
-    if (rawOrient != null && Double.isFinite(rawOrient.lengthSquared()) && rawOrient.lengthSquared() >= 1e-12) {
-        Quaterniond q = new Quaterniond(rawOrient).normalize();
-        double bestDot = -1.0;
-        for (OrthoRot c : CARDINALS) {
-            double d = Math.abs(q.dot(c.quat()));
-            if (d > bestDot) {
-                bestDot = d;
-                ortho = c;
-            }
-        }
-        minAngleDeg = Math.toDegrees(2.0 * Math.acos(Mth.clamp(bestDot, 0.0, 1.0)));
-    }
+    OrthoRotation ortho = DisassemblePlacementHelper.getNearestOrthoRotation(rawOrient);
+    double minAngleDeg = DisassemblePlacementHelper.getMinCardinalAngleDegrees(rawOrient);
 
     boolean angleOk = minAngleDeg <= ServerConfig.INSTANCE.keybindRotationTolerance;
-    boolean posOk = true;
     double posTol = ServerConfig.INSTANCE.keybindPositionTolerance;
-    if (posTol < 1.0) {
-        double errX = Math.abs(Math.abs(worldCenter.x - Math.floor(worldCenter.x)) - 0.5);
-        double errY = Math.abs(Math.abs(worldCenter.y - Math.floor(worldCenter.y)) - 0.5);
-        double errZ = Math.abs(Math.abs(worldCenter.z - Math.floor(worldCenter.z)) - 0.5);
-        int goodCoords = (errX <= posTol ? 1 : 0) + (errY <= posTol ? 1 : 0) + (errZ <= posTol ? 1 : 0);
-        posOk = goodCoords >= 2;
+    boolean posOk = DisassemblePlacementHelper.isPositionAligned(plotLevel, plotAnchor, worldCenter, ortho, posTol);
+
+    List<BlockPos> dstPositions = new ArrayList<>(entries.size());
+    Set<BlockPos> dstPosSet = new HashSet<>(entries.size() * 2);
+    for (GhostBlockEntry entry : entries) {
+        BlockPos dstPos = ortho.applyPos(entry.srcPos(), plotAnchor, disassemblyGoal);
+        dstPositions.add(dstPos);
+        dstPosSet.add(dstPos);
     }
+    boolean[] allowShift = DisassemblePlacementHelper.computeAllowShiftAxes(dstPositions);
 
     boolean spaceOk = true;
     boolean hasSupport = false;
-    for (GhostBlockEntry entry : entries) {
-        BlockPos dstPos = ortho.applyPos(entry.srcPos(), plotAnchor, disassemblyGoal);
+    for (int i = 0; i < entries.size(); i++) {
+        BlockPos dstPos = dstPositions.get(i);
         if (!mc.level.isInWorldBounds(dstPos)) {
             spaceOk = false;
             break;
@@ -329,10 +217,23 @@ public static void render(PoseStack poseStack, MultiBufferSource bufferSource, C
 
     poseStack.pushPose();
     try {
-        for (GhostBlockEntry entry : entries) {
-            BlockState dstState = ortho.applyState(entry.srcState());
+        for (int i = 0; i < entries.size(); i++) {
+            GhostBlockEntry entry = entries.get(i);
+            BlockPos dstPos = dstPositions.get(i);
+            boolean hasAdjacentPlanned = false;
+            for (Direction dir : Direction.values()) {
+                if (dstPosSet.contains(dstPos.relative(dir))) {
+                    hasAdjacentPlanned = true;
+                    break;
+                }
+            }
+            Vector3d actualLocalCenter = DisassemblePlacementHelper.computeActualLocalCenter(
+                    subLevel, null, plotLevel, entry.srcPos(), dstPos, null, ortho
+            );
+            BlockState dstState = DisassemblePlacementHelper.resolveBestState(
+                    plotLevel, entry.srcPos(), entry.srcState(), mc.level, dstPos, ortho, actualLocalCenter, allowShift, !hasAdjacentPlanned
+            );
             if (dstState == null || dstState.getRenderShape() != RenderShape.MODEL) continue;
-            BlockPos dstPos = ortho.applyPos(entry.srcPos(), plotAnchor, disassemblyGoal);
             BakedModel model = blockRenderer.getBlockModel(dstState);
             if (model == null) continue;
 

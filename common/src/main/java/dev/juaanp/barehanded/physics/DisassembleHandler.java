@@ -4,6 +4,8 @@ import dev.juaanp.barehanded.api.BarehandedEvents;
 import dev.juaanp.barehanded.compat.RagdollCompatService;
 import dev.juaanp.barehanded.config.ServerConfig;
 import dev.juaanp.barehanded.util.BlockReplacementHelper;
+import dev.juaanp.barehanded.util.DisassemblePlacementHelper;
+import dev.juaanp.barehanded.util.DisassemblePlacementHelper.OrthoRotation;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.block.BlockSubLevelAssemblyListener;
@@ -22,7 +24,6 @@ import dev.ryanhcode.sable.sublevel.plot.ServerLevelPlot;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.FrontAndTop;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
+import net.minecraft.world.level.block.ObserverBlock;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
@@ -50,18 +52,17 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class DisassembleHandler {
 
@@ -74,73 +75,6 @@ private record BlockTransferEntry(
         BlockState dstState,
         CompoundTag blockEntityTag
 ) {}
-
-private record OrthoRotation(
-    int m00, int m01, int m02,
-    int m10, int m11, int m12,
-    int m20, int m21, int m22,
-    Quaterniond quaternion,
-    boolean pureY,
-    Rotation yRotation
-) {
-    int rotX(int x, int y, int z) { return m00 * x + m01 * y + m02 * z; }
-    int rotY(int x, int y, int z) { return m10 * x + m11 * y + m12 * z; }
-    int rotZ(int x, int y, int z) { return m20 * x + m21 * y + m22 * z; }
-    double rotX(double x, double y, double z) { return m00 * x + m01 * y + m02 * z; }
-    double rotY(double x, double y, double z) { return m10 * x + m11 * y + m12 * z; }
-    double rotZ(double x, double y, double z) { return m20 * x + m21 * y + m22 * z; }
-    BlockPos applyPos(BlockPos pos, BlockPos srcAnchor, BlockPos dstAnchor) {
-        int dx = pos.getX() - srcAnchor.getX();
-        int dy = pos.getY() - srcAnchor.getY();
-        int dz = pos.getZ() - srcAnchor.getZ();
-        return new BlockPos(dstAnchor.getX() + rotX(dx, dy, dz), dstAnchor.getY() + rotY(dx, dy, dz), dstAnchor.getZ() + rotZ(dx, dy, dz));
-    }
-    Direction rotateDirection(Direction dir) {
-        Direction mapped = Direction.fromDelta(rotX(dir.getStepX(), dir.getStepY(), dir.getStepZ()), rotY(dir.getStepX(), dir.getStepY(), dir.getStepZ()), rotZ(dir.getStepX(), dir.getStepY(), dir.getStepZ()));
-        return mapped != null ? mapped : dir;
-    }
-    Direction.Axis rotateAxis(Direction.Axis axis) {
-        int dx = axis == Direction.Axis.X ? 1 : 0;
-        int dy = axis == Direction.Axis.Y ? 1 : 0;
-        int dz = axis == Direction.Axis.Z ? 1 : 0;
-        if (rotX(dx, dy, dz) != 0) return Direction.Axis.X;
-        if (rotY(dx, dy, dz) != 0) return Direction.Axis.Y;
-        return Direction.Axis.Z;
-    }
-    @SuppressWarnings("unchecked")
-    BlockState applyState(BlockState state) {
-        if (state == null || state.isAir()) return state;
-        if (pureY) return state.rotate(yRotation);
-        BlockState result = state;
-        for (Property<?> prop : state.getProperties()) {
-            if (prop instanceof EnumProperty<?> enumProp) {
-                Class<?> valueClass = enumProp.getValueClass();
-                if (valueClass == Direction.class) {
-                    Property<Direction> dirProp = (Property<Direction>) enumProp;
-                    Direction next = rotateDirection(result.getValue(dirProp));
-                    if (dirProp.getPossibleValues().contains(next)) {
-                        result = result.setValue(dirProp, next);
-                    }
-                } else if (valueClass == Direction.Axis.class) {
-                    Property<Direction.Axis> axisProp = (Property<Direction.Axis>) enumProp;
-                    Direction.Axis next = rotateAxis(result.getValue(axisProp));
-                    if (axisProp.getPossibleValues().contains(next)) {
-                        result = result.setValue(axisProp, next);
-                    }
-                } else if (valueClass == FrontAndTop.class) {
-                    Property<FrontAndTop> oriProp = (Property<FrontAndTop>) enumProp;
-                    FrontAndTop oldOri = result.getValue(oriProp);
-                    FrontAndTop next = FrontAndTop.fromFrontAndTop(rotateDirection(oldOri.front()), rotateDirection(oldOri.top()));
-                    if (oriProp.getPossibleValues().contains(next)) {
-                        result = result.setValue(oriProp, next);
-                    }
-                }
-            }
-        }
-        return result;
-    }
-}
-
 
 private static final class OrthoAssemblyTransform extends SubLevelAssemblyHelper.AssemblyTransform {
     private final BlockPos srcAnchor;
@@ -165,7 +99,7 @@ private static final class OrthoAssemblyTransform extends SubLevelAssemblyHelper
     }
     @Override
     public BlockState apply(BlockState state) {
-        return ortho.applyState(state);
+        return ortho.applyBaseState(state);
     }
 }
 
@@ -178,60 +112,9 @@ private static SubLevelAssemblyHelper.AssemblyTransform createTransform(BlockPos
     return new OrthoAssemblyTransform(srcAnchor, dstAnchor, ortho, resultingLevel);
 }
 
-private static final OrthoRotation IDENTITY_ORTHO = new OrthoRotation(1, 0, 0, 0, 1, 0, 0, 0, 1, new Quaterniond(), true, Rotation.NONE);
-private static final OrthoRotation[] CARDINAL_ORIENTATIONS = buildCardinalOrientations();
-
-private static OrthoRotation[] buildCardinalOrientations() {
-    List<OrthoRotation> list = new ArrayList<>(24);
-    for (int rx = 0; rx < 3; rx++) {
-        for (int sx = -1; sx <= 1; sx += 2) {
-            int c0x = rx == 0 ? sx : 0;
-            int c0y = rx == 1 ? sx : 0;
-            int c0z = rx == 2 ? sx : 0;
-            for (int ry = 0; ry < 3; ry++) {
-                if (ry == rx) continue;
-                for (int sy = -1; sy <= 1; sy += 2) {
-                    int c1x = ry == 0 ? sy : 0;
-                    int c1y = ry == 1 ? sy : 0;
-                    int c1z = ry == 2 ? sy : 0;
-                    int c2x = c0y * c1z - c0z * c1y;
-                    int c2y = c0z * c1x - c0x * c1z;
-                    int c2z = c0x * c1y - c0y * c1x;
-                    Quaterniond q = new Matrix3d(c0x, c0y, c0z, c1x, c1y, c1z, c2x, c2y, c2z).getUnnormalizedRotation(new Quaterniond()).normalize();
-                    boolean pureY = c1x == 0 && c1y == 1 && c1z == 0;
-                    Rotation yRot = Rotation.NONE;
-                    if (pureY) {
-                        if (c0x == 1 && c2z == 1) yRot = Rotation.NONE;
-                        else if (c0z == 1 && c2x == -1) yRot = Rotation.CLOCKWISE_90;
-                        else if (c0x == -1 && c2z == -1) yRot = Rotation.CLOCKWISE_180;
-                        else yRot = Rotation.COUNTERCLOCKWISE_90;
-                    }
-                    list.add(new OrthoRotation(c0x, c1x, c2x, c0y, c1y, c2y, c0z, c1z, c2z, q, pureY, yRot));
-                }
-            }
-        }
-    }
-    return list.toArray(new OrthoRotation[0]);
-}
-
-private static OrthoRotation getNearestOrthoRotation(Quaterniond orientation) {
-    if (orientation == null) return IDENTITY_ORTHO;
-    double lenSq = orientation.lengthSquared();
-    if (!Double.isFinite(lenSq) || lenSq < 1e-12) return IDENTITY_ORTHO;
-    Quaterniond q = new Quaterniond(orientation).normalize();
-    OrthoRotation best = IDENTITY_ORTHO;
-    double bestDot = -1.0;
-    for (OrthoRotation candidate : CARDINAL_ORIENTATIONS) {
-        double absDot = Math.abs(q.dot(candidate.quaternion()));
-        if (absDot > bestDot) {
-            bestDot = absDot;
-            best = candidate;
-        }
-    }
-    return best;
-}
-
-private static void moveBlocksSafely(ServerLevel sourceLevel, ServerLevel destLevel, ServerSubLevel sourceSubLevel,
+private static void moveBlocksSafely(ServerLevel sourceLevel, ServerLevel destLevel,
+                                     ServerSubLevel sourceSubLevel, ServerSubLevel destSubLevel,
+                                     OrthoRotation ortho, Direction impactFace,
                                      SubLevelAssemblyHelper.AssemblyTransform transform, List<BlockPos> blocks) {
 if (sourceLevel == null || destLevel == null || transform == null || blocks == null || blocks.isEmpty()) return;
 
@@ -251,9 +134,9 @@ if (sourceLevel == null || destLevel == null || transform == null || blocks == n
         if (cz > maxChunkZ) maxChunkZ = cz;
     }
 
-SubLevel destSubLevel = Sable.HELPER.getContaining(destLevel, transform.apply(firstBlock));
-if (destSubLevel != null) {
-LevelPlot destPlot = destSubLevel.getPlot();
+SubLevel chunkDestSubLevel = destSubLevel != null ? destSubLevel : Sable.HELPER.getContaining(destLevel, transform.apply(firstBlock));
+if (chunkDestSubLevel != null) {
+LevelPlot destPlot = chunkDestSubLevel.getPlot();
 if (destPlot != null) {
 for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
 for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
@@ -266,6 +149,17 @@ destPlot.newEmptyChunk(chunkPos);
 }
 }
 
+    List<BlockPos> plannedDstList = new ArrayList<>(blocks.size());
+    Set<BlockPos> plannedDstSet = new HashSet<>(blocks.size() * 2);
+    for (BlockPos srcPos : blocks) {
+        BlockState srcState = sourceLevel.getBlockState(srcPos);
+        if (srcState.isAir()) continue;
+        BlockPos dstPos = transform.apply(srcPos);
+        plannedDstList.add(dstPos);
+        plannedDstSet.add(dstPos);
+    }
+    boolean[] allowShift = DisassemblePlacementHelper.computeAllowShiftAxes(plannedDstList);
+
     List<BlockTransferEntry> solidBlocks = new ArrayList<>();
     List<BlockTransferEntry> dependentBlocks = new ArrayList<>();
 
@@ -274,7 +168,13 @@ destPlot.newEmptyChunk(chunkPos);
         if (srcState.isAir()) continue;
 
         BlockPos dstPos = transform.apply(srcPos);
-        BlockState dstState = transform.apply(srcState);
+        Vector3d actualLocalCenter = DisassemblePlacementHelper.computeActualLocalCenter(
+                sourceSubLevel, destSubLevel, sourceLevel, srcPos, dstPos, impactFace, ortho
+        );
+        boolean allowSurvivalBonus = !hasAdjacentInSet(dstPos, plannedDstSet);
+        BlockState dstState = DisassemblePlacementHelper.resolveBestState(
+                sourceLevel, srcPos, srcState, destLevel, dstPos, ortho, actualLocalCenter, allowShift, allowSurvivalBonus
+        );
 
         CompoundTag beTag = null;
         BlockEntity blockEntity = sourceLevel.getBlockEntity(srcPos);
@@ -389,9 +289,49 @@ destPlot.newEmptyChunk(chunkPos);
         SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(sourceLevel, false);
     }
 
+    List<BlockTransferEntry> shapeUpdates = null;
     for (BlockTransferEntry entry : placementOrder) {
         BlockPos dstPos = entry.dstPos();
         try {
+            BlockState currentState = destLevel.getBlockState(dstPos);
+            if (currentState.isAir() || currentState.getBlock() instanceof ObserverBlock) continue;
+            BlockState updatedState = Block.updateFromNeighbourShapes(currentState, destLevel, dstPos);
+            if (updatedState != currentState && !updatedState.isAir() && updatedState.is(currentState.getBlock())) {
+                if (shapeUpdates == null) {
+                    shapeUpdates = new ArrayList<>();
+                }
+                shapeUpdates.add(new BlockTransferEntry(entry.srcPos(), dstPos, entry.srcState(), updatedState, null));
+            }
+        } catch (Exception e) {
+            Sable.LOGGER.error("Failed to update neighbor shapes for block at {} (from {})", dstPos, entry.srcPos(), e);
+        }
+    }
+
+    if (shapeUpdates != null) {
+        SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(destLevel, true);
+        try {
+            for (BlockTransferEntry update : shapeUpdates) {
+                BlockPos dstPos = update.dstPos();
+                try {
+                    LevelChunk dstChunk = destLevel.getChunk(
+                            SectionPos.blockToSectionCoord(dstPos.getX()),
+                            SectionPos.blockToSectionCoord(dstPos.getZ())
+                    );
+                    dstChunk.setBlockState(dstPos, update.dstState(), true);
+                } catch (Exception e) {
+                    Sable.LOGGER.error("Failed to apply neighbor shape update at {} (from {})", dstPos, update.srcPos(), e);
+                }
+            }
+        } finally {
+            SableAssemblyPlatform.INSTANCE.setIgnoreOnPlace(destLevel, false);
+        }
+    }
+
+    for (BlockTransferEntry entry : placementOrder) {
+        BlockPos dstPos = entry.dstPos();
+        try {
+            BlockState currentState = destLevel.getBlockState(dstPos);
+            if (currentState.isAir()) continue;
             LevelChunk dstChunk = destLevel.getChunk(
                     SectionPos.blockToSectionCoord(dstPos.getX()),
                     SectionPos.blockToSectionCoord(dstPos.getZ())
@@ -401,7 +341,7 @@ destPlot.newEmptyChunk(chunkPos);
                     dstPos,
                     dstChunk,
                     airState,
-                    entry.dstState(),
+                    currentState,
                     Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS,
                     512
             );
@@ -410,25 +350,54 @@ destPlot.newEmptyChunk(chunkPos);
         }
     }
 
+    for (BlockTransferEntry entry : placementOrder) {
+        BlockPos dstPos = entry.dstPos();
+        try {
+            BlockState currentState = destLevel.getBlockState(dstPos);
+            if (currentState.isAir()) continue;
+            if (currentState.isSignalSource()) {
+                for (Direction dir : Direction.values()) {
+                    if (currentState.getDirectSignal(destLevel, dstPos, dir.getOpposite()) > 0) {
+                        destLevel.updateNeighborsAt(dstPos.relative(dir), currentState.getBlock());
+                    }
+                }
+            }
+            currentState = destLevel.getBlockState(dstPos);
+            if (currentState.isAir()) continue;
+            Block sourceBlock = Blocks.AIR;
+            BlockPos sourcePos = dstPos;
+            for (Direction dir : Direction.values()) {
+                BlockPos adjPos = dstPos.relative(dir);
+                BlockState adjState = destLevel.getBlockState(adjPos);
+                if (adjState.is(currentState.getBlock())) continue;
+                if (destLevel.getSignal(adjPos, dir) > 0) {
+                    sourceBlock = adjState.getBlock();
+                    sourcePos = adjPos;
+                    break;
+                }
+                if (adjState.isSignalSource() && sourceBlock == Blocks.AIR) {
+                    sourceBlock = adjState.getBlock();
+                    sourcePos = adjPos;
+                }
+            }
+            destLevel.neighborChanged(dstPos, sourceBlock, sourcePos);
+        } catch (Exception e) {
+            Sable.LOGGER.error("Failed to trigger post-placement neighbor update at {} (from {})", dstPos, entry.srcPos(), e);
+        }
+    }
+
 for (BlockTransferEntry entry : removalOrder) {
 sourceLevel.sendBlockUpdated(entry.srcPos(), entry.srcState(), airState, Block.UPDATE_ALL);
 }
 }
 
-private static double getMinCardinalAngleDegrees(Quaterniond orientation) {
-    if (orientation == null) return 180.0;
-    double lenSq = orientation.lengthSquared();
-    if (!Double.isFinite(lenSq) || lenSq < 1e-12) return 180.0;
-    Quaterniond q = new Quaterniond(orientation).normalize();
-    double minAngle = 180.0;
-    for (OrthoRotation cardinal : CARDINAL_ORIENTATIONS) {
-        double clampedDot = Math.min(1.0, Math.max(0.0, Math.abs(q.dot(cardinal.quaternion()))));
-        double angle = Math.toDegrees(2.0 * Math.acos(clampedDot));
-        if (angle < minAngle) {
-            minAngle = angle;
+private static boolean hasAdjacentInSet(BlockPos pos, Set<BlockPos> set) {
+    for (Direction dir : Direction.values()) {
+        if (set.contains(pos.relative(dir))) {
+            return true;
         }
     }
-    return minAngle;
+    return false;
 }
 
 // Finds all non-removed sub-levels whose bounding boxes are within 1 block of source,
@@ -531,7 +500,7 @@ if (sourceAnchor == null) return false;
 
 BlockState placedBlockState = plotLevel.getBlockState(sourceAnchor);
 
-OrthoRotation relativeOrtho = getRelativeOrthoRotation(source, target);
+OrthoRotation relativeOrtho = DisassemblePlacementHelper.getRelativeOrthoRotation(source, target);
 if (!isRelativelyAligned(source, target, safeRotTol, safePosTol)) {
 if (notifyPlayer) {
 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.barehanded.disassemble.merge_failed_alignment").withStyle(net.minecraft.ChatFormatting.RED), true);
@@ -539,7 +508,7 @@ player.displayClientMessage(net.minecraft.network.chat.Component.translatable("m
 return false;
 }
 
-Vector3d localAnchor = new Vector3d(sourceAnchor.getX() + 0.5, sourceAnchor.getY() + 0.5, sourceAnchor.getZ() + 0.5);
+Vector3d localAnchor = DisassemblePlacementHelper.getLocalAnchorPoint(plotLevel, sourceAnchor);
 Vector3d globalAnchor = source.logicalPose().transformPosition(localAnchor);
 Vector3d targetLocalAnchor = target.logicalPose().transformPositionInverse(new Vector3d(globalAnchor));
 if (!isFinite(globalAnchor) || !isFinite(targetLocalAnchor)) return false;
@@ -654,7 +623,7 @@ player.displayClientMessage(net.minecraft.network.chat.Component.translatable("m
 if (sourcePlot instanceof ServerLevelPlot serverSourcePlot) {
 serverSourcePlot.kickAllEntities();
 }
-    moveBlocksSafely(plotLevel, plotLevel, source, transform, blocksToMove);
+    moveBlocksSafely(plotLevel, plotLevel, source, target, relativeOrtho, null, transform, blocksToMove);
     dropAndRemoveFragileBlocks(plotLevel, worldLevel, fragileToDrop, BlockPos.containing(globalAnchor.x, globalAnchor.y, globalAnchor.z), target, transform);
 
 BoundingBox3i plotBounds = new BoundingBox3i(sourcePlot.getBoundingBox());
@@ -698,57 +667,27 @@ private static boolean isFinite(Vector3d v) {
 return v != null && Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFinite(v.z);
 }
 
-private static OrthoRotation getRelativeOrthoRotation(ServerSubLevel source, ServerSubLevel target) {
-    if (source == null || target == null || source.logicalPose() == null || target.logicalPose() == null) return IDENTITY_ORTHO;
-    Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
-    Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
-    return getNearestOrthoRotation(rel);
-}
-
-private static Rotation getRelativeRotation(ServerSubLevel source, ServerSubLevel target) {
-Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
-Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
-if (!Double.isFinite(rel.lengthSquared()) || rel.lengthSquared() < 1e-12) return Rotation.NONE;
-rel.normalize();
-double yaw = Math.atan2(2.0 * (rel.y * rel.w - rel.x * rel.z), 1.0 - 2.0 * (rel.y * rel.y + rel.x * rel.x));
-if (!Double.isFinite(yaw)) return Rotation.NONE;
-double degrees = (Math.toDegrees(yaw) + 360) % 360;
-if (degrees >= 315 || degrees < 45) return Rotation.NONE;
-if (degrees >= 45 && degrees < 135) return Rotation.COUNTERCLOCKWISE_90;
-if (degrees >= 135 && degrees < 225) return Rotation.CLOCKWISE_180;
-return Rotation.CLOCKWISE_90;
-}
-
 private static boolean isRelativelyAligned(ServerSubLevel source, ServerSubLevel target, double rotTol, double posTol) {
 if (source == null || target == null || !Double.isFinite(rotTol) || !Double.isFinite(posTol)) return false;
 Quaterniond targetInv = new Quaterniond(target.logicalPose().orientation()).invert();
 Quaterniond rel = targetInv.mul(source.logicalPose().orientation());
 
-double rotDev = getMinCardinalAngleDegrees(rel);
+double rotDev = DisassemblePlacementHelper.getMinCardinalAngleDegrees(rel);
 if (rotDev > rotTol) return false;
 
 if (posTol >= 1.0) return true;
 
 BlockPos sAnchor = getFirstSolidBlockPos(source);
 if (sAnchor == null) return false;
-Vector3d localAnchor = new Vector3d(sAnchor.getX() + 0.5, sAnchor.getY() + 0.5, sAnchor.getZ() + 0.5);
+if (!(source.getLevel() instanceof ServerLevel plotLevel)) return false;
+Vector3d localAnchor = DisassemblePlacementHelper.getLocalAnchorPoint(plotLevel, sAnchor);
 Vector3d globalAnchor = source.logicalPose().transformPosition(localAnchor);
 Vector3d targetLocal = target.logicalPose().transformPositionInverse(new Vector3d(globalAnchor));
 if (!isFinite(targetLocal)) return false;
 
-    double fracX = Math.abs(targetLocal.x - Math.floor(targetLocal.x));
-    double fracY = Math.abs(targetLocal.y - Math.floor(targetLocal.y));
-    double fracZ = Math.abs(targetLocal.z - Math.floor(targetLocal.z));
-
-    double errX = Math.abs(fracX - 0.5);
-    double errY = Math.abs(fracY - 0.5);
-    double errZ = Math.abs(fracZ - 0.5);
-
-    int goodCoords = 0;
-    if (errX <= posTol) goodCoords++;
-    if (errY <= posTol) goodCoords++;
-    if (errZ <= posTol) goodCoords++;
-    return goodCoords >= 2;
+return DisassemblePlacementHelper.isPositionAligned(
+        plotLevel, sAnchor, targetLocal, DisassemblePlacementHelper.getRelativeOrthoRotation(source, target), posTol
+);
 }
 
 // Disassembles subLevel back into worldLevel at disassemblyGoal without extra replaceable blocks to clear.
@@ -797,9 +736,12 @@ return false;
 BoundingBox3i plotBounds = new BoundingBox3i(plot.getBoundingBox());
 
 OrthoRotation ortho = getSubLevelOrthoRotation(subLevel);
+OrthoRotation effectiveOrtho = (ortho.pureY() && rotation != ortho.yRotation())
+        ? DisassemblePlacementHelper.forYRotation(rotation)
+        : ortho;
 SubLevelAssemblyHelper.AssemblyTransform transform;
-if (!ortho.pureY()) {
-    transform = createTransform(subLevelAnchor, disassemblyGoal, ortho, worldLevel);
+if (!effectiveOrtho.pureY()) {
+    transform = createTransform(subLevelAnchor, disassemblyGoal, effectiveOrtho, worldLevel);
 } else {
     int angle = rotation == Rotation.NONE ? 0 : (4 - rotation.ordinal());
     transform = new SubLevelAssemblyHelper.AssemblyTransform(
@@ -904,7 +846,7 @@ serverPlot.kickAllEntities();
                 }
             }
         }
-        moveBlocksSafely(subLevelLevel, worldLevel, subLevel, transform, blocksToMove);
+        moveBlocksSafely(subLevelLevel, worldLevel, subLevel, null, effectiveOrtho, impactFace, transform, blocksToMove);
         dropAndRemoveFragileBlocks(subLevelLevel, worldLevel, fragileToDrop, disassemblyGoal, null, transform);
         SubLevelAssemblyHelper.moveTrackingPoints(worldLevel, plotBounds, null, transform);
         subLevel.markRemoved();
@@ -1038,7 +980,7 @@ public static PlacementResult computePlacement(ServerSubLevel subLevel, Directio
 if (subLevel == null || impactFace == null || targetWorldBlock == null) {
 return new PlacementResult(BlockPos.ZERO, targetWorldBlock != null ? targetWorldBlock : BlockPos.ZERO, Rotation.NONE);
 }
-BoundingBox3dc bounds = subLevel.boundingBox();
+BoundingBox3dc bounds = DisassemblePlacementHelper.computeWorldShapeBounds(subLevel);
 Vec3 faceCenterWorld = getFaceCenter(bounds, impactFace);
 Vector3d localContactPoint = subLevel.logicalPose().transformPositionInverse(new Vector3d(faceCenterWorld.x, faceCenterWorld.y, faceCenterWorld.z));
 if (!isFinite(localContactPoint)) {
@@ -1054,7 +996,7 @@ impactFace.getOpposite().getStepY() * 0.5,
 impactFace.getOpposite().getStepZ() * 0.5
 );
 
-Vector3d plotAnchorCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
+Vector3d plotAnchorCenter = DisassemblePlacementHelper.getLocalAnchorPoint(subLevel.getLevel(), plotAnchor);
 Vector3d offset = new Vector3d(localContactPoint).sub(plotAnchorCenter);
 
 OrthoRotation ortho = getSubLevelOrthoRotation(subLevel);
@@ -1081,7 +1023,7 @@ return new PlacementResult(BlockPos.ZERO, BlockPos.ZERO, Rotation.NONE);
 BlockPos plotAnchor = getFirstSolidBlockPos(subLevel);
 if (plotAnchor == null) plotAnchor = BlockPos.ZERO;
 
-Vector3d localCenter = new Vector3d(plotAnchor.getX() + 0.5, plotAnchor.getY() + 0.5, plotAnchor.getZ() + 0.5);
+Vector3d localCenter = DisassemblePlacementHelper.getLocalAnchorPoint(subLevel.getLevel(), plotAnchor);
 Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
 
 BlockPos disassemblyGoal = isFinite(worldCenter)
@@ -1214,8 +1156,8 @@ return new Vec3(x, y, z);
 
 // Returns the nearest cardinal Y Rotation corresponding to subLevel's current orientation.
 private static OrthoRotation getSubLevelOrthoRotation(ServerSubLevel subLevel) {
-if (subLevel == null || subLevel.logicalPose() == null) return IDENTITY_ORTHO;
-return getNearestOrthoRotation(subLevel.logicalPose().orientation());
+if (subLevel == null || subLevel.logicalPose() == null) return DisassemblePlacementHelper.IDENTITY_ORTHO;
+return DisassemblePlacementHelper.getNearestOrthoRotation(subLevel.logicalPose().orientation());
 }
 
 public static Rotation getSubLevelRotation(ServerSubLevel subLevel) {
@@ -1239,29 +1181,19 @@ if (subLevel == null || subLevel.logicalPose() == null
 return false;
 }
 Quaterniond orientation = subLevel.logicalPose().orientation();
-double rotationDeviation = getMinCardinalAngleDegrees(orientation);
+double rotationDeviation = DisassemblePlacementHelper.getMinCardinalAngleDegrees(orientation);
 if (rotationDeviation > rotationTolerance) return false;
 
 if (positionTolerance >= 1.0) return true;
 
 BlockPos anchor = getFirstSolidBlockPos(subLevel);
 if (anchor == null) anchor = BlockPos.ZERO;
-Vector3d localCenter = new Vector3d(anchor.getX() + 0.5, anchor.getY() + 0.5, anchor.getZ() + 0.5);
+Vector3d localCenter = DisassemblePlacementHelper.getLocalAnchorPoint(subLevel.getLevel(), anchor);
 Vector3d worldCenter = subLevel.logicalPose().transformPosition(localCenter);
 if (!isFinite(worldCenter)) return false;
-    double fracX = Math.abs(worldCenter.x - Math.floor(worldCenter.x));
-    double fracY = Math.abs(worldCenter.y - Math.floor(worldCenter.y));
-    double fracZ = Math.abs(worldCenter.z - Math.floor(worldCenter.z));
-
-    double errX = Math.abs(fracX - 0.5);
-    double errY = Math.abs(fracY - 0.5);
-    double errZ = Math.abs(fracZ - 0.5);
-
-    int goodCoords = 0;
-    if (errX <= positionTolerance) goodCoords++;
-    if (errY <= positionTolerance) goodCoords++;
-    if (errZ <= positionTolerance) goodCoords++;
-    return goodCoords >= 2;
+return DisassemblePlacementHelper.isPositionAligned(
+        subLevel.getLevel(), anchor, worldCenter, getSubLevelOrthoRotation(subLevel), positionTolerance
+);
 }
 
 // Counts the number of non-air blocks across all loaded plot chunks of subLevel.
