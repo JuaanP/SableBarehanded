@@ -31,7 +31,10 @@ private Vec3 barehanded$modifyTravelInput(Vec3 movementInput) {
                     movementInput.z * movementScale
             );
         }
-    }
+    if (ClientGrabSession.isHoldingGrab && !player.isSpectator()) {
+return ClientGrabSession.constrainGrabTetherInput(player, movementInput);
+}
+}
     return movementInput;
 }
 

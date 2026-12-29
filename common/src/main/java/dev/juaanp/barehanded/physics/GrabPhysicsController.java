@@ -281,7 +281,12 @@ grab.smoothedAngularSpeed = 0.0;
 
 
     boolean isGhostEverything = grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationEverything : ServerConfig.INSTANCE.ignoreCollisionsGrabEverything;
-    boolean isCameraLocked = ServerConfig.INSTANCE.cameraLockedRotationX || ServerConfig.INSTANCE.cameraLockedRotationY;
+    double encumbranceForLock = hasSuperStrength ? 0.0 : dev.juaanp.barehanded.util.EncumbranceHelper.getEncumbranceRatio(mass, player);
+double sizeLockFactor = 1.0 - Mth.clamp((grab.approxRadius - 1.35) / 0.85, 0.0, 1.0);
+double weightLockFactor = 1.0 - Mth.clamp((encumbranceForLock - 0.45) / 0.35, 0.0, 1.0);
+double cameraLockAuthority = hasSuperStrength ? 1.0 : (sizeLockFactor * weightLockFactor);
+boolean configCameraLocked = ServerConfig.INSTANCE.cameraLockedRotationX || ServerConfig.INSTANCE.cameraLockedRotationY;
+boolean isCameraLocked = configCameraLocked && cameraLockAuthority > 0.05;
 
     if (grab.isRotating && !isGhostEverything) {
         grab.subLevel.latestLinearVelocity.set(0, 0, 0);
@@ -345,7 +350,13 @@ grab.smoothedAngularSpeed = 0.0;
     }
 
     if (!grab.isRotating && !grab.snapLockedToGrid) {
-        applyCameraLockedRotation(player, grab);
+        if (isCameraLocked) {
+applyCameraLockedRotation(player, grab);
+} else {
+lastPitchMap.put(playerId, player.getXRot());
+grab.targetGlobalOrientation.set(grab.subLevel.logicalPose().orientation());
+grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
+}
     }
 
     Quaterniond relativeRot = new Quaterniond(grab.baseOrientation).invert().mul(grab.targetGlobalOrientation);
@@ -693,9 +704,10 @@ if (grab.isRotating || grab.snapLockedToGrid || isCameraLocked) {
             }
 
             if ((isCameraLocked || grab.snapLockedToGrid) && !disableMotors) {
-                angularStiffness *= hasSuperStrength ? 3.0 : 1.5;
-                angularMaxForce = hasSuperStrength ? angularMaxForce * 3.0 : Math.min(angularMaxForce * 1.5, honestTorqueCap * 1.5);
-            }
+double lockBoost = (grab.snapLockedToGrid || hasSuperStrength) ? (hasSuperStrength ? 3.0 : 1.5) : Mth.lerp(cameraLockAuthority, 0.25, 1.5);
+angularStiffness *= lockBoost;
+angularMaxForce = hasSuperStrength ? angularMaxForce * 3.0 : Math.min(angularMaxForce * lockBoost, honestTorqueCap * Math.max(1.0, lockBoost));
+}
 
             for (ConstraintJointAxis angularAxis : ConstraintJointAxis.ANGULAR) {
                 grab.constraintHandle.setMotor(angularAxis, 0.0, angularStiffness, currentAngularDamping, false, angularMaxForce);
@@ -707,6 +719,10 @@ if (grab.isRotating || grab.snapLockedToGrid || isCameraLocked) {
 
             double freeDamping = disableMotors ? 0.0 : angularDamping * ServerConfig.INSTANCE.freePivotDampingMultiplier;
             double swayStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.swayAngularStiffnessBase * ServerConfig.INSTANCE.swayStiffnessEdgeFactor + (ServerConfig.INSTANCE.swayAngularStiffnessRange * grabStable * ServerConfig.INSTANCE.swayStiffnessEdgeRangeFactor));
+if (!hasSuperStrength && cameraLockAuthority < 0.99) {
+swayStiffness *= Mth.lerp(cameraLockAuthority, 0.05, 1.0);
+freeDamping *= Mth.lerp(cameraLockAuthority, 0.35, 1.0);
+}
             double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((effectiveAngularForce - baseAngularForce) * rotStable)));
             double errorMagnitude = Math.sqrt(eulers.x * eulers.x + eulers.y * eulers.y + eulers.z * eulers.z);
             if (errorMagnitude < ServerConfig.INSTANCE.angularBrakeThreshold) {

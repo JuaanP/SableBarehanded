@@ -121,6 +121,58 @@ public static void forceResetAndNotify() {
     }
 }
 
+public static net.minecraft.world.phys.Vec3 constrainGrabTetherInput(LocalPlayer player, net.minecraft.world.phys.Vec3 movementInput) {
+if (!isHoldingGrab || grabbedSubLevelId == null || player == null || movementInput == null) return movementInput;
+if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player.isSpectator()) return movementInput;
+Minecraft mc = Minecraft.getInstance();
+if (mc == null || mc.level == null) return movementInput;
+SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
+if (container == null) return movementInput;
+SubLevel subLevel = container.getSubLevel(grabbedSubLevelId);
+if (subLevel == null || subLevel.isRemoved() || subLevel.logicalPose() == null) return movementInput;
+Vector3d actualJoml = subLevel.logicalPose().transformPosition(new Vector3d(localGrabPivot));
+if (!Double.isFinite(actualJoml.x) || !Double.isFinite(actualJoml.y) || !Double.isFinite(actualJoml.z)) return movementInput;
+Vec3 eyePos = player.getEyePosition();
+double dx = eyePos.x - actualJoml.x;
+double dy = eyePos.y - actualJoml.y;
+double dz = eyePos.z - actualJoml.z;
+double currentDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+double tautDist = grabRestDistance + ServerConfig.INSTANCE.armStretchTolerance;
+if (!Double.isFinite(currentDist) || !Double.isFinite(tautDist)) return movementInput;
+double horizLenSq = dx * dx + dz * dz;
+if (horizLenSq <= 1.0e-6) return movementInput;
+double invHoriz = 1.0 / Math.sqrt(horizLenSq);
+double awayDirX = dx * invHoriz;
+double awayDirZ = dz * invHoriz;
+float yawRad = player.getYRot() * ((float) Math.PI / 180.0F);
+double sin = Mth.sin(yawRad);
+double cos = Mth.cos(yawRad);
+double worldX = movementInput.x * cos - movementInput.z * sin;
+double worldZ = movementInput.z * cos + movementInput.x * sin;
+double outwardIntent = worldX * awayDirX + worldZ * awayDirZ;
+if (outwardIntent > 0.0) {
+double remainingSlack = tautDist - currentDist;
+double rampZone = 0.45;
+if (remainingSlack <= 0.02) {
+worldX -= awayDirX * outwardIntent;
+worldZ -= awayDirZ * outwardIntent;
+} else if (remainingSlack < rampZone) {
+double scale = Mth.clamp(remainingSlack / rampZone, 0.0, 1.0);
+double trim = outwardIntent * (1.0 - scale);
+worldX -= awayDirX * trim;
+worldZ -= awayDirZ * trim;
+} else {
+return movementInput;
+}
+double localX = worldX * cos + worldZ * sin;
+double localZ = worldZ * cos - worldX * sin;
+if (Double.isFinite(localX) && Double.isFinite(localZ)) {
+return new Vec3(localX, movementInput.y, localZ);
+}
+}
+return movementInput;
+}
+
 public static void tickTetherStrain(Player player) {
     if (player == null || !isHoldingGrab || grabbedSubLevelId == null || localGrabPivot == null) {
         currentTetherStrain = 0.0;
