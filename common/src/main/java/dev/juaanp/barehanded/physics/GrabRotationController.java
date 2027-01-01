@@ -155,7 +155,8 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
             }
             grab.hasDesiredGridOrientation = true;
         }
-        double triggerRad = SNAP_TRIGGER_BASE_RAD + (clampedSnapDeg / 90.0) * SNAP_TRIGGER_SCALE_RAD;
+        double weightTriggerScale = hasSuperStrength ? 1.0 : (1.0 + (1.0 - massFactor) * 0.65);
+        double triggerRad = (SNAP_TRIGGER_BASE_RAD + (clampedSnapDeg / 90.0) * SNAP_TRIGGER_SCALE_RAD) * weightTriggerScale;
         double rawYaw = Double.isFinite(yaw) ? yaw : 0.0;
         double rawPitch = Double.isFinite(pitch) ? pitch : 0.0;
         double absRawYaw = Math.abs(rawYaw);
@@ -176,6 +177,15 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
         }
         boolean yawReady = Math.abs(grab.snapYawAccum) >= triggerRad;
         boolean pitchReady = Math.abs(grab.snapPitchAccum) >= triggerRad;
+        if (!hasSuperStrength && (yawReady || pitchReady) && grab.subLevel.logicalPose() != null && grab.subLevel.logicalPose().orientation() != null) {
+            double lagDot = Mth.clamp(Math.abs(grab.subLevel.logicalPose().orientation().dot(grab.desiredGridOrientation)), 0.0, 1.0);
+            double pendingAngle = 2.0 * Math.acos(lagDot);
+            if (pendingAngle > snapStepRad * 0.85) {
+                grab.snapYawAccum = Mth.clamp(grab.snapYawAccum, -triggerRad, triggerRad);
+                grab.snapPitchAccum = Mth.clamp(grab.snapPitchAccum, -triggerRad, triggerRad);
+                return;
+            }
+        }
         boolean snapped = false;
         if (yawReady && (!pitchReady || Math.abs(grab.snapYawAccum) >= Math.abs(grab.snapPitchAccum))) {
             double dir = Math.signum(grab.snapYawAccum);
