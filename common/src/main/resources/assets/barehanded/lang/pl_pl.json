@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Pokaż komunikat kąta przyciągania",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Krótko wyświetla wybrany kąt przyciągania podczas przełączania.",
   "config.barehanded.option.showRotationModeMessage": "Pokaż komunikat trybu obrotu",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Wyświetla komunikat o trybie osi obrotu (pozostaje widoczny po przełączeniu z trybu domyślnego).",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Wyświetla komunikat o trybie osi obrotu (pozostaje widoczny w trybie obrotu po przełączeniu z domyślnego).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Pokaż plakietkę stawiania",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Wyświetla stałą plakietkę Stawiania Fizycznego w prawym górnym rogu, gdy jest włączone.",
   "config.barehanded.option.showRotationPivotBox": "Pokaż ramkę osi obrotu",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Pokazuje wskaźnik osi podczas obracania oraz odznakę w prawym górnym rogu po przełączeniu trybu.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Pokazuje stały wskaźnik osi obrotu wyłącznie w trybie obrotu.",
   "config.barehanded.option.showRotateHint": "Pokaż przypomnienie o obracaniu",
   "config.barehanded.option.showRotateHint.tooltip": "Wyświetla stałe przypomnienie klawisza do obracania trzymanego obiektu.",
   "config.barehanded.option.showPivotHint": "Pokaż przypomnienie o osi obrotu",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "Pozwala kruchym blokom (szkło, lód, zdobione dzbany) rozbijać się przy szybkich uderzeniach po rzucie.",
   "config.barehanded.option.toggleRotationPivot": "Przełączaj oś obrotu",
   "config.barehanded.option.toggleRotationPivot.tooltip": "Jeśli włączone, krótkie naciśnięcie klawisza osi przełącza tryb obrotu (jak Fizyczne Stawianie). W przeciwnym razie przytrzymaj podczas obracania.",
-  "hud.barehanded.hint.toggle": "Naciśnij [ %s ] dla %s"
+  "hud.barehanded.hint.toggle": "Naciśnij [ %s ] dla %s",
+  "config.barehanded.option.toggleRotationMode": "Przełączaj tryb obrotu",
+  "config.barehanded.option.toggleRotationMode.tooltip": "Jeśli włączone, naciśnięcie klawisza obrotu włącza/wyłącza tryb obrotu zamiast wymagać jego przytrzymania.",
+  "hud.barehanded.press_to_rotate": "Naciśnij [ %s ] aby obracać ",
+  "config.barehanded.option.dynamicFovStrength": "Siła dynamicznego FOV",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "Siła efektu dynamicznego FOV podczas noszenia ciężkich obiektów (0% wyłącza, 100% domyślnie, do 200%)."
 }

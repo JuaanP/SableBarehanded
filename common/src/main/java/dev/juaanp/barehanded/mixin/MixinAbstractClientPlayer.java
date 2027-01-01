@@ -12,7 +12,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractClientPlayer.class)
 public abstract class MixinAbstractClientPlayer {
@@ -60,8 +62,27 @@ private double barehanded$smoothGrabFovSpeed(AbstractClientPlayer player, Holder
         return actualValue;
     }
 
-    double effort = ClientGrabSession.getSmoothFovEffort();
-    return Mth.lerp(effort, unpenalizedValue, actualValue);
+    return unpenalizedValue;
+}
+
+@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+private void barehanded$applySmoothedGrabFov(CallbackInfoReturnable<Float> cir) {
+    AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
+    Minecraft mc = Minecraft.getInstance();
+    if (mc == null || mc.player != self || self.isScoping()) {
+        return;
+    }
+    double zoom = ClientGrabSession.getSmoothFovZoom();
+    if (zoom <= 1.0E-5) {
+        return;
+    }
+    float vanillaScale = mc.options != null ? mc.options.fovEffectScale().get().floatValue() : 1.0F;
+    float scaledZoom = (float) (zoom * Mth.clamp(vanillaScale, 0.0F, 1.0F));
+    if (scaledZoom <= 1.0E-5F) {
+        return;
+    }
+    float base = cir.getReturnValue();
+    cir.setReturnValue(Mth.clamp(base * (1.0F - scaledZoom), 0.35F, 1.5F));
 }
 
 }

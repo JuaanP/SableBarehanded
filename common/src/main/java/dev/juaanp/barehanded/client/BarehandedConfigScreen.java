@@ -378,6 +378,7 @@ buildAssemblyClient(client, eb);
         addBoolean(inp, eb, "invertHorizontalRotation", ClientConfig.INSTANCE.invertHorizontalRotation, CLIENT_DEFAULTS.invertHorizontalRotation, v -> ClientConfig.INSTANCE.invertHorizontalRotation = v);
         addBoolean(inp, eb, "rotateAroundCenter", ClientConfig.INSTANCE.rotateAroundCenter, CLIENT_DEFAULTS.rotateAroundCenter, v -> ClientConfig.INSTANCE.rotateAroundCenter = v);
         addBoolean(inp, eb, "toggleRotationPivot", ClientConfig.INSTANCE.toggleRotationPivot, CLIENT_DEFAULTS.toggleRotationPivot, v -> ClientConfig.INSTANCE.toggleRotationPivot = v);
+        addBoolean(inp, eb, "toggleRotationMode", ClientConfig.INSTANCE.toggleRotationMode, CLIENT_DEFAULTS.toggleRotationMode, v -> ClientConfig.INSTANCE.toggleRotationMode = v);
         addBoolean(inp, eb, "preventMovementWhileRotating", ClientConfig.INSTANCE.preventMovementWhileRotating, CLIENT_DEFAULTS.preventMovementWhileRotating, v -> ClientConfig.INSTANCE.preventMovementWhileRotating = v);
 
         client.addEntry(inp.build());
@@ -390,6 +391,14 @@ buildAssemblyClient(client, eb);
         addBoolean(rnd, eb, "hideFirstPersonArms", ClientConfig.INSTANCE.hideFirstPersonArms, CLIENT_DEFAULTS.hideFirstPersonArms, v -> ClientConfig.INSTANCE.hideFirstPersonArms = v);
         addBoolean(rnd, eb, "hideThirdPersonArms", ClientConfig.INSTANCE.hideThirdPersonArms, CLIENT_DEFAULTS.hideThirdPersonArms, v -> ClientConfig.INSTANCE.hideThirdPersonArms = v);
         addDouble(rnd, eb, "armTransitionSpeed", 0.05, 0.5, ClientConfig.INSTANCE.armTransitionSpeed, CLIENT_DEFAULTS.armTransitionSpeed, v -> ClientConfig.INSTANCE.armTransitionSpeed = v);
+        rnd.add(eb.startIntSlider(
+                        Component.translatable("config.barehanded.option.dynamicFovStrength"),
+                        ClientConfig.INSTANCE.dynamicFovStrength, 0, 200)
+                .setDefaultValue(CLIENT_DEFAULTS.dynamicFovStrength)
+                .setTextGetter(v -> Component.literal(v + "%"))
+                .setTooltip(Component.translatable("config.barehanded.option.dynamicFovStrength.tooltip"))
+                .setSaveConsumer(v -> ClientConfig.INSTANCE.dynamicFovStrength = v)
+                .build());
 
         client.addEntry(rnd.build());
     }

@@ -22,7 +22,7 @@ Grab, rotate, assemble, disassemble, and throw Sable sub-levels using your bare 
 
 - **SMP Protection, Attributes & Commands:** Land-claim protection checks (vanilla spawn/border, FTB Chunks, Flan, Cadmus), entity attributes (barehanded:grab_strength, barehanded:grab_reach, barehanded:max_disassemble_blocks), and /barehanded admin/utility commands (reload, drop, superstrength, inspect).
 
-- **In-Game Config, Presets & Tags:** Client and server config screens (barehanded-client.json v15, barehanded-server.json v24) with Quick Presets (VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, SMP_SAFE), auto-backups/migrations, and tag support (#barehanded:grabbable, #barehanded:ungrabbable, #barehanded:tree_logs).
+- **In-Game Config, Presets & Tags:** Client and server config screens (barehanded-client.json v17, barehanded-server.json v24) with Quick Presets (VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, SMP_SAFE), auto-backups/migrations, and tag support (#barehanded:grabbable, #barehanded:ungrabbable, #barehanded:tree_logs).
 
 ## Controls
 
@@ -45,7 +45,7 @@ All keybinds are customizable in Minecraft Controls under **Barehanded**.
 ## Configuration
 
 - **Server (`config/barehanded-server.json`, v24):** Grab force, distance, reach bonus, block/disassemble limits, whitelist/unbreakable/spawner rules, held-sublevel interaction, rotation/snap slew and angle defaults, throw velocity caps, heavy drag and close-carry leverage bonus, impact/keybind disassembly tolerances, encumbrance/tethering/exhaustion curves, collision filters, and compat options (`treeAssemblyMode`, `sableRagdollsCompat*`).
-- **Client (`config/barehanded-client.json`, v15):** Rotation/scroll sensitivities and inversion, pivot/movement lock options, arm offsets and transition tuning, visual shake, HUD toggles, assembly/disassembly client toggles, and `unsneakOnTreeBreak`.
+- **Client (`config/barehanded-client.json`, v17):** Rotation/scroll sensitivities and inversion, pivot/movement lock options, arm offsets and transition tuning, visual shake, HUD toggles, assembly/disassembly client toggles, and `unsneakOnTreeBreak`.
 
 Outdated configs are automatically migrated when supported or backed up to `.backup` before resetting to defaults.
 

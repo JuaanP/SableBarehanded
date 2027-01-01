@@ -254,8 +254,7 @@ if (entity instanceof net.minecraft.client.player.LocalPlayer
 && dev.juaanp.barehanded.client.ClientGrabSession.grabbedSubLevelId != null) {
 UUID grabbedId = dev.juaanp.barehanded.client.ClientGrabSession.grabbedSubLevelId;
 ClientGhostState ghostState = CLIENT_GHOST_STATES.get(entity.getUUID());
-boolean isRotating = (dev.juaanp.barehanded.client.KeyBindings.ROTATE_KEY != null
-&& dev.juaanp.barehanded.client.KeyBindings.ROTATE_KEY.isDown())
+boolean isRotating = dev.juaanp.barehanded.client.ClientInputTracker.isRotationModeActive()
 || (ghostState != null && grabbedId.equals(ghostState.subLevelId) && ghostState.isRotating);
 if (grabbedId.equals(subLevel.getUniqueId())) {
 boolean ignoreEverything = isRotating

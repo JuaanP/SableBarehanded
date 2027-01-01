@@ -10,9 +10,7 @@ import dev.juaanp.barehanded.config.ServerConfig;
 public class RotationInputHandler {
 
 public static boolean handleRotation(double dx, double dy) {
-    if (ClientGrabSession.isHoldingGrab
-            && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY)
-            && ServerConfig.INSTANCE.enableRotation) {
+    if (ClientInputTracker.isRotationModeActive()) {
 
         double safeDx = Double.isFinite(dx) ? dx : 0.0;
         double safeDy = Double.isFinite(dy) ? dy : 0.0;

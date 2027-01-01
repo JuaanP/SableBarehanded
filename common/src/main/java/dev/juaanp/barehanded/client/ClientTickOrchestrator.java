@@ -48,6 +48,7 @@ private static boolean wasShoveKeyDown = false;
      */
 public static void onClientDisconnect() {
 ClientGrabSession.reset();
+ClientGrabSession.resetFovSmoothing();
 ClientAssemblyTracker.reset();
 ClientInputTracker.reset();
 ClientPayloadHandler.reset();
@@ -101,6 +102,7 @@ return;
 
         if (mc.level != lastLevel || mc.player != lastPlayer) {
             ClientGrabSession.forceResetAndNotify();
+            ClientGrabSession.resetFovSmoothing();
             ClientAssemblyTracker.reset();
             ClientInputTracker.reset();
             ClientPayloadHandler.clear();
@@ -134,6 +136,8 @@ return;
             }
             return;
         }
+
+        ClientGrabSession.tickDynamicFov(mc.player);
 
         if (ClientGrabSession.isWaitingForGrabSync) {
             ClientGrabSession.waitingTicks++;
@@ -170,6 +174,7 @@ ClientGrabSession.forceResetAndNotify();
 
         if (mc.screen != null) {
             ClientInputTracker.cancelPendingPivotTap();
+            ClientInputTracker.clearRotateToggle();
             boolean isDeathOrDead = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen || !mc.player.isAlive();
             if (isDeathOrDead) {
                 if (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) {
@@ -401,7 +406,7 @@ if (ClientInputTracker.grabToggleActive && !ClientGrabSession.isHoldingGrab
 ClientInputTracker.grabToggleActive = false;
 }
 
-        boolean isRotateKeyDown = isActionDown(KeyBindings.ROTATE_KEY);
+        boolean isRotateKeyDown = ClientInputTracker.isRotationModeActive();
         boolean snapStateChanged = ClientInputTracker.consumeSnapStateDirty();
         if (!Double.isFinite(ClientInputTracker.pendingYaw)) ClientInputTracker.pendingYaw = 0.0;
         if (!Double.isFinite(ClientInputTracker.pendingPitch)) ClientInputTracker.pendingPitch = 0.0;

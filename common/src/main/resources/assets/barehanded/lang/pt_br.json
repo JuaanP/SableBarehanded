@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Mostrar mensagem de ângulo de encaixe",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Exibe brevemente o ângulo de encaixe selecionado ao alterná-lo.",
   "config.barehanded.option.showRotationModeMessage": "Mostrar mensagem de modo de rotação",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Exibe a mensagem do modo de pivô de rotação (permanece visível enquanto alternado fora do padrão).",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Exibe a mensagem do modo de pivô de rotação (permanece visível durante o modo de rotação enquanto alternado fora do padrão).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Mostrar selo de colocação",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Exibe o selo permanente de Colocação Física no canto superior direito quando ativado.",
   "config.barehanded.option.showRotationPivotBox": "Mostrar caixa de pivô de rotação",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Mostra o indicador do pivô de rotação ao girar e como selo no canto superior direito quando alternado.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Mostra a caixa indicadora permanente do pivô de rotação apenas no modo de rotação.",
   "config.barehanded.option.showRotateHint": "Mostrar lembrete de rotação",
   "config.barehanded.option.showRotateHint.tooltip": "Exibe um lembrete permanente da tecla para girar um objeto segurado.",
   "config.barehanded.option.showPivotHint": "Mostrar lembrete de pivô",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "Permite que blocos frágeis (vidro, gelo, vasos decorados) quebrem em impactos de arremesso em alta velocidade.",
   "config.barehanded.option.toggleRotationPivot": "Alternar pivô de rotação",
   "config.barehanded.option.toggleRotationPivot.tooltip": "Se verdadeiro, tocar na tecla modificadora de pivô alterna o modo de pivô (como Posicionamento Físico). Se falso, segure-a ao rotacionar.",
-  "hud.barehanded.hint.toggle": "Pressione [ %s ] para %s"
+  "hud.barehanded.hint.toggle": "Pressione [ %s ] para %s",
+  "config.barehanded.option.toggleRotationMode": "Alternar modo de rotação",
+  "config.barehanded.option.toggleRotationMode.tooltip": "Se verdadeiro, pressionar a tecla de rotação ativa/desativa o modo de rotação em vez de precisar segurá-la.",
+  "hud.barehanded.press_to_rotate": "Pressione [ %s ] para girar ",
+  "config.barehanded.option.dynamicFovStrength": "Intensidade do FOV dinâmico",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "Intensidade do efeito de FOV dinâmico ao carregar objetos pesados (0% desativa, 100% padrão, até 200%)."
 }

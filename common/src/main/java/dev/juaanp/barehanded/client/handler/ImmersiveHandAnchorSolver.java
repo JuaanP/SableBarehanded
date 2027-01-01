@@ -25,9 +25,11 @@ public final class ImmersiveHandAnchorSolver {
 
 private static final int MAX_FALLBACK_BLOCKS = 256;
 private static final double IDEAL_HALF_SPAN = 0.36;
+private static final double MULTI_BLOCK_HALF_SPAN = 0.46;
 private static final double SURFACE_SKIN_OFFSET = 0.025;
 private static final double INTERIOR_PROBE_EPS = 0.045;
 private static final double MIN_HAND_SEPARATION = 0.20;
+private static final double MULTI_BLOCK_MIN_SEPARATION = 0.28;
 private static final double THIN_SHAPE_WIDTH_THRESHOLD = 0.36;
 private static final double THIN_SHAPE_VERTICAL_STAGGER = 0.13;
 
@@ -69,7 +71,8 @@ public static BlockPos resolveGrabbedBlockPos(Level level, Vector3d localPivot) 
     return bestPos;
 }
 
-// Collects local-space VoxelShape AABBs strictly for the grabbed block on a sub-level.
+// Collects local-space VoxelShape AABBs for the grabbed block and exposed immediate neighbors
+// so hands can transition smoothly across adjacent blocks on multi-block structures.
 public static List<AABB> collectSubLevelSurfaceBoxes(SubLevel subLevel, Vector3d localPivot) {
     List<AABB> boxes = new ArrayList<>();
     if (subLevel == null || subLevel.isRemoved() || localPivot == null) {
@@ -82,6 +85,18 @@ public static List<AABB> collectSubLevelSurfaceBoxes(SubLevel subLevel, Vector3d
     BlockPos grabbedBlock = resolveGrabbedBlockPos(subWorld, localPivot);
     if (grabbedBlock != null) {
         addBlockShapeBoxes(subWorld, grabbedBlock, boxes);
+        BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    neighbor.set(grabbedBlock.getX() + dx, grabbedBlock.getY() + dy, grabbedBlock.getZ() + dz);
+                    if (hasExposedFace(subWorld, neighbor)) {
+                        addBlockShapeBoxes(subWorld, neighbor, boxes);
+                    }
+                }
+            }
+        }
     }
     if (!boxes.isEmpty()) {
         return boxes;
@@ -158,6 +173,49 @@ public static Vector3d computeBoxesCenter(List<AABB> boxes, Vector3d fallback) {
         return fallback != null ? new Vector3d(fallback) : new Vector3d();
     }
     return new Vector3d((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+}
+
+public static boolean hasMultipleBlocks(List<AABB> boxes) {
+    if (boxes == null || boxes.size() <= 1) {
+        return false;
+    }
+    int baseX = 0;
+    int baseY = 0;
+    int baseZ = 0;
+    boolean initialized = false;
+    for (AABB box : boxes) {
+        if (box == null) continue;
+        int bx = Mth.floor((box.minX + box.maxX) * 0.5);
+        int by = Mth.floor((box.minY + box.maxY) * 0.5);
+        int bz = Mth.floor((box.minZ + box.maxZ) * 0.5);
+        if (!initialized) {
+            baseX = bx;
+            baseY = by;
+            baseZ = bz;
+            initialized = true;
+        } else if (bx != baseX || by != baseY || bz != baseZ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+private static boolean hasExposedFace(Level level, BlockPos pos) {
+    if (level == null || pos == null) return false;
+    BlockState state = level.getBlockState(pos);
+    if (state == null || state.isAir()) return false;
+    if (!state.isCollisionShapeFullBlock(level, pos)) {
+        return true;
+    }
+    BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+    for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+        neighbor.setWithOffset(pos, dir);
+        BlockState ns = level.getBlockState(neighbor);
+        if (ns == null || ns.isAir() || !ns.isCollisionShapeFullBlock(level, neighbor)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 private static boolean hasSurfaceShape(Level level, BlockPos pos) {
@@ -256,23 +314,63 @@ public static SolvedPair solveAnchors(
             || !isFinite(localLeftShoulder) || !isFinite(localRightShoulder)) {
         return null;
     }
+    boolean multiBlock = grabbedBlockPos == null && hasMultipleBlocks(localBoxes);
+    double maxHalfSpan = multiBlock ? MULTI_BLOCK_HALF_SPAN : IDEAL_HALF_SPAN;
+    double minSep = multiBlock ? MULTI_BLOCK_MIN_SEPARATION : MIN_HAND_SEPARATION;
     double lateralExtent = measureLocalLateralExtent(localBoxes, localPivot, localRight);
     boolean isThinShape = lateralExtent < THIN_SHAPE_WIDTH_THRESHOLD;
-    double effectiveSpread = Mth.clamp(lateralExtent * 0.42, 0.16, IDEAL_HALF_SPAN);
-    double rightVerticalBias = isThinShape ? THIN_SHAPE_VERTICAL_STAGGER : -0.04;
-    double leftVerticalBias = isThinShape ? -THIN_SHAPE_VERTICAL_STAGGER : -0.04;
+    double effectiveSpread = Mth.clamp(lateralExtent * (multiBlock ? 0.34 : 0.42), 0.16, maxHalfSpan);
+    double rightVerticalBias = isThinShape ? THIN_SHAPE_VERTICAL_STAGGER : -0.015;
+    double leftVerticalBias = isThinShape ? -THIN_SHAPE_VERTICAL_STAGGER : -0.065;
     SurfaceAnchor rightAnchor = solveSingleHand(
             localBoxes, localPivot, shapeLevel, grabbedBlockPos, 1.0, effectiveSpread, rightVerticalBias,
-            localForward, localRight, localUp, localRightShoulder, null
+            minSep, localForward, localRight, localUp, localRightShoulder, null
     );
     SurfaceAnchor leftAnchor = solveSingleHand(
             localBoxes, localPivot, shapeLevel, grabbedBlockPos, -1.0, effectiveSpread, leftVerticalBias,
-            localForward, localRight, localUp, localLeftShoulder, rightAnchor != null ? rightAnchor.localPos() : null
+            minSep, localForward, localRight, localUp, localLeftShoulder, rightAnchor != null ? rightAnchor.localPos() : null
     );
     if (rightAnchor == null || leftAnchor == null) {
         return null;
     }
     return new SolvedPair(leftAnchor, rightAnchor);
+}
+
+public static SurfaceAnchor solveSingleHandForWorld(
+        List<AABB> localBoxes,
+        Vector3d localPivot,
+        Pose3dc pose,
+        Level shapeLevel,
+        BlockPos requiredBlockPos,
+        double side,
+        boolean multiBlock,
+        Vec3 worldForward,
+        Vec3 worldRight,
+        Vec3 worldUp,
+        Vec3 worldShoulder,
+        Vector3d otherHandLocalPos
+) {
+    if (localBoxes == null || localBoxes.isEmpty() || localPivot == null) {
+        return null;
+    }
+    Vector3d localForward = worldDirToLocal(pose, worldForward);
+    Vector3d localRight = worldDirToLocal(pose, worldRight);
+    Vector3d localUp = worldDirToLocal(pose, worldUp);
+    Vector3d localShoulder = worldPosToLocal(pose, worldShoulder);
+    if (!isFinite(localForward) || !isFinite(localRight) || !isFinite(localUp) || !isFinite(localShoulder)) {
+        return null;
+    }
+    double maxHalfSpan = multiBlock ? MULTI_BLOCK_HALF_SPAN : IDEAL_HALF_SPAN;
+    double minSep = multiBlock ? MULTI_BLOCK_MIN_SEPARATION : MIN_HAND_SEPARATION;
+    double lateralExtent = measureLocalLateralExtent(localBoxes, localPivot, localRight);
+    boolean isThinShape = lateralExtent < THIN_SHAPE_WIDTH_THRESHOLD;
+    double effectiveSpread = Mth.clamp(lateralExtent * (multiBlock ? 0.34 : 0.42), 0.16, maxHalfSpan);
+    double verticalBias = isThinShape ? (side > 0.0 ? THIN_SHAPE_VERTICAL_STAGGER : -THIN_SHAPE_VERTICAL_STAGGER)
+            : (side > 0.0 ? -0.015 : -0.065);
+    return solveSingleHand(
+            localBoxes, localPivot, shapeLevel, requiredBlockPos, side, effectiveSpread, verticalBias,
+            minSep, localForward, localRight, localUp, localShoulder, otherHandLocalPos
+    );
 }
 
 // Solves a single hand anchor (side = -1 for left, +1 for right).
@@ -284,6 +382,27 @@ public static SurfaceAnchor solveSingleHand(
         double side,
         double spread,
         double verticalBias,
+        Vector3d localForward,
+        Vector3d localRight,
+        Vector3d localUp,
+        Vector3d localShoulder,
+        Vector3d otherHandPos
+) {
+    return solveSingleHand(
+            localBoxes, localPivot, shapeLevel, grabbedBlockPos, side, spread, verticalBias,
+            MIN_HAND_SEPARATION, localForward, localRight, localUp, localShoulder, otherHandPos
+    );
+}
+
+public static SurfaceAnchor solveSingleHand(
+        List<AABB> localBoxes,
+        Vector3d localPivot,
+        Level shapeLevel,
+        BlockPos grabbedBlockPos,
+        double side,
+        double spread,
+        double verticalBias,
+        double minSeparation,
         Vector3d localForward,
         Vector3d localRight,
         Vector3d localUp,
@@ -326,7 +445,7 @@ public static SurfaceAnchor solveSingleHand(
             closestPointOnBoxSurface(box, probe, candPos, candNormal);
             double score = scoreCandidate(
                     candPos, candNormal, box, localBoxes, shapeLevel, grabbedBlockPos,
-                    localPivot, idealTarget, side,
+                    localPivot, idealTarget, side, minSeparation,
                     localForward, localRight, localShoulder, otherHandPos
             );
             if (score < bestScore) {
@@ -358,6 +477,7 @@ private static double scoreCandidate(
         Vector3d localPivot,
         Vector3d idealTarget,
         double side,
+        double minSeparation,
         Vector3d localForward,
         Vector3d localRight,
         Vector3d localShoulder,
@@ -426,11 +546,70 @@ private static double scoreCandidate(
     }
     if (otherHandPos != null) {
         double sep = pos.distance(otherHandPos);
-        if (sep < MIN_HAND_SEPARATION) {
-            score += (MIN_HAND_SEPARATION - sep) * 7.5;
+        if (sep < minSeparation) {
+            score += (minSeparation - sep) * 7.5;
         }
     }
     return score;
+}
+
+public static double computeAnchorDiscomfort(
+        SurfaceAnchor anchor,
+        Level level,
+        BlockPos requiredBlockPos,
+        Vector3d localPivot,
+        Pose3dc pose,
+        double side,
+        Vec3 worldForward,
+        Vec3 worldRight,
+        boolean isRotating,
+        Vector3d otherHandLocalPos
+) {
+    if (anchor == null || anchor.localPos() == null || anchor.localNormal() == null || localPivot == null) {
+        return Double.POSITIVE_INFINITY;
+    }
+    if (requiredBlockPos != null && anchor.blockPos() != null && !requiredBlockPos.equals(anchor.blockPos())) {
+        return Double.POSITIVE_INFINITY;
+    }
+    if (level != null && anchor.blockPos() != null) {
+        BlockState state = level.getBlockState(anchor.blockPos());
+        if (state == null || state.isAir()) {
+            return Double.POSITIVE_INFINITY;
+        }
+    }
+    Vector3d localForward = worldDirToLocal(pose, worldForward);
+    Vector3d localRight = worldDirToLocal(pose, worldRight);
+    if (!isFinite(localForward) || !isFinite(localRight)) {
+        return Double.POSITIVE_INFINITY;
+    }
+    Vector3d pos = anchor.localPos();
+    Vector3d normal = anchor.localNormal();
+    double relX = pos.x - localPivot.x;
+    double relY = pos.y - localPivot.y;
+    double relZ = pos.z - localPivot.z;
+    double dist = Math.sqrt(relX * relX + relY * relY + relZ * relZ);
+    double maxComfortDist = isRotating ? 1.55 : 1.75;
+    double distDiscomfort = Math.max(0.0, (dist - 0.75) / (maxComfortDist - 0.75));
+    double sideDot = (relX * localRight.x + relY * localRight.y + relZ * localRight.z) * side;
+    double sideDiscomfort = sideDot < 0.02 ? (0.02 - sideDot) / 0.24 : 0.0;
+    double frontDot = -(normal.x * localForward.x + normal.y * localForward.y + normal.z * localForward.z);
+    double sideNormalDot = (normal.x * localRight.x + normal.y * localRight.y + normal.z * localRight.z) * side;
+    double bestNormalDot = Math.max(frontDot, sideNormalDot);
+    double normalDiscomfort = bestNormalDot < 0.12 ? (0.12 - bestNormalDot) / 0.34 : 0.0;
+    double depthBehind = relX * localForward.x + relY * localForward.y + relZ * localForward.z;
+    double depthRange = isRotating ? 0.52 : 0.75;
+    double depthDiscomfort = depthBehind > 0.28 ? (depthBehind - 0.28) / depthRange : 0.0;
+    double sepPenalty = 0.0;
+    if (otherHandLocalPos != null) {
+        double sep = pos.distance(otherHandLocalPos);
+        if (sep < 0.20) {
+            sepPenalty = (0.20 - sep) / 0.12;
+        }
+    }
+    return Math.max(
+            Math.max(distDiscomfort, sideDiscomfort),
+            Math.max(normalDiscomfort, Math.max(depthDiscomfort, sepPenalty))
+    );
 }
 
 public static boolean isAnchorStillComfortable(
@@ -456,38 +635,7 @@ public static boolean isAnchorStillComfortable(
         Vec3 worldForward,
         Vec3 worldRight
 ) {
-    if (anchor == null || anchor.localPos() == null || anchor.localNormal() == null || localPivot == null) {
-        return false;
-    }
-    if (requiredBlockPos != null && anchor.blockPos() != null && !requiredBlockPos.equals(anchor.blockPos())) {
-        return false;
-    }
-    if (level != null && anchor.blockPos() != null) {
-        BlockState state = level.getBlockState(anchor.blockPos());
-        if (state == null || state.isAir()) {
-            return false;
-        }
-    }
-    Vector3d localForward = worldDirToLocal(pose, worldForward);
-    Vector3d localRight = worldDirToLocal(pose, worldRight);
-    if (!isFinite(localForward) || !isFinite(localRight)) {
-        return false;
-    }
-    Vector3d pos = anchor.localPos();
-    Vector3d normal = anchor.localNormal();
-    if (pos.distanceSquared(localPivot) > 1.85 * 1.85) {
-        return false;
-    }
-    double relX = pos.x - localPivot.x;
-    double relY = pos.y - localPivot.y;
-    double relZ = pos.z - localPivot.z;
-    double sideDot = (relX * localRight.x + relY * localRight.y + relZ * localRight.z) * side;
-    if (sideDot < -0.22) {
-        return false;
-    }
-    double frontDot = -(normal.x * localForward.x + normal.y * localForward.y + normal.z * localForward.z);
-    double sideNormalDot = (normal.x * localRight.x + normal.y * localRight.y + normal.z * localRight.z) * side;
-    return Math.max(frontDot, sideNormalDot) > -0.25;
+    return computeAnchorDiscomfort(anchor, level, requiredBlockPos, localPivot, pose, side, worldForward, worldRight, false, null) < 1.0;
 }
 
 private static double measureLocalLateralExtent(List<AABB> boxes, Vector3d pivot, Vector3d localRight) {

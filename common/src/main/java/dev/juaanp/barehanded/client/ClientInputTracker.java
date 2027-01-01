@@ -20,6 +20,10 @@ public class ClientInputTracker {
     private static boolean placeToggleActive = false;
     private static boolean lastPlaceToggleDown = false;
 
+    private static boolean rotateToggleActive = false;
+    private static boolean lastRotateKeyDown = false;
+    private static boolean wasRotationModeActive = false;
+
     private static boolean pivotToggleActive = false;
     private static boolean lastPivotKeyDown = false;
     private static boolean pivotToggleHandledOnPress = false;
@@ -78,6 +82,7 @@ private static boolean pivotModeInitialized = false;
 
         wasHoldingGrabLastTick = ClientGrabSession.isHoldingGrab;
 
+        tickRotateToggle();
         tickPlaceToggle();
         tickSnapToggle();
         tickPivotToggle();
@@ -107,9 +112,24 @@ private static boolean pivotModeInitialized = false;
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
+    private static void tickRotateToggle() {
+        boolean isGrabbing = ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync;
+        boolean canRotate = isGrabbing && ServerConfig.INSTANCE.enableRotation;
+        boolean isDown = ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+        if (!ClientConfig.INSTANCE.toggleRotationMode || !canRotate) {
+            rotateToggleActive = false;
+            lastRotateKeyDown = isDown;
+            return;
+        }
+        if (isDown && !lastRotateKeyDown) {
+            rotateToggleActive = !rotateToggleActive;
+        }
+        lastRotateKeyDown = isDown;
+    }
+
     private static net.minecraft.network.chat.Component buildPersistentStatusMessage() {
         boolean showPlace = placeToggleActive && ClientConfig.INSTANCE.showPhysicsPlacementMessage;
-        boolean showPivot = isPivotToggleActive() && ServerConfig.INSTANCE.enableRotation && ClientConfig.INSTANCE.showRotationModeMessage;
+        boolean showPivot = isRotationModeActive() && isPivotToggleActive() && ClientConfig.INSTANCE.showRotationModeMessage;
         if (!showPlace && !showPivot) {
             return null;
         }
@@ -150,7 +170,7 @@ private static boolean pivotModeInitialized = false;
         pivotToggleActive = !pivotToggleActive;
         persistentMessageRefreshTicks = 0;
         if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showRotationModeMessage) {
-            if (pivotToggleActive) {
+            if (pivotToggleActive && isRotationModeActive()) {
                 briefAlertHoldTicks = 0;
                 net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
                 if (persistent != null) {
@@ -167,8 +187,26 @@ private static boolean pivotModeInitialized = false;
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null || mc.player == null || ClientConfig.INSTANCE.immersiveMode) {
             persistentMessageRefreshTicks = 0;
+            wasRotationModeActive = false;
             return;
         }
+        boolean rotActive = isRotationModeActive();
+        if (rotActive && !wasRotationModeActive) {
+            if (isPivotToggleActive() && ClientConfig.INSTANCE.showRotationModeMessage && briefAlertHoldTicks == 0) {
+                net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
+                if (persistent != null) {
+                    mc.player.displayClientMessage(persistent, true);
+                }
+                persistentMessageRefreshTicks = 0;
+            }
+        } else if (!rotActive && wasRotationModeActive) {
+            if (isPivotToggleActive() && ClientConfig.INSTANCE.showRotationModeMessage && briefAlertHoldTicks == 0) {
+                net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
+                mc.player.displayClientMessage(persistent != null ? persistent : net.minecraft.network.chat.Component.empty(), true);
+                persistentMessageRefreshTicks = 0;
+            }
+        }
+        wasRotationModeActive = rotActive;
         net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
         if (persistent != null) {
             if (briefAlertHoldTicks > 0) {
@@ -226,7 +264,7 @@ private static boolean pivotModeInitialized = false;
                 pivotModeInitialized = false;
                 return;
             }
-            boolean isRotating = ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+            boolean isRotating = isRotationModeActive();
             if (!isRotating) {
                 pivotModeInitialized = false;
                 return;
@@ -247,7 +285,7 @@ private static boolean pivotModeInitialized = false;
         pivotModeInitialized = false;
         boolean isDown = ClientTickOrchestrator.isActionDown(KeyBindings.PIVOT_KEY);
         boolean isGrabbing = ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync;
-        boolean isRotating = isGrabbing && ServerConfig.INSTANCE.enableRotation && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+        boolean isRotating = isRotationModeActive();
         boolean windowFocused = mc != null && mc.isWindowActive() && mc.screen == null;
 
         if (isDown && !lastPivotKeyDown) {
@@ -307,6 +345,9 @@ private static boolean pivotModeInitialized = false;
         pendingPitch = 0.0;
         placeToggleActive = false;
         lastPlaceToggleDown = false;
+        rotateToggleActive = false;
+        lastRotateKeyDown = false;
+        wasRotationModeActive = false;
         pivotToggleActive = false;
         lastPivotKeyDown = false;
         pivotToggleHandledOnPress = false;
@@ -344,6 +385,28 @@ private static boolean pivotModeInitialized = false;
      */
     public static boolean isPivotToggleActive() {
         return ClientConfig.INSTANCE.toggleRotationPivot && pivotToggleActive;
+    }
+
+    /**
+     * Returns whether rotation mode is currently active (respecting hold vs. toggle config).
+     *
+     * @return {@code true} if grabbing and actively in rotation mode
+     */
+    public static boolean isRotationModeActive() {
+        if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || !ServerConfig.INSTANCE.enableRotation) {
+            return false;
+        }
+        if (ClientConfig.INSTANCE.toggleRotationMode) {
+            return rotateToggleActive;
+        }
+        return ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+    }
+
+    /**
+     * Clears the rotation-mode toggle state (e.g. when opening a screen).
+     */
+    public static void clearRotateToggle() {
+        rotateToggleActive = false;
     }
 
     /**

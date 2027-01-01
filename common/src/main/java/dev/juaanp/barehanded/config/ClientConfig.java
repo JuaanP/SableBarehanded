@@ -18,7 +18,7 @@ private static final Logger LOGGER = LogUtils.getLogger();
 private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-public int configVersion = 15;
+public int configVersion = 17;
 public double verticalRotationSensitivity = 0.1;
 public double horizontalRotationSensitivity = 0.1;
 public double scrollDistanceSensitivity = 0.5;
@@ -26,6 +26,7 @@ public boolean invertVerticalRotation = true;
 public boolean invertHorizontalRotation = true;
 public boolean rotateAroundCenter = true;
 public boolean toggleRotationPivot = true;
+public boolean toggleRotationMode = false;
 public boolean preventMovementWhileRotating = false;
 
 public double armTransitionSpeed = 0.13;
@@ -37,6 +38,7 @@ public double armEaseFullThreshold = 0.99;
 public boolean hideHandsWhileGrabbing = false;
 public boolean hideFirstPersonArms = false;
 public boolean hideThirdPersonArms = false;
+public int dynamicFovStrength = 100;
 
 public boolean legacyHandAnimations = false;
 public double immersiveHandStretch = 0.1;
@@ -126,6 +128,7 @@ immersiveHandTargetOffsetY = sanitizeDouble(immersiveHandTargetOffsetY, 0.0, -1.
 immersiveHandTargetOffsetZ = sanitizeDouble(immersiveHandTargetOffsetZ, 0.0, -1.0, 1.0);
 barehandedAssemblyMiningThreshold = sanitizeDouble(barehandedAssemblyMiningThreshold, 0.08, 0.01, 1.0);
 regrabDebounceTicks = sanitizeInt(regrabDebounceTicks, 0, 100);
+dynamicFovStrength = sanitizeInt(dynamicFovStrength, 0, 200);
 }
 
 public static void load() {
@@ -140,7 +143,7 @@ loaded = GSON.fromJson(reader, ClientConfig.class);
 }
 if (loaded != null) {
 if (loaded.configVersion < INSTANCE.configVersion) {
-if (loaded.configVersion == 11 || loaded.configVersion == 12 || loaded.configVersion == 13 || loaded.configVersion == 14) {
+if (loaded.configVersion == 11 || loaded.configVersion == 12 || loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16) {
 int oldVer = loaded.configVersion;
 if (oldVer == 11) {
 loaded.enableClientAssembly = true;
@@ -155,6 +158,12 @@ loaded.showFirstGrabHint = true;
 if (oldVer <= 14) {
 loaded.rotateAroundCenter = true;
 loaded.toggleRotationPivot = true;
+}
+if (oldVer <= 15) {
+loaded.toggleRotationMode = false;
+}
+if (oldVer <= 16) {
+loaded.dynamicFovStrength = 100;
 }
 loaded.configVersion = INSTANCE.configVersion;
 loaded.sanitize();

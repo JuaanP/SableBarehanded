@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "顯示吸附切換訊息",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "循環切換吸附角度時短暫顯示目前選取的吸附角度。",
   "config.barehanded.option.showRotationModeMessage": "顯示旋轉模式訊息",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "顯示旋轉樞軸模式訊息（當切換為非預設樞軸時保持可見）。",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "顯示旋轉樞軸模式訊息（在旋轉模式中且切換為非預設樞軸時保持可見）。",
   "config.barehanded.option.showPhysicsPlacementOverlay": "顯示放置徽章",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "啟用物理放置時在右上角顯示常駐徽章。",
   "config.barehanded.option.showRotationPivotBox": "顯示旋轉樞軸框",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "旋轉時顯示樞軸指示框，並在切換為非預設樞軸時於右上角顯示常駐徽章。",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "僅在旋轉模式中顯示常駐旋轉樞軸指示框。",
   "config.barehanded.option.showRotateHint": "顯示旋轉按鍵提示",
   "config.barehanded.option.showRotateHint.tooltip": "常駐顯示用於旋轉抓取物體的按鍵提示。",
   "config.barehanded.option.showPivotHint": "顯示樞軸切換提示",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "允許易碎方塊（玻璃、冰、飾紋陶罐）在高速投擲撞擊時碎裂。",
   "config.barehanded.option.toggleRotationPivot": "切換旋轉樞軸",
   "config.barehanded.option.toggleRotationPivot.tooltip": "開啟後，輕按樞軸修飾鍵會切換旋轉樞軸模式（與物理放置切換相同）。關閉後，旋轉時需按住該鍵。",
-  "hud.barehanded.hint.toggle": "按 [ %s ] 切換至 %s"
+  "hud.barehanded.hint.toggle": "按 [ %s ] 切換至 %s",
+  "config.barehanded.option.toggleRotationMode": "切換旋轉模式",
+  "config.barehanded.option.toggleRotationMode.tooltip": "開啟後，按下旋轉鍵會切換旋轉模式開關，而無需一直按住。",
+  "hud.barehanded.press_to_rotate": "按 [ %s ] 旋轉 ",
+  "config.barehanded.option.dynamicFovStrength": "動態視角 (FOV) 強度",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "搬運重物時的動態 FOV 效果強度（0% 關閉，100% 為預設，最高 200%）。"
 }

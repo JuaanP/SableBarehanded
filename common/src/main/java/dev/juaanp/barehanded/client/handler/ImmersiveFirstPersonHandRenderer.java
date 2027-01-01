@@ -35,19 +35,23 @@ import org.joml.Vector3f;
 public final class ImmersiveFirstPersonHandRenderer {
 
 private static final float MODEL_ARM_REACH_BLOCKS = 9.5F / 16.0F;
-private static final double VIEW_POS_SMOOTH_RATE = 24.0;
-private static final double VIEW_ROT_SMOOTH_RATE = 22.0;
-private static final double VIEW_SCALE_SMOOTH_RATE = 20.0;
-private static final double FOV_SMOOTH_RATE = 18.0;
+private static final double FOV_SMOOTH_RATE = 24.0;
 
 private static final class SmoothedArmPose {
+final double posSmoothRate;
+final double rotSmoothRate;
+final double scaleSmoothRate;
 final Vector3f origin = new Vector3f();
 final Quaternionf quat = new Quaternionf();
 float scaleY = 1.0F;
 long lastNanos = 0L;
 boolean initialized = false;
 
-
+SmoothedArmPose(double posSmoothRate, double rotSmoothRate, double scaleSmoothRate) {
+  this.posSmoothRate = posSmoothRate;
+  this.rotSmoothRate = rotSmoothRate;
+  this.scaleSmoothRate = scaleSmoothRate;
+}
 
 void reset() {
   initialized = false;
@@ -69,9 +73,9 @@ void update(Vec3 targetOrigin, Quaternionf targetQuat, float targetScaleY, long 
   if (!Double.isFinite(dt) || dt < 0.0 || dt > 0.25) {
     dt = 0.016;
   }
-  float posAlpha = (float) (1.0 - Math.exp(-dt * VIEW_POS_SMOOTH_RATE));
-  float rotAlpha = (float) (1.0 - Math.exp(-dt * VIEW_ROT_SMOOTH_RATE));
-  float scaleAlpha = (float) (1.0 - Math.exp(-dt * VIEW_SCALE_SMOOTH_RATE));
+  float posAlpha = (float) (1.0 - Math.exp(-dt * posSmoothRate));
+  float rotAlpha = (float) (1.0 - Math.exp(-dt * rotSmoothRate));
+  float scaleAlpha = (float) (1.0 - Math.exp(-dt * scaleSmoothRate));
   origin.lerp(new Vector3f((float) targetOrigin.x, (float) targetOrigin.y, (float) targetOrigin.z), posAlpha);
   if (quat.dot(targetQuat) < 0.0F) {
     targetQuat = new Quaternionf(-targetQuat.x, -targetQuat.y, -targetQuat.z, -targetQuat.w);
@@ -82,8 +86,8 @@ void update(Vec3 targetOrigin, Quaternionf targetQuat, float targetScaleY, long 
 
 }
 
-private static final SmoothedArmPose LEFT_SMOOTH = new SmoothedArmPose();
-private static final SmoothedArmPose RIGHT_SMOOTH = new SmoothedArmPose();
+private static final SmoothedArmPose LEFT_SMOOTH = new SmoothedArmPose(18.5, 17.0, 16.5);
+private static final SmoothedArmPose RIGHT_SMOOTH = new SmoothedArmPose(23.5, 21.5, 19.5);
 private static double smoothedFovScale = 1.0;
 private static long lastFovNanos = 0L;
 private static boolean fovScaleInitialized = false;
@@ -303,8 +307,18 @@ targetHandView = targetHandView.add(
 -0.22 * sqrtSin * ease
 );
 }
+float regripArc = hand.regripArc();
+float regripVel = hand.regripVel();
+float settlePulse = hand.settlePulse();
 Vec3 effectiveHandView = restHandView.lerp(targetHandView, ease)
 .add(impulse.targetOffset().scale(impulseScale));
+if (regripArc > 1.0e-4F || settlePulse > 1.0e-4F) {
+effectiveHandView = effectiveHandView.add(
+side * 0.032 * regripArc * impulseScale,
+(0.035 * regripArc - 0.010 * settlePulse) * impulseScale,
+(0.055 * regripArc - 0.014 * settlePulse) * impulseScale
+);
+}
 Vec3 armVec = effectiveHandView.subtract(shoulderView);
 double dist = armVec.length();
 if (!Double.isFinite(dist) || dist < 0.08) {
@@ -323,6 +337,13 @@ targetOriginView = shoulderView.add(dir.scale(dist - renderedLen));
 targetOriginView = targetOriginView
 .add(0.0, -(1.0 - ease) * 0.38, 0.0)
 .add(impulse.originOffset().scale(impulseScale));
+if (regripArc > 1.0e-4F || settlePulse > 1.0e-4F) {
+targetOriginView = targetOriginView.add(
+side * 0.012 * regripArc * impulseScale,
+(0.012 * regripArc - 0.004 * settlePulse) * impulseScale,
+(0.024 * regripArc - 0.006 * settlePulse) * impulseScale
+);
+}
 if (swingProgress > 0.0F) {
 targetOriginView = targetOriginView.add(
 -side * 0.05 * sqrtSin * ease,
@@ -366,6 +387,15 @@ boolean quatModified = false;
 if (Math.abs(impulse.pitchRad()) > 1.0e-4F || Math.abs(impulse.rollRad()) > 1.0e-4F) {
 targetQuat.rotateX(impulse.pitchRad() * impulseScale);
 targetQuat.rotateY(impulse.rollRad() * impulseScale);
+quatModified = true;
+}
+if (regripArc > 1.0e-4F || Math.abs(regripVel) > 1.0e-4F || settlePulse > 1.0e-4F) {
+float wristPitch = (0.17F * regripArc + 0.075F * regripVel - 0.055F * settlePulse) * impulseScale;
+float wristRoll = side * (0.15F * regripArc - 0.035F * settlePulse) * impulseScale;
+float wristYaw = -side * (0.06F * regripArc) * impulseScale;
+targetQuat.rotateX(wristPitch);
+targetQuat.rotateY(wristRoll);
+targetQuat.rotateZ(wristYaw);
 quatModified = true;
 }
 if (swingProgress > 0.0F) {

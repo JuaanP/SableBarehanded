@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "스냅 전환 메시지 표시",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "스냅 각도를 순환할 때 선택된 스냅 각도를 잠시 표시합니다.",
   "config.barehanded.option.showRotationModeMessage": "회전 모드 메시지 표시",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "회전 축 모드 메시지를 표시합니다(기본값에서 전환된 동안 계속 표시됩니다).",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "회전 축 모드 메시지를 표시합니다(회전 모드 중 기본값에서 전환된 동안 계속 표시됩니다).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "배치 배지 표시",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "활성화 시 오른쪽 상단에 물리 배치 상시 배지를 표시합니다.",
   "config.barehanded.option.showRotationPivotBox": "회전 축 상자 표시",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "회전 중에는 회전 축 표시기를, 전환 상태에서는 오른쪽 상단 배지를 표시합니다.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "회전 모드 중일 때만 고정 회전 축 표시 상자를 표시합니다.",
   "config.barehanded.option.showRotateHint": "회전 안내 표시",
   "config.barehanded.option.showRotateHint.tooltip": "잡은 물체를 회전시키는 키의 상시 안내를 표시합니다.",
   "config.barehanded.option.showPivotHint": "회전 축 안내 표시",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "고속 투척 충격 시 취약한 블록(유리, 얼음, 장식된 도자기)이 깨지도록 허용합니다.",
   "config.barehanded.option.toggleRotationPivot": "회전 축 토글 전환",
   "config.barehanded.option.toggleRotationPivot.tooltip": "켜면 축 보조 키를 짧게 눌러 회전 축 모드를 전환합니다(물리 배치와 동일). 끄면 회전 중에 길게 눌러야 합니다.",
-  "hud.barehanded.hint.toggle": "[ %s ] 눌러서 %s"
+  "hud.barehanded.hint.toggle": "[ %s ] 눌러서 %s",
+  "config.barehanded.option.toggleRotationMode": "회전 모드 토글 전환",
+  "config.barehanded.option.toggleRotationMode.tooltip": "켜면 회전 키를 길게 누르지 않고 눌러서 회전 모드를 켜거나 끌 수 있습니다.",
+  "hud.barehanded.press_to_rotate": "[ %s ] 눌러서 회전 ",
+  "config.barehanded.option.dynamicFovStrength": "동적 FOV 강도",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "무거운 물건을 들 때의 동적 FOV 효과 강도(0% 끄기, 100% 기본값, 최대 200%)."
 }

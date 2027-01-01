@@ -27,11 +27,13 @@ import java.util.UUID;
 // Tracks dynamic local-space hand surface anchors and action impulses for experimental immersive hand grabbing.
 public final class ImmersiveHandGrabState {
 
-private static final double REGRIP_ARC_HEIGHT = 0.065;
-private static final double REGRIP_DURATION_NANOS = 240_000_000.0;
 private static final double REGRIP_INTERRUPT_PROGRESS = 0.55;
+private static final double LOCAL_PIVOT_SMOOTH_RATE = 11.0;
+private static final long GLOBAL_STEP_STAGGER_MS = 105L;
+private static final long GLOBAL_STEP_URGENT_STAGGER_MS = 55L;
+private static final long PER_HAND_COOLDOWN_MS = 90L;
+private static final double SETTLE_DURATION_NANOS = 130_000_000.0;
 private static final int BOX_CACHE_REFRESH_TICKS = 5;
-private static final double TP_ROT_SMOOTH_RATE = 18.0;
 private static final long SLAM_COOLDOWN_NANOS = 260_000_000L;
 private static final long MANUAL_ACTION_GRACE_NANOS = 180_000_000L;
 private static final long PEAK_SPEED_WINDOW_NANOS = 180_000_000L;
@@ -45,7 +47,10 @@ DETACH_POP,
 PULL_PUSH
 }
 
-public record ResolvedHand(Vec3 worldPos, Vec3 worldNormal, float regripLift) {
+public record ResolvedHand(Vec3 worldPos, Vec3 worldNormal, float regripArc, float regripVel, float settlePulse) {
+    public float regripLift() {
+        return regripArc;
+    }
 }
 
 public record ResolvedHandPair(ResolvedHand left, ResolvedHand right, Vec3 pivotWorldPos) {
@@ -60,18 +65,39 @@ public static final ThirdPersonImpulse ZERO = new ThirdPersonImpulse(0.0F, 0.0F,
 }
 
 private static final class HandTrack {
+final double side;
+final double tempoScale;
 ImmersiveHandAnchorSolver.SurfaceAnchor targetAnchor = null;
 final Vector3d startLocalPos = new Vector3d();
 final Vector3d startLocalNormal = new Vector3d(0, 1, 0);
 final Vector3d currentLocalPos = new Vector3d();
 final Vector3d currentLocalNormal = new Vector3d(0, 1, 0);
 long transitionStartNanos = 0L;
+long transitionEndNanos = 0L;
+double currentDurationNanos = 240_000_000.0;
+double travelDist = 0.0;
+boolean wasInFlight = false;
+long settleStartNanos = 0L;
+float settleStrength = 0.0F;
 boolean initialized = false;
+
+HandTrack(double side, double tempoScale) {
+this.side = side;
+this.tempoScale = tempoScale;
+}
+
 void reset() {
 targetAnchor = null;
 initialized = false;
 transitionStartNanos = 0L;
+transitionEndNanos = 0L;
+currentDurationNanos = 240_000_000.0 * tempoScale;
+travelDist = 0.0;
+wasInFlight = false;
+settleStartNanos = 0L;
+settleStrength = 0.0F;
 }
+
 void seedFromLocal(Vector3d localPos, Vector3d localNormal, long nowNanos) {
 if (localPos == null || localNormal == null) {
 reset();
@@ -88,8 +114,32 @@ currentLocalPos.set(startLocalPos);
 currentLocalNormal.set(startLocalNormal);
 targetAnchor = null;
 transitionStartNanos = nowNanos;
+transitionEndNanos = nowNanos;
+travelDist = 0.0;
+wasInFlight = false;
+settleStartNanos = 0L;
+settleStrength = 0.0F;
 initialized = true;
 }
+
+boolean isInFlight(long nowNanos) {
+return initialized && targetAnchor != null && travelDist > 0.04 && nowNanos < transitionEndNanos;
+}
+
+double flightProgress(long nowNanos) {
+if (!initialized || targetAnchor == null || currentDurationNanos <= 1.0) {
+return 1.0;
+}
+return Mth.clamp((nowNanos - transitionStartNanos) / currentDurationNanos, 0.0, 1.0);
+}
+
+double millisSinceFinished(long nowNanos) {
+if (!initialized || transitionEndNanos == 0L) {
+return 1000.0;
+}
+return Math.max(0.0, (nowNanos - transitionEndNanos) * 1.0e-6);
+}
+
 void setTarget(ImmersiveHandAnchorSolver.SurfaceAnchor next, long nowNanos) {
 if (next == null) return;
 if (!initialized) {
@@ -99,6 +149,9 @@ startLocalNormal.set(next.localNormal());
 currentLocalPos.set(next.localPos());
 currentLocalNormal.set(next.localNormal());
 transitionStartNanos = nowNanos;
+transitionEndNanos = nowNanos;
+travelDist = 0.0;
+wasInFlight = false;
 initialized = true;
 return;
 }
@@ -106,7 +159,12 @@ if (targetAnchor == null) {
 startLocalPos.set(currentLocalPos);
 startLocalNormal.set(currentLocalNormal);
 targetAnchor = next;
+travelDist = startLocalPos.distance(next.localPos());
+double durMs = Mth.clamp(200.0 + travelDist * 135.0, 200.0, 360.0) * tempoScale;
+currentDurationNanos = durMs * 1_000_000.0;
 transitionStartNanos = nowNanos;
+transitionEndNanos = nowNanos + (long) currentDurationNanos;
+wasInFlight = travelDist > 0.04;
 return;
 }
 double targetMoveSq = targetAnchor.localPos().distanceSquared(next.localPos());
@@ -114,22 +172,32 @@ if (targetMoveSq < 1.0e-4) {
 targetAnchor = next;
 return;
 }
-double progress = (nowNanos - transitionStartNanos) / REGRIP_DURATION_NANOS;
+double progress = flightProgress(nowNanos);
 if (progress < REGRIP_INTERRUPT_PROGRESS && targetMoveSq < 0.36) {
 return;
 }
 startLocalPos.set(currentLocalPos);
 startLocalNormal.set(currentLocalNormal);
 targetAnchor = next;
+travelDist = startLocalPos.distance(next.localPos());
+double durMs = Mth.clamp(200.0 + travelDist * 135.0, 200.0, 360.0) * tempoScale;
+currentDurationNanos = durMs * 1_000_000.0;
 transitionStartNanos = nowNanos;
+transitionEndNanos = nowNanos + (long) currentDurationNanos;
+wasInFlight = travelDist > 0.04;
 }
-float evaluateLocal(long nowNanos, Vector3d outPos, Vector3d outNormal) {
+
+void evaluateLocal(long nowNanos, Vector3d localForward, Vector3d localRight, Vector3d localUp, Vector3d outPos, Vector3d outNormal, float[] outAnim) {
 if (!initialized || targetAnchor == null) {
-return 0.0F;
+outAnim[0] = 0.0F;
+outAnim[1] = 0.0F;
+outAnim[2] = 0.0F;
+return;
 }
-double rawT = (nowNanos - transitionStartNanos) / REGRIP_DURATION_NANOS;
-float t = (float) Mth.clamp(rawT, 0.0, 1.0);
-float smooth = t * t * t * (t * (t * 6.0F - 15.0F) + 10.0F);
+double rawT = currentDurationNanos > 1.0 ? Mth.clamp((nowNanos - transitionStartNanos) / currentDurationNanos, 0.0, 1.0) : 1.0;
+double warped = rawT > 0.0 ? Math.pow(rawT, 0.88) : 0.0;
+float w = (float) warped;
+float smooth = w * w * w * (w * (w * 6.0F - 15.0F) + 10.0F);
 currentLocalPos.set(startLocalPos).lerp(targetAnchor.localPos(), smooth);
 currentLocalNormal.set(startLocalNormal).lerp(targetAnchor.localNormal(), smooth);
 double nLen = currentLocalNormal.length();
@@ -138,23 +206,67 @@ currentLocalNormal.div(nLen);
 } else {
 currentLocalNormal.set(targetAnchor.localNormal());
 }
-double travelDist = startLocalPos.distance(targetAnchor.localPos());
-float liftScale = (float) Mth.clamp((travelDist - 0.04) / 0.24, 0.0, 1.0);
-float lift = (t < 1.0F && liftScale > 0.0F)
-? (float) (Math.sin(t * Math.PI) * REGRIP_ARC_HEIGHT * liftScale)
-: 0.0F;
-outPos.set(currentLocalPos).fma(lift, currentLocalNormal);
+
+float arc = 0.0F;
+float vel = 0.0F;
+if (rawT < 1.0 && travelDist > 0.04) {
+double arcEnv = Math.sin(warped * Math.PI);
+arc = (float) Mth.clamp(arcEnv, 0.0, 1.0);
+vel = (float) Math.cos(warped * Math.PI);
+} else if (wasInFlight) {
+wasInFlight = false;
+settleStartNanos = nowNanos;
+settleStrength = (float) Mth.clamp((travelDist - 0.04) / 0.35, 0.25, 1.0);
+}
+
+float settle = 0.0F;
+if (settleStartNanos > 0L && settleStrength > 0.001F) {
+double u = (nowNanos - settleStartNanos) / SETTLE_DURATION_NANOS;
+if (u >= 0.0 && u < 1.0) {
+settle = (float) (Math.sin(u * Math.PI) * Math.exp(-2.6 * u) * settleStrength * 1.45);
+} else if (u >= 1.0) {
+settleStartNanos = 0L;
+settleStrength = 0.0F;
+}
+}
+
+outPos.set(currentLocalPos);
+if (arc > 1.0e-4F) {
+double arcHeight = Mth.clamp(0.06 + travelDist * 0.14, 0.06, 0.22);
+Vector3d liftDir = new Vector3d(
+0.60 * currentLocalNormal.x - 0.32 * localForward.x + 0.12 * localUp.x,
+0.60 * currentLocalNormal.y - 0.32 * localForward.y + 0.12 * localUp.y,
+0.60 * currentLocalNormal.z - 0.32 * localForward.z + 0.12 * localUp.z
+);
+double lLen = liftDir.length();
+if (lLen > 1.0e-5) {
+liftDir.div(lLen);
+} else {
+liftDir.set(currentLocalNormal);
+}
+outPos.fma(arc * arcHeight, liftDir);
+outPos.fma(side * 0.045 * arc, localRight);
+}
+if (settle > 1.0e-4F) {
+outPos.fma(-0.008 * settle, currentLocalNormal);
+}
 outNormal.set(currentLocalNormal);
-return lift;
+outAnim[0] = arc;
+outAnim[1] = vel;
+outAnim[2] = settle;
 }
 }
 
 private static final class SmoothedThirdPersonArm {
+final double rotSmoothRate;
 float xRot = 0.0F;
 float yRot = 0.0F;
 float zRot = 0.0F;
 long lastNanos = 0L;
 boolean initialized = false;
+SmoothedThirdPersonArm(double rotSmoothRate) {
+this.rotSmoothRate = rotSmoothRate;
+}
 void reset() {
 initialized = false;
 lastNanos = 0L;
@@ -172,7 +284,7 @@ lastNanos = nowNanos;
 if (!Double.isFinite(dt) || dt < 0.0 || dt > 0.25) {
 dt = 0.016;
 }
-float alpha = (float) (1.0 - Math.exp(-dt * TP_ROT_SMOOTH_RATE));
+float alpha = (float) (1.0 - Math.exp(-dt * rotSmoothRate));
 float goalX = Mth.lerp(progress, arm.xRot, targetX);
 float goalY = Mth.lerp(progress, arm.yRot, targetY);
 float goalZ = Mth.lerp(progress, arm.zRot, targetZ);
@@ -185,17 +297,28 @@ arm.zRot = zRot;
 }
 }
 
-private static final HandTrack LEFT_TRACK = new HandTrack();
-private static final HandTrack RIGHT_TRACK = new HandTrack();
-private static final SmoothedThirdPersonArm LEFT_TP_SMOOTH = new SmoothedThirdPersonArm();
-private static final SmoothedThirdPersonArm RIGHT_TP_SMOOTH = new SmoothedThirdPersonArm();
+private static final HandTrack LEFT_TRACK = new HandTrack(-1.0, 1.06);
+private static final HandTrack RIGHT_TRACK = new HandTrack(1.0, 0.94);
+private static final SmoothedThirdPersonArm LEFT_TP_SMOOTH = new SmoothedThirdPersonArm(15.5);
+private static final SmoothedThirdPersonArm RIGHT_TP_SMOOTH = new SmoothedThirdPersonArm(19.5);
 
 private static UUID cachedSubLevelId = null;
 private static BlockPos cachedAnchorCenterBlock = null;
 private static boolean cachedIsAssembly = false;
+private static boolean cachedIsMultiBlock = false;
 private static long cachedGameTime = Long.MIN_VALUE;
 private static List< AABB > cachedBoxes = Collections.emptyList();
 private static ResolvedHandPair lastResolvedPair = null;
+
+private static final Vector3d smoothedLocalPivot = new Vector3d();
+private static boolean smoothedLocalPivotInitialized = false;
+private static long lastResolveNanos = 0L;
+private static final Quaterniond lastPoseOrient = new Quaterniond();
+private static long lastPoseSampleNanos = 0L;
+private static double smoothedCamYawSpin = 0.0;
+private static double smoothedCamPitchSpin = 0.0;
+private static double lastSteppedSide = 0.0;
+private static long lastGlobalStepStartNanos = 0L;
 
 private static Vec3 lastPivotWorldPos = null;
 private static Vec3 smoothedPivotVel = Vec3.ZERO;
@@ -237,9 +360,17 @@ RIGHT_TP_SMOOTH.reset();
 cachedSubLevelId = null;
 cachedAnchorCenterBlock = null;
 cachedIsAssembly = false;
+cachedIsMultiBlock = false;
 cachedGameTime = Long.MIN_VALUE;
 cachedBoxes = Collections.emptyList();
 lastResolvedPair = null;
+smoothedLocalPivotInitialized = false;
+lastResolveNanos = 0L;
+lastPoseSampleNanos = 0L;
+smoothedCamYawSpin = 0.0;
+smoothedCamPitchSpin = 0.0;
+lastSteppedSide = 0.0;
+lastGlobalStepStartNanos = 0L;
 resetVelocityTracking();
 activeAction = ActionType.NONE;
 actionIntensity = 0.0F;
@@ -409,6 +540,28 @@ float pitch = 0.0F;
 boolean hasAny = false;
 double sec = (nowNanos & 0xFFFFFFFFFL) * 1.0e-9;
 
+Minecraft mc = Minecraft.getInstance();
+double breatheScale = (mc != null && mc.player != null && mc.player.isShiftKeyDown()) ? 0.35 : 1.0;
+double freq = side > 0.0 ? 1.48 : 1.24;
+double phase = side > 0.0 ? 1.85 : 0.0;
+double breath = Math.sin(sec * freq + phase) * breatheScale;
+double micro = Math.sin(sec * (freq * 1.63) + phase * 1.7) * breatheScale;
+tx += (side > 0.0 ? 0.004 : -0.006) + micro * 0.007;
+ty += (side > 0.0 ? 0.006 : -0.005) + breath * 0.011;
+tz += Math.cos(sec * freq * 0.85 + phase) * 0.006 * breatheScale;
+roll += (float) (breath * 0.016 * side);
+pitch += (float) (micro * 0.012);
+hasAny = true;
+
+if (Math.abs(smoothedCamYawSpin) > 0.01 || Math.abs(smoothedCamPitchSpin) > 0.01) {
+double yawNorm = Mth.clamp(smoothedCamYawSpin / 3.5, -1.0, 1.0);
+double pitchNorm = Mth.clamp(smoothedCamPitchSpin / 3.5, -1.0, 1.0);
+tz += side * yawNorm * 0.048 - pitchNorm * 0.025;
+ty += -pitchNorm * 0.038;
+roll += (float) (-yawNorm * 0.065);
+pitch += (float) (pitchNorm * 0.055);
+}
+
 if (dev.juaanp.barehanded.client.ClientGrabSession.isChargingThrow) {
 float c = Mth.clamp(dev.juaanp.barehanded.client.ClientGrabSession.throwChargeProgress, 0.0F, 1.0F);
 double pull = Math.pow(c, 0.85);
@@ -434,8 +587,7 @@ roll += (float) (Math.sin(sec * 41.0 + side) * 0.028 * tension);
 hasAny = true;
 }
 
-net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-if (mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
+if (mc != null && mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
 double load = dev.juaanp.barehanded.client.ClientGrabSession.smoothAppliedLoad;
 double threshold = Math.max(0.15, dev.juaanp.barehanded.config.ClientConfig.INSTANCE.visualShakeThreshold);
 if (load > threshold) {
@@ -607,6 +759,20 @@ float dx = 0.0F, dy = 0.0F, dz = 0.0F;
 boolean hasAny = false;
 double sec = (nowNanos & 0xFFFFFFFFFL) * 1.0e-9;
 
+Minecraft mc = Minecraft.getInstance();
+double breatheScale = (mc != null && mc.player != null && mc.player.isShiftKeyDown()) ? 0.35 : 1.0;
+double freq = side > 0.0 ? 1.48 : 1.24;
+double phase = side > 0.0 ? 1.85 : 0.0;
+dx += (float) (Math.sin(sec * freq + phase) * 0.024 * breatheScale + (side > 0.0 ? -0.018 : 0.022));
+dz += (float) (Math.sin(sec * (freq * 1.55) + phase) * 0.016 * side * breatheScale);
+if (Math.abs(smoothedCamYawSpin) > 0.01 || Math.abs(smoothedCamPitchSpin) > 0.01) {
+double yawNorm = Mth.clamp(smoothedCamYawSpin / 3.5, -1.0, 1.0);
+double pitchNorm = Mth.clamp(smoothedCamPitchSpin / 3.5, -1.0, 1.0);
+dx += (float) (pitchNorm * 0.08);
+dy += (float) (side * yawNorm * 0.07);
+}
+hasAny = true;
+
 if (ClientGrabSession.isChargingThrow) {
 float c = Mth.clamp(ClientGrabSession.throwChargeProgress, 0.0F, 1.0F);
 double pull = Math.pow(c, 0.85);
@@ -621,7 +787,6 @@ dz += (float) (Math.cos(sec * 53.0 + side * 1.1) * 0.040 * tension * tension);
 hasAny = true;
 }
 
-Minecraft mc = Minecraft.getInstance();
 if (mc != null && mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator()) {
 double load = ClientGrabSession.smoothAppliedLoad;
 double threshold = Math.max(0.15, ClientConfig.INSTANCE.visualShakeThreshold);
@@ -747,10 +912,23 @@ if (targetSubLevel != null && pose == null) {
 return lastResolvedPair;
 }
 long nowNanos = System.nanoTime();
-BlockPos pivotBlock = isAssembly ? ClientAssemblyTracker.assemblyTargetPos : ImmersiveHandAnchorSolver.resolveGrabbedBlockPos(shapeLevel, localPivot);
-long gameTime = mc.level.getGameTime();
+double dtSec = (lastResolveNanos > 0L) ? (nowNanos - lastResolveNanos) * 1.0e-9 : 0.016;
+lastResolveNanos = nowNanos;
+if (!Double.isFinite(dtSec) || dtSec < 0.0 || dtSec > 0.25) {
+dtSec = 0.016;
+}
 boolean sessionChanged = (sessionKey == null ? cachedSubLevelId != null : !sessionKey.equals(cachedSubLevelId))
 || (isAssembly != cachedIsAssembly);
+if (!smoothedLocalPivotInitialized || sessionChanged || isAssembly) {
+smoothedLocalPivot.set(localPivot);
+smoothedLocalPivotInitialized = true;
+} else {
+double pivotAlpha = 1.0 - Math.exp(-dtSec * LOCAL_PIVOT_SMOOTH_RATE);
+smoothedLocalPivot.lerp(localPivot, pivotAlpha);
+}
+Vector3d activeLocalPivot = isAssembly ? localPivot : new Vector3d(smoothedLocalPivot);
+BlockPos pivotBlock = isAssembly ? ClientAssemblyTracker.assemblyTargetPos : ImmersiveHandAnchorSolver.resolveGrabbedBlockPos(shapeLevel, activeLocalPivot);
+long gameTime = mc.level.getGameTime();
 boolean targetChanged = sessionChanged
 || (cachedAnchorCenterBlock == null || !cachedAnchorCenterBlock.equals(pivotBlock));
 if (targetChanged) {
@@ -759,6 +937,11 @@ if (cachedIsAssembly && !isAssembly && isGrab) {
 startAction(ActionType.DETACH_POP, 230.0, 0.85F, Vec3.ZERO, 0.0F, nowNanos);
 }
 resetVelocityTracking();
+lastPoseSampleNanos = 0L;
+smoothedCamYawSpin = 0.0;
+smoothedCamPitchSpin = 0.0;
+lastSteppedSide = 0.0;
+lastGlobalStepStartNanos = 0L;
 if (lastResolvedPair != null) {
 seedTrackFromWorld(LEFT_TRACK, lastResolvedPair.left(), pose, nowNanos);
 seedTrackFromWorld(RIGHT_TRACK, lastResolvedPair.right(), pose, nowNanos);
@@ -775,12 +958,14 @@ cachedIsAssembly = isAssembly;
 cachedGameTime = gameTime;
 cachedBoxes = isAssembly
 ? ImmersiveHandAnchorSolver.collectWorldBlockSurfaceBoxes(shapeLevel, pivotBlock)
-: ImmersiveHandAnchorSolver.collectSubLevelSurfaceBoxes(targetSubLevel, localPivot);
+: ImmersiveHandAnchorSolver.collectSubLevelSurfaceBoxes(targetSubLevel, activeLocalPivot);
+cachedIsMultiBlock = !isAssembly && ImmersiveHandAnchorSolver.hasMultipleBlocks(cachedBoxes);
 } else if (gameTime - cachedGameTime >= BOX_CACHE_REFRESH_TICKS || gameTime < cachedGameTime) {
 cachedGameTime = gameTime;
 cachedBoxes = isAssembly
 ? ImmersiveHandAnchorSolver.collectWorldBlockSurfaceBoxes(shapeLevel, pivotBlock)
-: ImmersiveHandAnchorSolver.collectSubLevelSurfaceBoxes(targetSubLevel, localPivot);
+: ImmersiveHandAnchorSolver.collectSubLevelSurfaceBoxes(targetSubLevel, activeLocalPivot);
+cachedIsMultiBlock = !isAssembly && ImmersiveHandAnchorSolver.hasMultipleBlocks(cachedBoxes);
 }
 if (cachedBoxes.isEmpty()) {
 return lastResolvedPair;
@@ -796,7 +981,7 @@ lookDir = new Vec3(cam.getLookVector().x(), cam.getLookVector().y(), cam.getLook
 worldUpRef = new Vec3(cam.getUpVector().x(), cam.getUpVector().y(), cam.getUpVector().z());
 }
 }
-Vec3 pivotWorld = ImmersiveHandAnchorSolver.localPosToWorld(pose, localPivot);
+Vec3 pivotWorld = ImmersiveHandAnchorSolver.localPosToWorld(pose, activeLocalPivot);
 if (!isFinite(eyePos) || !isFinite(pivotWorld)) {
 return lastResolvedPair;
 }
@@ -813,40 +998,138 @@ right = new Vec3(-Math.cos(yawRad), 0.0, -Math.sin(yawRad));
 right = right.normalize();
 }
 Vec3 up = right.cross(forward).normalize();
+if (pose != null && pose.orientation() != null) {
+if (lastPoseSampleNanos == 0L) {
+lastPoseOrient.set(pose.orientation());
+lastPoseSampleNanos = nowNanos;
+} else {
+double poseDt = (nowNanos - lastPoseSampleNanos) * 1.0e-9;
+if (poseDt >= 0.004) {
+lastPoseSampleNanos = nowNanos;
+if (poseDt > 0.15) {
+smoothedCamYawSpin = 0.0;
+smoothedCamPitchSpin = 0.0;
+} else {
+Quaterniond dq = new Quaterniond(pose.orientation()).mul(new Quaterniond(lastPoseOrient).invert()).normalize();
+if (dq.w < 0.0) {
+dq.set(-dq.x, -dq.y, -dq.z, -dq.w);
+}
+double sinHalf = Math.sqrt(dq.x * dq.x + dq.y * dq.y + dq.z * dq.z);
+double yawRate = 0.0;
+double pitchRate = 0.0;
+if (sinHalf > 1.0e-5) {
+double angle = 2.0 * Math.atan2(sinHalf, Mth.clamp(dq.w, -1.0, 1.0));
+double invSin = angle / (sinHalf * poseDt);
+double wx = dq.x * invSin;
+double wy = dq.y * invSin;
+double wz = dq.z * invSin;
+yawRate = wx * up.x + wy * up.y + wz * up.z;
+pitchRate = wx * right.x + wy * right.y + wz * right.z;
+}
+double spinAlpha = 1.0 - Math.exp(-poseDt * 14.0);
+smoothedCamYawSpin = Mth.lerp(spinAlpha, smoothedCamYawSpin, Mth.clamp(yawRate, -6.0, 6.0));
+smoothedCamPitchSpin = Mth.lerp(spinAlpha, smoothedCamPitchSpin, Mth.clamp(pitchRate, -6.0, 6.0));
+}
+lastPoseOrient.set(pose.orientation());
+}
+}
+} else {
+smoothedCamYawSpin *= 0.85;
+smoothedCamPitchSpin *= 0.85;
+}
 double scale = Math.max(0.1, player.getScale());
 Vec3 leftShoulder = eyePos.add(right.scale(-0.34 * scale)).add(up.scale(-0.36 * scale)).add(forward.scale(-0.14 * scale));
 Vec3 rightShoulder = eyePos.add(right.scale(0.34 * scale)).add(up.scale(-0.36 * scale)).add(forward.scale(-0.14 * scale));
-Vector3d anchorSolvePivot = ImmersiveHandAnchorSolver.computeBoxesCenter(cachedBoxes, localPivot);
-boolean leftValid = LEFT_TRACK.initialized && LEFT_TRACK.targetAnchor != null
-&& ImmersiveHandAnchorSolver.isAnchorStillComfortable(
-LEFT_TRACK.targetAnchor, shapeLevel, pivotBlock, anchorSolvePivot, pose, -1.0, forward, right
-);
-boolean rightValid = RIGHT_TRACK.initialized && RIGHT_TRACK.targetAnchor != null
-&& ImmersiveHandAnchorSolver.isAnchorStillComfortable(
-RIGHT_TRACK.targetAnchor, shapeLevel, pivotBlock, anchorSolvePivot, pose, 1.0, forward, right
-);
-if (!leftValid || !rightValid) {
+Vector3d anchorSolvePivot = cachedIsMultiBlock
+? new Vector3d(activeLocalPivot)
+: ImmersiveHandAnchorSolver.computeBoxesCenter(cachedBoxes, activeLocalPivot);
+BlockPos requiredBlock = isAssembly ? pivotBlock : null;
+boolean isRotatingMode = isGrab && dev.juaanp.barehanded.client.ClientInputTracker.isRotationModeActive();
+
+if (!LEFT_TRACK.initialized || LEFT_TRACK.targetAnchor == null || !RIGHT_TRACK.initialized || RIGHT_TRACK.targetAnchor == null) {
 ImmersiveHandAnchorSolver.SolvedPair solved = ImmersiveHandAnchorSolver.solveAnchors(
-cachedBoxes, anchorSolvePivot, pose, shapeLevel, pivotBlock, forward, right, up, leftShoulder, rightShoulder
+cachedBoxes, anchorSolvePivot, pose, shapeLevel, requiredBlock, forward, right, up, leftShoulder, rightShoulder
 );
 if (solved != null) {
-if (!leftValid) {
+if (!LEFT_TRACK.initialized || LEFT_TRACK.targetAnchor == null) {
 LEFT_TRACK.setTarget(solved.left(), nowNanos);
 }
-if (!rightValid) {
+if (!RIGHT_TRACK.initialized || RIGHT_TRACK.targetAnchor == null) {
 RIGHT_TRACK.setTarget(solved.right(), nowNanos);
+}
+}
+} else {
+double leftDiscomfort = ImmersiveHandAnchorSolver.computeAnchorDiscomfort(
+LEFT_TRACK.targetAnchor, shapeLevel, requiredBlock, anchorSolvePivot, pose, -1.0, forward, right, isRotatingMode, RIGHT_TRACK.targetAnchor.localPos()
+);
+double rightDiscomfort = ImmersiveHandAnchorSolver.computeAnchorDiscomfort(
+RIGHT_TRACK.targetAnchor, shapeLevel, requiredBlock, anchorSolvePivot, pose, 1.0, forward, right, isRotatingMode, LEFT_TRACK.targetAnchor.localPos()
+);
+boolean leftInFlight = LEFT_TRACK.isInFlight(nowNanos);
+boolean rightInFlight = RIGHT_TRACK.isInFlight(nowNanos);
+long msSinceGlobalStep = (lastGlobalStepStartNanos > 0L) ? Math.max(0L, (nowNanos - lastGlobalStepStartNanos) / 1_000_000L) : 1000L;
+boolean leftReady = !leftInFlight && LEFT_TRACK.millisSinceFinished(nowNanos) >= PER_HAND_COOLDOWN_MS;
+boolean rightReady = !rightInFlight && RIGHT_TRACK.millisSinceFinished(nowNanos) >= PER_HAND_COOLDOWN_MS;
+boolean leftNeedsStep = leftReady && leftDiscomfort >= 1.0;
+boolean rightNeedsStep = rightReady && rightDiscomfort >= 1.0;
+double stepSide = 0.0;
+if (!leftInFlight && !rightInFlight) {
+if (leftNeedsStep && rightNeedsStep) {
+if (Math.abs(leftDiscomfort - rightDiscomfort) > 0.15) {
+stepSide = leftDiscomfort > rightDiscomfort ? -1.0 : 1.0;
+} else {
+stepSide = lastSteppedSide < 0.0 ? 1.0 : -1.0;
+}
+} else if (leftNeedsStep) {
+stepSide = -1.0;
+} else if (rightNeedsStep) {
+stepSide = 1.0;
+}
+} else if (leftInFlight && rightNeedsStep) {
+double otherProg = LEFT_TRACK.flightProgress(nowNanos);
+boolean urgent = rightDiscomfort >= 1.75 && otherProg >= 0.35 && msSinceGlobalStep >= GLOBAL_STEP_URGENT_STAGGER_MS;
+boolean normal = otherProg >= 0.62 && msSinceGlobalStep >= GLOBAL_STEP_STAGGER_MS;
+if (urgent || normal) {
+stepSide = 1.0;
+}
+} else if (rightInFlight && leftNeedsStep) {
+double otherProg = RIGHT_TRACK.flightProgress(nowNanos);
+boolean urgent = leftDiscomfort >= 1.75 && otherProg >= 0.35 && msSinceGlobalStep >= GLOBAL_STEP_URGENT_STAGGER_MS;
+boolean normal = otherProg >= 0.62 && msSinceGlobalStep >= GLOBAL_STEP_STAGGER_MS;
+if (urgent || normal) {
+stepSide = -1.0;
+}
+}
+if (stepSide != 0.0) {
+boolean stepLeft = stepSide < 0.0;
+HandTrack stepping = stepLeft ? LEFT_TRACK : RIGHT_TRACK;
+HandTrack planted = stepLeft ? RIGHT_TRACK : LEFT_TRACK;
+Vec3 shoulder = stepLeft ? leftShoulder : rightShoulder;
+ImmersiveHandAnchorSolver.SurfaceAnchor solved = ImmersiveHandAnchorSolver.solveSingleHandForWorld(
+cachedBoxes, anchorSolvePivot, pose, shapeLevel, requiredBlock,
+stepSide, cachedIsMultiBlock, forward, right, up, shoulder, planted.targetAnchor.localPos()
+);
+if (solved != null) {
+stepping.setTarget(solved, nowNanos);
+lastSteppedSide = stepSide;
+lastGlobalStepStartNanos = nowNanos;
 }
 }
 }
 if (!LEFT_TRACK.initialized || !RIGHT_TRACK.initialized || LEFT_TRACK.targetAnchor == null || RIGHT_TRACK.targetAnchor == null) {
 return lastResolvedPair;
 }
+Vector3d localForward = ImmersiveHandAnchorSolver.worldDirToLocal(pose, forward);
+Vector3d localRight = ImmersiveHandAnchorSolver.worldDirToLocal(pose, right);
+Vector3d localUp = ImmersiveHandAnchorSolver.worldDirToLocal(pose, up);
 Vector3d leftLocalPos = new Vector3d();
 Vector3d leftLocalNorm = new Vector3d();
-float leftLift = LEFT_TRACK.evaluateLocal(nowNanos, leftLocalPos, leftLocalNorm);
+float[] leftAnim = new float[3];
+LEFT_TRACK.evaluateLocal(nowNanos, localForward, localRight, localUp, leftLocalPos, leftLocalNorm, leftAnim);
 Vector3d rightLocalPos = new Vector3d();
 Vector3d rightLocalNorm = new Vector3d();
-float rightLift = RIGHT_TRACK.evaluateLocal(nowNanos, rightLocalPos, rightLocalNorm);
+float[] rightAnim = new float[3];
+RIGHT_TRACK.evaluateLocal(nowNanos, localForward, localRight, localUp, rightLocalPos, rightLocalNorm, rightAnim);
 if (isGrab && targetSubLevel != null) {
 ImmersiveInteractionAnchorTracker.applyToHandPair(
 sessionKey, shapeLevel, pose, player, partialTick, nowNanos,
@@ -861,8 +1144,8 @@ if (!isFinite(leftWorldPos) || !isFinite(rightWorldPos)) {
 return lastResolvedPair;
 }
 ResolvedHandPair pair = new ResolvedHandPair(
-new ResolvedHand(leftWorldPos, leftWorldNorm, leftLift),
-new ResolvedHand(rightWorldPos, rightWorldNorm, rightLift),
+new ResolvedHand(leftWorldPos, leftWorldNorm, leftAnim[0], leftAnim[1], leftAnim[2]),
+new ResolvedHand(rightWorldPos, rightWorldNorm, rightAnim[0], rightAnim[1], rightAnim[2]),
 pivotWorld
 );
 lastResolvedPair = pair;
@@ -931,8 +1214,8 @@ py + shoulderHeight,
 pz - rightZ * shoulderOffset
 );
 long nowNanos = System.nanoTime();
-aimSingleThirdPersonArm(rightArm, RIGHT_TP_SMOOTH, rightShoulderWorld, pair.right().worldPos(), fwdX, fwdZ, rightX, rightZ, progress, swimAmount, 1.0F, nowNanos);
-aimSingleThirdPersonArm(leftArm, LEFT_TP_SMOOTH, leftShoulderWorld, pair.left().worldPos(), fwdX, fwdZ, rightX, rightZ, progress, swimAmount, -1.0F, nowNanos);
+aimSingleThirdPersonArm(rightArm, RIGHT_TP_SMOOTH, rightShoulderWorld, pair.right().worldPos(), pair.right().regripArc(), fwdX, fwdZ, rightX, rightZ, progress, swimAmount, 1.0F, nowNanos);
+aimSingleThirdPersonArm(leftArm, LEFT_TP_SMOOTH, leftShoulderWorld, pair.left().worldPos(), pair.left().regripArc(), fwdX, fwdZ, rightX, rightZ, progress, swimAmount, -1.0F, nowNanos);
 return true;
 }
 
@@ -941,6 +1224,7 @@ ModelPart arm,
 SmoothedThirdPersonArm smoother,
 Vec3 shoulderWorld,
 Vec3 targetWorld,
+float regripArc,
 double fwdX,
 double fwdZ,
 double rightX,
@@ -969,9 +1253,9 @@ if (swimAmount > 0.0F) {
 targetXRot += swimAmount * ((float) Math.PI / 2.0F);
 }
 ThirdPersonImpulse tpImpulse = evaluateThirdPersonImpulse(side, nowNanos);
-targetXRot += tpImpulse.xRotOffset();
-targetYRot += tpImpulse.yRotOffset();
-float targetZRot = tpImpulse.zRotOffset();
+targetXRot += tpImpulse.xRotOffset() - 0.14F * regripArc;
+targetYRot += tpImpulse.yRotOffset() + side * 0.11F * regripArc;
+float targetZRot = tpImpulse.zRotOffset() + side * 0.14F * regripArc;
 smoother.updateAndApply(arm, targetXRot, targetYRot, targetZRot, progress, nowNanos);
 }
 

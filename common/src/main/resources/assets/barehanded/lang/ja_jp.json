@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "スナップ切替メッセージを表示",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "スナップ角度を切り替えた際、選択された角度を一時的に表示します。",
   "config.barehanded.option.showRotationModeMessage": "回転モードメッセージを表示",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "回転軸モードのメッセージを表示します（デフォルト以外へ切替中は表示を維持します）。",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "回転軸モードのメッセージを表示します（回転モード中かつデフォルト以外へ切替中は表示を維持します）。",
   "config.barehanded.option.showPhysicsPlacementOverlay": "設置バッジを表示",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "有効時、右上に物理設置モードの常時バッジを表示します。",
   "config.barehanded.option.showRotationPivotBox": "回転軸ボックスを表示",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "回転中に回転軸インジケーターを表示し、切替中は右上に常駐バッジを表示します。",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "回転モード中のみ常駐の回転軸インジケーター枠を表示します。",
   "config.barehanded.option.showRotateHint": "回転リマインダーを表示",
   "config.barehanded.option.showRotateHint.tooltip": "つかんだ物体を回転させるキーの常時リマインダーを表示します。",
   "config.barehanded.option.showPivotHint": "回転軸リマインダーを表示",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "高速投擲の衝撃時に、壊れやすいブロック（ガラス、氷、飾り壺）が割れるようにします。",
   "config.barehanded.option.toggleRotationPivot": "回転軸をトグル切替",
   "config.barehanded.option.toggleRotationPivot.tooltip": "有効にすると、回転軸修飾キーを短く押してモードを切り替えます（物理配置と同じ）。無効時は回転中に長押しします。",
-  "hud.barehanded.hint.toggle": "[ %s ] を押して %s"
+  "hud.barehanded.hint.toggle": "[ %s ] を押して %s",
+  "config.barehanded.option.toggleRotationMode": "回転モードをトグル切替",
+  "config.barehanded.option.toggleRotationMode.tooltip": "有効にすると、回転キーを押すたびに回転モードをオン/オフでき、長押しが不要になります。",
+  "hud.barehanded.press_to_rotate": "[ %s ] を押して回転 ",
+  "config.barehanded.option.dynamicFovStrength": "動的 FOV 強度",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "重い物を運ぶ際の動的 FOV 効果の強さ（0% で無効、100% が既定、最大 200%）。"
 }

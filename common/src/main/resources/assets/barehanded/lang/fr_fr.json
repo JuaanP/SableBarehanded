@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Afficher le message d'angle d'aimantation",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Affiche brièvement l'angle d'aimantation sélectionné lors du changement.",
   "config.barehanded.option.showRotationModeMessage": "Afficher le message de mode de rotation",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Affiche le message du mode de pivot de rotation (reste visible tant qu'il est basculé hors du mode par défaut).",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Affiche le message du mode de pivot de rotation (reste visible en mode rotation tant qu'il est basculé hors du mode par défaut).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Afficher le badge de placement",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Affiche le badge permanent de placement physique en haut à droite lorsqu'il est activé.",
   "config.barehanded.option.showRotationPivotBox": "Afficher la boîte de pivot de rotation",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Affiche l'indicateur de pivot de rotation en tournant et comme badge en haut à droite lorsqu'il est basculé.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Affiche l'encadré permanent du pivot de rotation uniquement en mode rotation.",
   "config.barehanded.option.showRotateHint": "Afficher le rappel de rotation",
   "config.barehanded.option.showRotateHint.tooltip": "Affiche un rappel permanent de la touche pour faire pivoter un objet saisi.",
   "config.barehanded.option.showPivotHint": "Afficher le rappel de pivot",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "Permet aux blocs fragiles (verre, glace, vases décorés) de se briser lors d'impacts à haute vitesse.",
   "config.barehanded.option.toggleRotationPivot": "Basculer le pivot de rotation",
   "config.barehanded.option.toggleRotationPivot.tooltip": "Si activé, appuyer brièvement sur la touche de pivot bascule le mode de pivot (comme Placement Physique). Sinon, maintenez-la en tournant.",
-  "hud.barehanded.hint.toggle": "Appuyez sur [ %s ] pour %s"
+  "hud.barehanded.hint.toggle": "Appuyez sur [ %s ] pour %s",
+  "config.barehanded.option.toggleRotationMode": "Basculer le mode de rotation",
+  "config.barehanded.option.toggleRotationMode.tooltip": "Si activé, appuyer sur la touche de rotation active/désactive le mode de rotation au lieu de devoir la maintenir.",
+  "hud.barehanded.press_to_rotate": "Appuyez sur [ %s ] pour tourner ",
+  "config.barehanded.option.dynamicFovStrength": "Intensité du FOV dynamique",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "Intensité de l'effet de FOV dynamique en portant des objets lourds (0% désactivé, 100% par défaut, jusqu'à 200%)."
 }

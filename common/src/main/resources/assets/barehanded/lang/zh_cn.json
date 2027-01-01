@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "显示吸附切换消息",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "循环切换吸附角度时短暂显示当前选中的吸附角度。",
   "config.barehanded.option.showRotationModeMessage": "显示旋转模式消息",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "显示旋转枢轴模式消息（当切换为非默认枢轴时保持可见）。",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "显示旋转枢轴模式消息（在旋转模式中且切换为非默认枢轴时保持可见）。",
   "config.barehanded.option.showPhysicsPlacementOverlay": "显示放置徽标",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "启用物理放置时在右上角显示常驻徽标。",
   "config.barehanded.option.showRotationPivotBox": "显示旋转枢轴框",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "旋转时显示枢轴指示框，并在切换为非默认枢轴时于右上角显示常驻徽章。",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "仅在旋转模式中显示常驻旋转枢轴指示框。",
   "config.barehanded.option.showRotateHint": "显示旋转按键提示",
   "config.barehanded.option.showRotateHint.tooltip": "常驻显示用于旋转抓取物体的按键提示。",
   "config.barehanded.option.showPivotHint": "显示枢轴切换提示",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "允许易碎方块（玻璃、冰、饰纹陶罐）在高速投掷撞击时碎裂。",
   "config.barehanded.option.toggleRotationPivot": "切换旋转枢轴",
   "config.barehanded.option.toggleRotationPivot.tooltip": "开启后，轻按枢轴修饰键会切换旋转枢轴模式（与物理放置切换相同）。关闭后，旋转时需按住该键。",
-  "hud.barehanded.hint.toggle": "按 [ %s ] 切换至 %s"
+  "hud.barehanded.hint.toggle": "按 [ %s ] 切换至 %s",
+  "config.barehanded.option.toggleRotationMode": "切换旋转模式",
+  "config.barehanded.option.toggleRotationMode.tooltip": "开启后，按下旋转键会切换旋转模式开关，而无需一直按住。",
+  "hud.barehanded.press_to_rotate": "按 [ %s ] 旋转 ",
+  "config.barehanded.option.dynamicFovStrength": "动态视角 (FOV) 强度",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "搬运重物时的动态 FOV 效果强度（0% 关闭，100% 为默认，最高 200%）。"
 }

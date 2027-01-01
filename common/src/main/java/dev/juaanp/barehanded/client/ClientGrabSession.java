@@ -38,6 +38,8 @@ private static double pendingDistanceInput = 0.0;
 private static Vec3 lastPivotPos = null;
 private static double restAimLag = 0.0;
 private static boolean restAimLagInitialized = false;
+private static double smoothFovZoom = 0.0;
+private static double fovZoomVelocity = 0.0;
 
 public static void recordTurnInput(double magnitude) {
     if (!isHoldingGrab || !Double.isFinite(magnitude) || magnitude <= 0.0) return;
@@ -57,6 +59,48 @@ public static void recordDistanceInput(double magnitude) {
 public static double getSmoothFovEffort() {
     if (!isHoldingGrab) return 0.0;
     return Mth.clamp(smoothManipulationEffort, 0.0, 1.0);
+}
+
+public static double getSmoothFovZoom() {
+    return Double.isFinite(smoothFovZoom) ? Mth.clamp(smoothFovZoom, 0.0, 0.50) : 0.0;
+}
+
+public static void resetFovSmoothing() {
+    smoothFovZoom = 0.0;
+    fovZoomVelocity = 0.0;
+}
+
+public static void tickDynamicFov(Player player) {
+    double strengthScale = Mth.clamp(dev.juaanp.barehanded.config.ClientConfig.INSTANCE.dynamicFovStrength / 100.0, 0.0, 2.0);
+    double targetZoom = 0.0;
+    if (strengthScale > 1.0E-4 && isHoldingGrab && !isWaitingForGrabSync && player != null && !player.isCreative() && !player.isSpectator()) {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance moveSpeed = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        net.minecraft.world.entity.ai.attributes.AttributeModifier grabMod = moveSpeed != null
+                ? moveSpeed.getModifier(dev.juaanp.barehanded.physics.ServerGrabManager.getMovementPenaltyId())
+                : null;
+        if (grabMod != null && grabMod.amount() < 0.0) {
+            double penalty = Mth.clamp(-grabMod.amount(), 0.0, 0.95);
+            targetZoom = Mth.clamp(0.5 * penalty * getSmoothFovEffort() * strengthScale, 0.0, 0.48);
+        }
+    }
+    if (!Double.isFinite(smoothFovZoom) || !Double.isFinite(fovZoomVelocity)) {
+        smoothFovZoom = 0.0;
+        fovZoomVelocity = 0.0;
+        return;
+    }
+    if (Math.abs(smoothFovZoom - targetZoom) < 1.0E-4 && Math.abs(fovZoomVelocity) < 1.0E-4) {
+        smoothFovZoom = targetZoom;
+        fovZoomVelocity = 0.0;
+        return;
+    }
+    double dt = 0.05;
+    double omega = targetZoom > smoothFovZoom ? 6.0 : 5.0;
+    double x = smoothFovZoom - targetZoom;
+    double exp = Math.exp(-omega * dt);
+    double nextX = (x + (fovZoomVelocity + omega * x) * dt) * exp;
+    double nextVel = (fovZoomVelocity - omega * (fovZoomVelocity + omega * x) * dt) * exp;
+    smoothFovZoom = Mth.clamp(targetZoom + nextX, 0.0, 0.50);
+    fovZoomVelocity = nextVel;
 }
 
 private static void resetEffortTracking() {
@@ -86,6 +130,8 @@ public static void syncFromServer(int entityId, double mass, UUID subLevelId, Ve
             && !isWaitingForGrabSync
             && grabbedSubLevelId != null
             && grabbedSubLevelId.equals(subLevelId);
+    boolean pivotChanged = localPivot != null && ClientGrabSession.localGrabPivot != null
+            && localPivot.distanceSquared(ClientGrabSession.localGrabPivot) > 1.0e-4;
     isHoldingGrab = true;
     isWaitingForGrabSync = false;
     waitingTicks = 0;
@@ -97,6 +143,8 @@ public static void syncFromServer(int entityId, double mass, UUID subLevelId, Ve
         ClientInputTracker.awaitingInitialUseRelease = true;
         currentTetherStrain = 0.0;
         resetEffortTracking();
+    } else if (pivotChanged) {
+        lastPivotPos = null;
     }
 }
 
@@ -137,7 +185,7 @@ public static void forceResetAndNotify() {
 public static net.minecraft.world.phys.Vec3 constrainGrabTetherInput(LocalPlayer player, net.minecraft.world.phys.Vec3 movementInput) {
 if (!isHoldingGrab || grabbedSubLevelId == null || player == null || movementInput == null) return movementInput;
 if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player.isSpectator()) return movementInput;
-if (KeyBindings.ROTATE_KEY != null && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY)) return movementInput;
+if (ClientInputTracker.isRotationModeActive()) return movementInput;
 Minecraft mc = Minecraft.getInstance();
 if (mc == null || mc.level == null) return movementInput;
 SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
@@ -223,7 +271,7 @@ public static void tickTetherStrain(Player player) {
         double currentDist = toPivot.length();
 
         if (ServerConfig.INSTANCE.enablePhysicalTether) {
-            if (KeyBindings.ROTATE_KEY != null && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY)) {
+            if (ClientInputTracker.isRotationModeActive()) {
                 currentTetherStrain *= 0.85;
             } else {
                 double stretchBeyondRest = currentDist - grabRestDistance;
@@ -282,7 +330,7 @@ public static void tickTetherStrain(Player player) {
                 Math.max(aimLagEffort, Math.max(kineticEffort, Math.max(currentTetherStrain, throwEffort)))
         );
 
-        double effortAlpha = rawEffort > smoothManipulationEffort ? 0.16 : 0.10;
+        double effortAlpha = rawEffort > smoothManipulationEffort ? 0.12 : 0.08;
         smoothManipulationEffort = Mth.lerp(effortAlpha, smoothManipulationEffort, rawEffort);
         if (!Double.isFinite(smoothManipulationEffort) || smoothManipulationEffort < 0.002) {
             smoothManipulationEffort = 0.0;

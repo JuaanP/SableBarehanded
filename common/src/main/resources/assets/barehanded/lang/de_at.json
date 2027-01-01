@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Einrastwinkel-Meldung anzeigen",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Zeigt beim Durchschalten kurz den gewählten Einrastwinkel an.",
   "config.barehanded.option.showRotationModeMessage": "Drehmodus-Meldung anzeigen",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Zeigt die Meldung für den Drehpunkt-Modus an (bleibt sichtbar, solange vom Standard umgeschaltet).",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Zeigt die Meldung für den Drehpunkt-Modus an (bleibt im Drehmodus sichtbar, solange vom Standard umgeschaltet).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Platzierungs-Abzeichen anzeigen",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Zeigt bei aktivierter Physik-Platzierung dauerhaft das Abzeichen oben rechts an.",
   "config.barehanded.option.showRotationPivotBox": "Drehpunkt-Box anzeigen",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Zeigt die Drehpunkt-Anzeige beim Drehen und als Abzeichen oben rechts, wenn vom Standard umgeschaltet.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Zeigt das dauerhafte Drehpunkt-Indikatorfeld nur im Drehmodus an.",
   "config.barehanded.option.showRotateHint": "Dreh-Erinnerung anzeigen",
   "config.barehanded.option.showRotateHint.tooltip": "Zeigt eine dauerhafte Erinnerung an die Taste zum Drehen eines gehaltenen Objekts.",
   "config.barehanded.option.showPivotHint": "Drehpunkt-Erinnerung anzeigen",
@@ -498,5 +498,10 @@
   "config.barehanded.option.enableFragileThrowShatter.tooltip": "Erlaubt es fragilen Blöcken (Glas, Eis, verzierte Krüge), bei schnellen Wurfaufprällen zu zerbrechen.",
   "config.barehanded.option.toggleRotationPivot": "Drehpunkt umschalten",
   "config.barehanded.option.toggleRotationPivot.tooltip": "Wenn aktiviert, schaltet kurzes Tippen auf die Drehpunkt-Taste den Modus um (wie Physik-Platzierung). Andernfalls beim Drehen gedrückt halten.",
-  "hud.barehanded.hint.toggle": "Drücke [ %s ] für %s"
+  "hud.barehanded.hint.toggle": "Drücke [ %s ] für %s",
+  "config.barehanded.option.toggleRotationMode": "Drehmodus umschalten",
+  "config.barehanded.option.toggleRotationMode.tooltip": "Wenn aktiviert, schaltet das Drücken der Drehtaste den Drehmodus ein/aus, statt sie gedrückt halten zu müssen.",
+  "hud.barehanded.press_to_rotate": "Drücke [ %s ] zum Drehen ",
+  "config.barehanded.option.dynamicFovStrength": "Dynamisches FOV Stärke",
+  "config.barehanded.option.dynamicFovStrength.tooltip": "Stärke des dynamischen FOV-Effekts beim Tragen schwerer Objekte (0% deaktiviert, 100% Standard, bis 200%)."
 }

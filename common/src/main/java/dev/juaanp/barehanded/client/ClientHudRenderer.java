@@ -40,16 +40,7 @@ if (mc == null || mc.player == null || mc.options == null || mc.options.hideGui)
 if (mc.font == null || mc.getWindow() == null) return;
 
 
-int nextBadgeY = renderPlaceToggle(graphics, mc);
-boolean isActivelyRotating = ClientGrabSession.isHoldingGrab
-        && !ClientGrabSession.isWaitingForGrabSync
-        && mc.screen == null
-        && ServerConfig.INSTANCE.enableRotation
-        && KeyBindings.ROTATE_KEY != null
-        && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
-if (!isActivelyRotating) {
-    renderPivotToggleBadge(graphics, mc, nextBadgeY);
-}
+renderPlaceToggle(graphics, mc);
 if (ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync) {
 renderFirstGrabHint(mc);
 renderDiegeticWeightCue(graphics, mc);
@@ -67,11 +58,13 @@ int nextY = Math.max(TOP_MARGIN + PIVOT_BOX_PADDING_Y, screenHeight - BASE_BOTTO
 if (ServerConfig.INSTANCE.enableRotation) {
     String rotateKey = getKeyLabel(KeyBindings.ROTATE_KEY);
     String pivotKey = getKeyLabel(KeyBindings.PIVOT_KEY);
-    boolean isRotating = ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+    boolean isRotating = ClientInputTracker.isRotationModeActive();
 
     if (!isRotating) {
         if (ClientConfig.INSTANCE.showRotateHint) {
-            Component hintComp = Component.translatable("hud.barehanded.hold_to_rotate", rotateKey);
+            Component hintComp = Component.translatable(
+                    ClientConfig.INSTANCE.toggleRotationMode ? "hud.barehanded.press_to_rotate" : "hud.barehanded.hold_to_rotate",
+                    rotateKey);
             drawCenteredHint(graphics, mc, hintComp, screenWidth, nextY, COLOR_HINT);
             nextY -= LINE_SPACING;
         }
@@ -164,9 +157,9 @@ drawCenteredHint(graphics, mc, interactComp, screenWidth, y, COLOR_INTERACT);
 
 }
 
-private static int renderPlaceToggle(GuiGraphics graphics, Minecraft mc) {
-if (!ClientInputTracker.isPlaceToggleActive()) return TOP_MARGIN;
-if (!ClientConfig.INSTANCE.showPhysicsPlacementOverlay) return TOP_MARGIN;
+private static void renderPlaceToggle(GuiGraphics graphics, Minecraft mc) {
+if (!ClientInputTracker.isPlaceToggleActive()) return;
+if (!ClientConfig.INSTANCE.showPhysicsPlacementOverlay) return;
 
 
 Component textComp = Component.translatable("hud.barehanded.physics_placement");
@@ -186,30 +179,6 @@ graphics.drawString(mc.font,
         textComp.copy().withStyle(ChatFormatting.AQUA),
         x, y, 0xFFFFFFFF, true);
 
-return boxBottom + BADGE_PADDING_Y + 2;
-}
-
-private static void renderPivotToggleBadge(GuiGraphics graphics, Minecraft mc, int y) {
-if (!ClientInputTracker.isPivotToggleActive()) return;
-if (!ServerConfig.INSTANCE.enableRotation) return;
-if (!ClientConfig.INSTANCE.showRotationPivotBox) return;
-
-boolean isCenter = ClientGrabSession.isEffectiveCenterPivot(false);
-Component pivotTarget = Component.translatable(isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point")
-        .withStyle(isCenter ? ChatFormatting.GREEN : ChatFormatting.GOLD);
-Component textComp = Component.translatable("hud.barehanded.rotation_pivot", pivotTarget);
-int width = mc.font.width(textComp);
-int screenWidth = mc.getWindow().getGuiScaledWidth();
-int screenHeight = mc.getWindow().getGuiScaledHeight();
-int x = Math.max(BADGE_PADDING_X, screenWidth - width - BADGE_RIGHT_MARGIN);
-
-int boxLeft = Math.max(0, x - BADGE_PADDING_X);
-int boxRight = Math.min(screenWidth, x + width + BADGE_PADDING_X);
-int boxTop = Math.max(0, y - BADGE_PADDING_Y);
-int boxBottom = Math.min(screenHeight, y + mc.font.lineHeight + BADGE_PADDING_Y);
-
-graphics.fill(boxLeft, boxTop, boxRight, boxBottom, COLOR_BG_BADGE);
-graphics.drawString(mc.font, textComp, x, y, 0xFFFFFFFF, true);
 }
 private static void drawCenteredHint(GuiGraphics graphics, Minecraft mc, Component text, int screenWidth, int y, int color) {
     if (y < TOP_MARGIN) return;
