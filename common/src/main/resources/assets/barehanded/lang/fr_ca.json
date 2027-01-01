@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Afficher le message d'angle d'aimantation",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Affiche brièvement l'angle d'aimantation sélectionné lors du changement.",
   "config.barehanded.option.showRotationModeMessage": "Afficher le message de mode de rotation",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Affiche brièvement le mode de pivot de rotation lors du changement en cours de rotation.",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Affiche le message du mode de pivot de rotation (reste visible tant qu'il est basculé hors du mode par défaut).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Afficher le badge de placement",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Affiche le badge permanent de placement physique en haut à droite lorsqu'il est activé.",
   "config.barehanded.option.showRotationPivotBox": "Afficher la boîte de pivot de rotation",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Affiche l'indicateur permanent de pivot de rotation pendant la rotation.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Affiche l'indicateur de pivot de rotation en tournant et comme badge en haut à droite lorsqu'il est basculé.",
   "config.barehanded.option.showRotateHint": "Afficher le rappel de rotation",
   "config.barehanded.option.showRotateHint.tooltip": "Affiche un rappel permanent de la touche pour faire pivoter un objet saisi.",
   "config.barehanded.option.showPivotHint": "Afficher le rappel de pivot",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "Afficher la barre de charge du lancer",
   "config.barehanded.option.showThrowChargeBar.tooltip": "Affiche une barre compacte style vanilla sous le réticule pendant la charge d'un lancer (désactivée par défaut ; l'animation des mains indique la charge).",
   "config.barehanded.option.enableFragileThrowShatter": "Activer le bris des blocs fragiles au lancer",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Permet aux blocs fragiles (verre, glace, vases décorés) de se briser lors d'impacts à haute vitesse."
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Permet aux blocs fragiles (verre, glace, vases décorés) de se briser lors d'impacts à haute vitesse.",
+  "config.barehanded.option.toggleRotationPivot": "Basculer le pivot de rotation",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "Si activé, appuyer brièvement sur la touche de pivot bascule le mode de pivot (comme Placement Physique). Sinon, maintenez-la en tournant.",
+  "hud.barehanded.hint.toggle": "Appuyez sur [ %s ] pour %s"
 }

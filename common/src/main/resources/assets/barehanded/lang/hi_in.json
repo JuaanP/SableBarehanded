@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "स्नैप चक्र संदेश दिखाएँ",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "स्नैप कोण बदलते समय चयनित कोण को संक्षेप में दिखाता है।",
   "config.barehanded.option.showRotationModeMessage": "घुमाव मोड संदेश दिखाएँ",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "घुमाते समय रोटेशन पिवट मोड बदलने पर उसे संक्षेप में दिखाता है।",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "रोटेशन पिवट मोड संदेश दिखाता है (डिफ़ॉल्ट से टॉगल रहने पर दिखाई देता रहता है)।",
   "config.barehanded.option.showPhysicsPlacementOverlay": "प्लेसमेंट बैज दिखाएँ",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "सक्षम होने पर ऊपरी-दाएँ कोने में स्थायी फ़िज़िक्स प्लेसमेंट बैज दिखाता है।",
   "config.barehanded.option.showRotationPivotBox": "रोटेशन पिवट बॉक्स दिखाएँ",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "घुमाते समय स्थायी रोटेशन पिवट संकेतक बॉक्स दिखाता है।",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "घुमाते समय रोटेशन पिवट संकेतक और डिफ़ॉल्ट से टॉगल रहने पर ऊपर-दाएँ बैज दिखाता है।",
   "config.barehanded.option.showRotateHint": "घुमाव अनुस्मारक दिखाएँ",
   "config.barehanded.option.showRotateHint.tooltip": "पकड़ी गई वस्तु को घुमाने की कुंजी का स्थायी अनुस्मारक दिखाता है।",
   "config.barehanded.option.showPivotHint": "पिवट अनुस्मारक दिखाएँ",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "फेंक चार्ज बार दिखाएँ",
   "config.barehanded.option.showThrowChargeBar.tooltip": "फेंक चार्ज करते समय क्रॉसहेयर के नीचे कॉम्पैक्ट वैनिला-शैली चार्ज बार दिखाता है (डिफ़ॉल्ट रूप से बंद; हाथ का एनीमेशन चार्ज दिखाता है)।",
   "config.barehanded.option.enableFragileThrowShatter": "नाज़ुक ब्लॉक फेंक टूटन सक्षम करें",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "तेज़ गति से फेंकने के टकराव पर नाज़ुक ब्लॉकों (काँच, बर्फ़, सजावटी घड़े) को टूटने की अनुमति देता है।"
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "तेज़ गति से फेंकने के टकराव पर नाज़ुक ब्लॉकों (काँच, बर्फ़, सजावटी घड़े) को टूटने की अनुमति देता है।",
+  "config.barehanded.option.toggleRotationPivot": "रोटेशन पिवट टॉगल करें",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "चालू होने पर पिवट मॉडिफ़ायर कुंजी को दबाकर छोड़ने से रोटेशन पिवट मोड टॉगल होता है (फ़िज़िक्स प्लेसमेंट की तरह)। बंद होने पर घुमाते समय दबाए रखें।",
+  "hud.barehanded.hint.toggle": "%s के लिए [ %s ] दबाएँ"
 }

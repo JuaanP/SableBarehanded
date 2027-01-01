@@ -100,35 +100,11 @@ public static void syncFromServer(int entityId, double mass, UUID subLevelId, Ve
     }
 }
 
-public static boolean isLargeGrabbedSubLevel() {
-    if (!isHoldingGrab || grabbedSubLevelId == null) return false;
-    Minecraft mc = Minecraft.getInstance();
-    if (mc == null || mc.level == null) return false;
-    SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
-    if (container == null) return false;
-    SubLevel subLevel = container.getSubLevel(grabbedSubLevelId);
-    if (subLevel == null || subLevel.isRemoved()) return false;
-    if (subLevel.getPlot() != null && subLevel.getPlot().getBoundingBox() != null) {
-        var b = subLevel.getPlot().getBoundingBox();
-        if (b.minX() <= b.maxX() && b.minY() <= b.maxY() && b.minZ() <= b.maxZ()) {
-            double dx = (b.maxX() - b.minX()) + 1.0;
-            double dy = (b.maxY() - b.minY()) + 1.0;
-            double dz = (b.maxZ() - b.minZ()) + 1.0;
-            return 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) >= 2.0;
-        }
-    }
-    var bb = subLevel.boundingBox();
-    if (bb != null) {
-        double dx = bb.maxX() - bb.minX();
-        double dy = bb.maxY() - bb.minY();
-        double dz = bb.maxZ() - bb.minZ();
-        return 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) >= 2.0;
-    }
-    return false;
-}
-
 public static boolean isEffectiveCenterPivot(boolean isAltDown) {
-    return (dev.juaanp.barehanded.config.ClientConfig.INSTANCE.rotateAroundCenter || isLargeGrabbedSubLevel()) ^ isAltDown;
+    boolean invert = dev.juaanp.barehanded.config.ClientConfig.INSTANCE.toggleRotationPivot
+            ? ClientInputTracker.isPivotToggleActive()
+            : isAltDown;
+    return dev.juaanp.barehanded.config.ClientConfig.INSTANCE.rotateAroundCenter ^ invert;
 }
 
 public static void reset() {

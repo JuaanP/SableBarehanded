@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Mostrar mensagem de ângulo de encaixe",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Exibe brevemente o ângulo de encaixe selecionado ao alterná-lo.",
   "config.barehanded.option.showRotationModeMessage": "Mostrar mensagem de modo de rotação",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Exibe brevemente o modo de pivô de rotação ao alterná-lo enquanto gira.",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Exibe a mensagem do modo de pivô de rotação (permanece visível enquanto alternado fora do padrão).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Mostrar selo de colocação",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Exibe o selo permanente de Colocação Física no canto superior direito quando ativado.",
   "config.barehanded.option.showRotationPivotBox": "Mostrar caixa de pivô de rotação",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Exibe a caixa indicadora permanente do pivô de rotação enquanto gira.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Mostra o indicador do pivô de rotação ao girar e como selo no canto superior direito quando alternado.",
   "config.barehanded.option.showRotateHint": "Mostrar lembrete de rotação",
   "config.barehanded.option.showRotateHint.tooltip": "Exibe um lembrete permanente da tecla para girar um objeto segurado.",
   "config.barehanded.option.showPivotHint": "Mostrar lembrete de pivô",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "Mostrar barra de carga de arremesso",
   "config.barehanded.option.showThrowChargeBar.tooltip": "Exibe uma barra compacta estilo vanilla abaixo da mira ao carregar um arremesso (desativada por padrão; a animação das mãos mostra a carga).",
   "config.barehanded.option.enableFragileThrowShatter": "Ativar quebra de blocos frágeis ao arremessar",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Permite que blocos frágeis (vidro, gelo, vasos decorados) quebrem em impactos de arremesso em alta velocidade."
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Permite que blocos frágeis (vidro, gelo, vasos decorados) quebrem em impactos de arremesso em alta velocidade.",
+  "config.barehanded.option.toggleRotationPivot": "Alternar pivô de rotação",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "Se verdadeiro, tocar na tecla modificadora de pivô alterna o modo de pivô (como Posicionamento Físico). Se falso, segure-a ao rotacionar.",
+  "hud.barehanded.hint.toggle": "Pressione [ %s ] para %s"
 }

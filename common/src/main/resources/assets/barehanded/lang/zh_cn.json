@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "显示吸附切换消息",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "循环切换吸附角度时短暂显示当前选中的吸附角度。",
   "config.barehanded.option.showRotationModeMessage": "显示旋转模式消息",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "旋转时切换旋转枢轴模式时短暂显示当前模式。",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "显示旋转枢轴模式消息（当切换为非默认枢轴时保持可见）。",
   "config.barehanded.option.showPhysicsPlacementOverlay": "显示放置徽标",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "启用物理放置时在右上角显示常驻徽标。",
   "config.barehanded.option.showRotationPivotBox": "显示旋转枢轴框",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "旋转时常驻显示旋转枢轴指示框。",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "旋转时显示枢轴指示框，并在切换为非默认枢轴时于右上角显示常驻徽章。",
   "config.barehanded.option.showRotateHint": "显示旋转按键提示",
   "config.barehanded.option.showRotateHint.tooltip": "常驻显示用于旋转抓取物体的按键提示。",
   "config.barehanded.option.showPivotHint": "显示枢轴切换提示",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "显示投掷蓄力条",
   "config.barehanded.option.showThrowChargeBar.tooltip": "蓄力投掷时在准星下方显示紧凑的原版风格蓄力条（默认关闭，手部蓄力动作即可显示进度）。",
   "config.barehanded.option.enableFragileThrowShatter": "启用易碎方块投掷碎裂",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "允许易碎方块（玻璃、冰、饰纹陶罐）在高速投掷撞击时碎裂。"
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "允许易碎方块（玻璃、冰、饰纹陶罐）在高速投掷撞击时碎裂。",
+  "config.barehanded.option.toggleRotationPivot": "切换旋转枢轴",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "开启后，轻按枢轴修饰键会切换旋转枢轴模式（与物理放置切换相同）。关闭后，旋转时需按住该键。",
+  "hud.barehanded.hint.toggle": "按 [ %s ] 切换至 %s"
 }

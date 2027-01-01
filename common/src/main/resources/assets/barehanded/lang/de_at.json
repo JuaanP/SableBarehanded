@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Einrastwinkel-Meldung anzeigen",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Zeigt beim Durchschalten kurz den gewählten Einrastwinkel an.",
   "config.barehanded.option.showRotationModeMessage": "Drehmodus-Meldung anzeigen",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Zeigt beim Umschalten während des Drehens kurz den Drehpunktmodus an.",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Zeigt die Meldung für den Drehpunkt-Modus an (bleibt sichtbar, solange vom Standard umgeschaltet).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Platzierungs-Abzeichen anzeigen",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Zeigt bei aktivierter Physik-Platzierung dauerhaft das Abzeichen oben rechts an.",
   "config.barehanded.option.showRotationPivotBox": "Drehpunkt-Box anzeigen",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Zeigt während des Drehens dauerhaft die Drehpunkt-Anzeigebox an.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Zeigt die Drehpunkt-Anzeige beim Drehen und als Abzeichen oben rechts, wenn vom Standard umgeschaltet.",
   "config.barehanded.option.showRotateHint": "Dreh-Erinnerung anzeigen",
   "config.barehanded.option.showRotateHint.tooltip": "Zeigt eine dauerhafte Erinnerung an die Taste zum Drehen eines gehaltenen Objekts.",
   "config.barehanded.option.showPivotHint": "Drehpunkt-Erinnerung anzeigen",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "Wurf-Ladeleiste anzeigen",
   "config.barehanded.option.showThrowChargeBar.tooltip": "Zeigt beim Aufladen eines Wurfs eine kompakte Leiste unter dem Fadenkreuz (standardmäßig aus; die Handanimation zeigt die Ladung).",
   "config.barehanded.option.enableFragileThrowShatter": "Zerbrechen fragiler Blöcke bei Wurf aktivieren",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Erlaubt es fragilen Blöcken (Glas, Eis, verzierte Krüge), bei schnellen Wurfaufprällen zu zerbrechen."
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Erlaubt es fragilen Blöcken (Glas, Eis, verzierte Krüge), bei schnellen Wurfaufprällen zu zerbrechen.",
+  "config.barehanded.option.toggleRotationPivot": "Drehpunkt umschalten",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "Wenn aktiviert, schaltet kurzes Tippen auf die Drehpunkt-Taste den Modus um (wie Physik-Platzierung). Andernfalls beim Drehen gedrückt halten.",
+  "hud.barehanded.hint.toggle": "Drücke [ %s ] für %s"
 }

@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Tampilkan Pesan Siklus Snap",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Menampilkan sementara sudut snap yang dipilih saat menggantinya.",
   "config.barehanded.option.showRotationModeMessage": "Tampilkan Pesan Mode Rotasi",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Menampilkan sementara mode poros rotasi saat menggantinya selagi memutar.",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Menampilkan pesan mode poros rotasi (tetap terlihat selama dialihkan dari default).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Tampilkan Lencana Penempatan",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Menampilkan lencana permanen Penempatan Fisika di sudut kanan atas saat aktif.",
   "config.barehanded.option.showRotationPivotBox": "Tampilkan Kotak Poros Rotasi",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Menampilkan kotak indikator poros rotasi secara permanen saat memutar.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Menampilkan indikator poros rotasi saat memutar dan sebagai lencana di kanan atas saat dialihkan dari default.",
   "config.barehanded.option.showRotateHint": "Tampilkan Pengingat Putar",
   "config.barehanded.option.showRotateHint.tooltip": "Menampilkan pengingat permanen tombol untuk memutar objek yang dipegang.",
   "config.barehanded.option.showPivotHint": "Tampilkan Pengingat Poros",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "Tampilkan Bilah Isi Lemparan",
   "config.barehanded.option.showThrowChargeBar.tooltip": "Menampilkan bilah isi lemparan bergaya vanilla di bawah crosshair saat mengisi lemparan (nonaktif secara bawaan; animasi tangan menunjukkan daya isi).",
   "config.barehanded.option.enableFragileThrowShatter": "Aktifkan Pecah Lemparan Blok Rapuh",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Memungkinkan blok rapuh (kaca, es, pot hias) pecah saat benturan lemparan berkecepatan tinggi."
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Memungkinkan blok rapuh (kaca, es, pot hias) pecah saat benturan lemparan berkecepatan tinggi.",
+  "config.barehanded.option.toggleRotationPivot": "Alihkan Poros Rotasi",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "Jika aktif, mengetuk tombol pengubah poros akan beralih mode poros rotasi (seperti Penempatan Fisika). Jika nonaktif, tahan saat memutar.",
+  "hud.barehanded.hint.toggle": "Tekan [ %s ] untuk %s"
 }

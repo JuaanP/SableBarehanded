@@ -169,6 +169,7 @@ ClientGrabSession.forceResetAndNotify();
 }
 
         if (mc.screen != null) {
+            ClientInputTracker.cancelPendingPivotTap();
             boolean isDeathOrDead = mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen || !mc.player.isAlive();
             if (isDeathOrDead) {
                 if (ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync) {

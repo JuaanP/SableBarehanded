@@ -465,11 +465,11 @@
   "config.barehanded.option.showSnapCycleMessage": "Показывать сообщение шага поворота",
   "config.barehanded.option.showSnapCycleMessage.tooltip": "Кратко показывает выбранный угол привязки при его переключении.",
   "config.barehanded.option.showRotationModeMessage": "Показывать сообщение режима вращения",
-  "config.barehanded.option.showRotationModeMessage.tooltip": "Кратко показывает режим оси вращения при переключении во время поворота.",
+  "config.barehanded.option.showRotationModeMessage.tooltip": "Показывает сообщение о режиме оси вращения (остаётся видимым, пока режим переключён с обычного).",
   "config.barehanded.option.showPhysicsPlacementOverlay": "Показывать значок установки",
   "config.barehanded.option.showPhysicsPlacementOverlay.tooltip": "Показывает постоянный значок физической установки в правом верхнем углу при включении.",
   "config.barehanded.option.showRotationPivotBox": "Показывать рамку оси вращения",
-  "config.barehanded.option.showRotationPivotBox.tooltip": "Показывает постоянный индикатор оси вращения во время поворота.",
+  "config.barehanded.option.showRotationPivotBox.tooltip": "Показывает индикатор оси при вращении и как значок в правом верхнем углу при переключении режима.",
   "config.barehanded.option.showRotateHint": "Показывать напоминание о вращении",
   "config.barehanded.option.showRotateHint.tooltip": "Показывает постоянное напоминание о клавише вращения удерживаемого объекта.",
   "config.barehanded.option.showPivotHint": "Показывать напоминание об оси",
@@ -495,5 +495,8 @@
   "config.barehanded.option.showThrowChargeBar": "Показывать шкалу заряда броска",
   "config.barehanded.option.showThrowChargeBar.tooltip": "Показывает компактную шкалу в стиле vanilla под прицелом при зарядке броска (выкл. по умолчанию; заряд виден по анимации рук).",
   "config.barehanded.option.enableFragileThrowShatter": "Включить разбивание хрупких блоков при броске",
-  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Позволяет хрупким блокам (стекло, лёд, узорчатые вазы) разбиваться при сильном ударе от броска."
+  "config.barehanded.option.enableFragileThrowShatter.tooltip": "Позволяет хрупким блокам (стекло, лёд, узорчатые вазы) разбиваться при сильном ударе от броска.",
+  "config.barehanded.option.toggleRotationPivot": "Переключать ось вращения",
+  "config.barehanded.option.toggleRotationPivot.tooltip": "Если включено, короткое нажатие клавиши оси переключает режим вращения (как физическое размещение). Иначе удерживайте её при вращении.",
+  "hud.barehanded.hint.toggle": "Нажмите [ %s ] для %s"
 }

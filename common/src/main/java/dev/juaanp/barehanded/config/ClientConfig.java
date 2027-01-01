@@ -18,13 +18,14 @@ private static final Logger LOGGER = LogUtils.getLogger();
 private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-client.json").toFile();
 
-public int configVersion = 14;
+public int configVersion = 15;
 public double verticalRotationSensitivity = 0.1;
 public double horizontalRotationSensitivity = 0.1;
 public double scrollDistanceSensitivity = 0.5;
 public boolean invertVerticalRotation = true;
 public boolean invertHorizontalRotation = true;
-public boolean rotateAroundCenter = false;
+public boolean rotateAroundCenter = true;
+public boolean toggleRotationPivot = true;
 public boolean preventMovementWhileRotating = false;
 
 public double armTransitionSpeed = 0.13;
@@ -139,7 +140,7 @@ loaded = GSON.fromJson(reader, ClientConfig.class);
 }
 if (loaded != null) {
 if (loaded.configVersion < INSTANCE.configVersion) {
-if (loaded.configVersion == 11 || loaded.configVersion == 12 || loaded.configVersion == 13) {
+if (loaded.configVersion == 11 || loaded.configVersion == 12 || loaded.configVersion == 13 || loaded.configVersion == 14) {
 int oldVer = loaded.configVersion;
 if (oldVer == 11) {
 loaded.enableClientAssembly = true;
@@ -150,6 +151,10 @@ loaded.showDisassembleGhostPreview = false;
 loaded.showDiegeticWeightCue = false;
 loaded.showThrowChargeBar = false;
 loaded.showFirstGrabHint = true;
+}
+if (oldVer <= 14) {
+loaded.rotateAroundCenter = true;
+loaded.toggleRotationPivot = true;
 }
 loaded.configVersion = INSTANCE.configVersion;
 loaded.sanitize();

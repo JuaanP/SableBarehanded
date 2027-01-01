@@ -8,6 +8,7 @@ import dev.juaanp.barehanded.config.ServerConfig;
  */
 public class ClientInputTracker {
     private static final float[] SNAP_ANGLE_PRESETS = {0.0F, 15.0F, 45.0F, 90.0F};
+    private static final int PIVOT_TAP_MAX_TICKS = 8;
 
     public static boolean preventRegrabUntilRelease = false;
     public static boolean wasHoldingGrabLastTick = false;
@@ -19,12 +20,19 @@ public class ClientInputTracker {
     private static boolean placeToggleActive = false;
     private static boolean lastPlaceToggleDown = false;
 
+    private static boolean pivotToggleActive = false;
+    private static boolean lastPivotKeyDown = false;
+    private static boolean pivotToggleHandledOnPress = false;
+    private static boolean pivotKeyUsedAsChord = false;
+    private static int pivotKeyHoldTicks = 0;
+    private static boolean wasGrabbingAtPivotPress = false;
+
 private static int snapModeIndex = 0;
 private static boolean lastSnapToggleDown = false;
 private static boolean snapStateDirty = false;
 private static boolean lastEffectivePivotCenter = false;
 private static boolean pivotModeInitialized = false;
-    private static int placeMessageRefreshTicks = 0;
+    private static int persistentMessageRefreshTicks = 0;
     private static int briefAlertHoldTicks = 0;
     public static boolean grabToggleActive = false;
     private static boolean lastGrabKeyDown = false;
@@ -72,7 +80,8 @@ private static boolean pivotModeInitialized = false;
 
         tickPlaceToggle();
         tickSnapToggle();
-        tickRotationModeAlert();
+        tickPivotToggle();
+        tickPersistentStatusMessages();
     }
 
     private static net.minecraft.network.chat.MutableComponent keyPrefix(net.minecraft.client.KeyMapping mapping) {
@@ -89,35 +98,95 @@ private static boolean pivotModeInitialized = false;
             .append(stateComp);
     }
 
+    private static net.minecraft.network.chat.Component buildPivotModeMessage(boolean isCenter) {
+        net.minecraft.network.chat.Component targetComp = net.minecraft.network.chat.Component.translatable(
+            isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point"
+        ).withStyle(isCenter ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GOLD);
+        return keyPrefix(KeyBindings.PIVOT_KEY)
+            .append(net.minecraft.network.chat.Component.translatable("hud.barehanded.rotation_pivot", targetComp)
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    private static net.minecraft.network.chat.Component buildPersistentStatusMessage() {
+        boolean showPlace = placeToggleActive && ClientConfig.INSTANCE.showPhysicsPlacementMessage;
+        boolean showPivot = isPivotToggleActive() && ServerConfig.INSTANCE.enableRotation && ClientConfig.INSTANCE.showRotationModeMessage;
+        if (!showPlace && !showPivot) {
+            return null;
+        }
+        if (showPlace && showPivot) {
+            return buildPlaceToggleMessage(true).copy()
+                .append(net.minecraft.network.chat.Component.literal(" | ").withStyle(net.minecraft.ChatFormatting.DARK_GRAY))
+                .append(buildPivotModeMessage(ClientGrabSession.isEffectiveCenterPivot(false)));
+        }
+        return showPlace
+            ? buildPlaceToggleMessage(true)
+            : buildPivotModeMessage(ClientGrabSession.isEffectiveCenterPivot(false));
+    }
+
     private static void tickPlaceToggle() {
         boolean isDown = ClientTickOrchestrator.isActionDown(KeyBindings.PLACE_TOGGLE_KEY);
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         boolean canShow = mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showPhysicsPlacementMessage;
         if (isDown && !lastPlaceToggleDown) {
             placeToggleActive = !placeToggleActive;
-            briefAlertHoldTicks = 0;
-            placeMessageRefreshTicks = 0;
+            persistentMessageRefreshTicks = 0;
             if (canShow) {
-                mc.player.displayClientMessage(buildPlaceToggleMessage(placeToggleActive), true);
+                if (placeToggleActive) {
+                    briefAlertHoldTicks = 0;
+                    net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
+                    if (persistent != null) {
+                        mc.player.displayClientMessage(persistent, true);
+                    }
+                } else {
+                    mc.player.displayClientMessage(buildPlaceToggleMessage(false), true);
+                    briefAlertHoldTicks = 40;
+                }
             }
-        } else if (placeToggleActive && canShow) {
+        }
+        lastPlaceToggleDown = isDown;
+    }
+
+    private static void togglePivotMode(net.minecraft.client.Minecraft mc) {
+        pivotToggleActive = !pivotToggleActive;
+        persistentMessageRefreshTicks = 0;
+        if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showRotationModeMessage) {
+            if (pivotToggleActive) {
+                briefAlertHoldTicks = 0;
+                net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
+                if (persistent != null) {
+                    mc.player.displayClientMessage(persistent, true);
+                }
+            } else {
+                mc.player.displayClientMessage(buildPivotModeMessage(ClientGrabSession.isEffectiveCenterPivot(false)), true);
+                briefAlertHoldTicks = 40;
+            }
+        }
+    }
+
+    private static void tickPersistentStatusMessages() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.player == null || ClientConfig.INSTANCE.immersiveMode) {
+            persistentMessageRefreshTicks = 0;
+            return;
+        }
+        net.minecraft.network.chat.Component persistent = buildPersistentStatusMessage();
+        if (persistent != null) {
             if (briefAlertHoldTicks > 0) {
                 briefAlertHoldTicks--;
-                placeMessageRefreshTicks = 0;
+                persistentMessageRefreshTicks = 0;
             } else {
-                placeMessageRefreshTicks++;
-                if (placeMessageRefreshTicks >= 20) {
-                    placeMessageRefreshTicks = 0;
-                    mc.player.displayClientMessage(buildPlaceToggleMessage(true), true);
+                persistentMessageRefreshTicks++;
+                if (persistentMessageRefreshTicks >= 20) {
+                    persistentMessageRefreshTicks = 0;
+                    mc.player.displayClientMessage(persistent, true);
                 }
             }
         } else {
-            placeMessageRefreshTicks = 0;
+            persistentMessageRefreshTicks = 0;
             if (briefAlertHoldTicks > 0) {
                 briefAlertHoldTicks--;
             }
         }
-        lastPlaceToggleDown = isDown;
     }
 
     private static void tickSnapToggle() {
@@ -144,34 +213,87 @@ private static boolean pivotModeInitialized = false;
         lastSnapToggleDown = isDown;
     }
 
-    private static void tickRotationModeAlert() {
-        if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || !ServerConfig.INSTANCE.enableRotation) {
-            pivotModeInitialized = false;
-            return;
-        }
-        boolean isRotating = KeyBindings.ROTATE_KEY != null && KeyBindings.ROTATE_KEY.isDown();
-        if (!isRotating) {
-            pivotModeInitialized = false;
-            return;
-        }
-        boolean isPivotDown = KeyBindings.PIVOT_KEY != null && KeyBindings.PIVOT_KEY.isDown();
-        boolean isCenter = ClientGrabSession.isEffectiveCenterPivot(isPivotDown);
-        if (pivotModeInitialized && isCenter != lastEffectivePivotCenter) {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showRotationModeMessage) {
-                net.minecraft.network.chat.Component targetComp = net.minecraft.network.chat.Component.translatable(
-                    isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point"
-                ).withStyle(isCenter ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GOLD);
-                mc.player.displayClientMessage(
-                    keyPrefix(KeyBindings.PIVOT_KEY)
-                        .append(net.minecraft.network.chat.Component.translatable("hud.barehanded.rotation_pivot", targetComp)
-                            .withStyle(net.minecraft.ChatFormatting.GRAY)),
-                    true);
-                briefAlertHoldTicks = 40;
+    private static void tickPivotToggle() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (!ClientConfig.INSTANCE.toggleRotationPivot) {
+            pivotToggleActive = false;
+            lastPivotKeyDown = false;
+            pivotToggleHandledOnPress = false;
+            pivotKeyUsedAsChord = false;
+            pivotKeyHoldTicks = 0;
+            wasGrabbingAtPivotPress = false;
+            if (!ClientGrabSession.isHoldingGrab || ClientGrabSession.isWaitingForGrabSync || !ServerConfig.INSTANCE.enableRotation) {
+                pivotModeInitialized = false;
+                return;
             }
+            boolean isRotating = ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+            if (!isRotating) {
+                pivotModeInitialized = false;
+                return;
+            }
+            boolean isPivotDown = ClientTickOrchestrator.isActionDown(KeyBindings.PIVOT_KEY);
+            boolean isCenter = ClientGrabSession.isEffectiveCenterPivot(isPivotDown);
+            if (pivotModeInitialized && isCenter != lastEffectivePivotCenter) {
+                if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showRotationModeMessage) {
+                    mc.player.displayClientMessage(buildPivotModeMessage(isCenter), true);
+                    briefAlertHoldTicks = 40;
+                }
+            }
+            lastEffectivePivotCenter = isCenter;
+            pivotModeInitialized = true;
+            return;
         }
-        lastEffectivePivotCenter = isCenter;
-        pivotModeInitialized = true;
+
+        pivotModeInitialized = false;
+        boolean isDown = ClientTickOrchestrator.isActionDown(KeyBindings.PIVOT_KEY);
+        boolean isGrabbing = ClientGrabSession.isHoldingGrab && !ClientGrabSession.isWaitingForGrabSync;
+        boolean isRotating = isGrabbing && ServerConfig.INSTANCE.enableRotation && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+        boolean windowFocused = mc != null && mc.isWindowActive() && mc.screen == null;
+
+        if (isDown && !lastPivotKeyDown) {
+            pivotKeyHoldTicks = 0;
+            pivotKeyUsedAsChord = false;
+            pivotToggleHandledOnPress = false;
+            wasGrabbingAtPivotPress = isGrabbing;
+            if (isRotating && windowFocused) {
+                togglePivotMode(mc);
+                pivotToggleHandledOnPress = true;
+            }
+        } else if (isDown) {
+            pivotKeyHoldTicks++;
+            if (!windowFocused) {
+                pivotKeyUsedAsChord = true;
+            }
+            if (!pivotToggleHandledOnPress) {
+                boolean chordDetected = ClientTickOrchestrator.isActionDown(KeyBindings.DISASSEMBLE_KEY)
+                    || ClientTickOrchestrator.isActionDown(KeyBindings.PLACE_TOGGLE_KEY)
+                    || ClientTickOrchestrator.isActionDown(KeyBindings.SNAP_TOGGLE_KEY)
+                    || ClientTickOrchestrator.isActionDown(KeyBindings.SHOVE_KEY)
+                    || (wasGrabbingAtPivotPress != isGrabbing);
+                if (!chordDetected) {
+                    if (wasGrabbingAtPivotPress) {
+                        chordDetected = ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY);
+                    } else {
+                        chordDetected = ClientTickOrchestrator.isActionDown(KeyBindings.GRAB_KEY)
+                            || (mc != null && mc.options != null && (ClientTickOrchestrator.isActionDown(mc.options.keyAttack)
+                                || ClientTickOrchestrator.isActionDown(mc.options.keyUse)))
+                            || ClientAssemblyTracker.isActive();
+                    }
+                }
+                if (chordDetected) {
+                    pivotKeyUsedAsChord = true;
+                }
+            }
+        } else if (lastPivotKeyDown) {
+            if (!pivotToggleHandledOnPress && !pivotKeyUsedAsChord && windowFocused
+                    && ServerConfig.INSTANCE.enableRotation && pivotKeyHoldTicks <= PIVOT_TAP_MAX_TICKS) {
+                togglePivotMode(mc);
+            }
+            pivotToggleHandledOnPress = false;
+            pivotKeyUsedAsChord = false;
+            pivotKeyHoldTicks = 0;
+        }
+        lastPivotKeyDown = isDown;
     }
 
     /**
@@ -185,12 +307,18 @@ private static boolean pivotModeInitialized = false;
         pendingPitch = 0.0;
         placeToggleActive = false;
         lastPlaceToggleDown = false;
+        pivotToggleActive = false;
+        lastPivotKeyDown = false;
+        pivotToggleHandledOnPress = false;
+        pivotKeyUsedAsChord = false;
+        pivotKeyHoldTicks = 0;
+        wasGrabbingAtPivotPress = false;
         snapModeIndex = 0;
         lastSnapToggleDown = false;
         snapStateDirty = false;
         lastEffectivePivotCenter = false;
         pivotModeInitialized = false;
-        placeMessageRefreshTicks = 0;
+        persistentMessageRefreshTicks = 0;
         briefAlertHoldTicks = 0;
         grabToggleActive = false;
         lastGrabKeyDown = false;
@@ -207,6 +335,23 @@ private static boolean pivotModeInitialized = false;
      */
     public static boolean isPlaceToggleActive() {
         return placeToggleActive;
+    }
+
+    /**
+     * Returns whether the rotation pivot toggle is currently inverted from the configured default.
+     *
+     * @return {@code true} if pivot toggle mode is enabled and currently toggled on
+     */
+    public static boolean isPivotToggleActive() {
+        return ClientConfig.INSTANCE.toggleRotationPivot && pivotToggleActive;
+    }
+
+    /**
+     * Cancels any pending tap-toggle on the pivot modifier key (e.g. on screen open or focus loss).
+     */
+    public static void cancelPendingPivotTap() {
+        pivotKeyUsedAsChord = true;
+        pivotToggleHandledOnPress = false;
     }
 
     /**
