@@ -766,6 +766,8 @@ seedTrackFromWorld(RIGHT_TRACK, lastResolvedPair.right(), pose, nowNanos);
 LEFT_TRACK.reset();
 RIGHT_TRACK.reset();
 }
+} else {
+lastPivotWorldPos = null;
 }
 cachedSubLevelId = sessionKey;
 cachedAnchorCenterBlock = pivotBlock;

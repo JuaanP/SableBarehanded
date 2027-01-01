@@ -155,7 +155,7 @@ private static boolean pivotModeInitialized = false;
             return;
         }
         boolean isPivotDown = KeyBindings.PIVOT_KEY != null && KeyBindings.PIVOT_KEY.isDown();
-        boolean isCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isPivotDown;
+        boolean isCenter = ClientGrabSession.isEffectiveCenterPivot(isPivotDown);
         if (pivotModeInitialized && isCenter != lastEffectivePivotCenter) {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (mc != null && mc.player != null && !ClientConfig.INSTANCE.immersiveMode && ClientConfig.INSTANCE.showRotationModeMessage) {

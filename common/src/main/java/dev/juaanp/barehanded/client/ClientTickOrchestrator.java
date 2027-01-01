@@ -406,7 +406,7 @@ ClientInputTracker.grabToggleActive = false;
         if (!Double.isFinite(ClientInputTracker.pendingPitch)) ClientInputTracker.pendingPitch = 0.0;
         if (ClientGrabSession.isHoldingGrab && ServerConfig.INSTANCE.enableRotation
                 && (isRotateKeyDown || snapStateChanged || ClientInputTracker.pendingYaw != 0.0 || ClientInputTracker.pendingPitch != 0.0)) {
-            boolean useCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isAltDown;
+            boolean useCenter = ClientGrabSession.isEffectiveCenterPivot(isAltDown);
             float snapAngle = ClientInputTracker.getActiveSnapAngleDegrees();
             ClientGrabSession.recordRotateInput(Math.hypot(ClientInputTracker.pendingYaw, ClientInputTracker.pendingPitch));
             Services.NETWORK.sendRotateGrab(ClientInputTracker.pendingYaw, ClientInputTracker.pendingPitch, useCenter, snapAngle);

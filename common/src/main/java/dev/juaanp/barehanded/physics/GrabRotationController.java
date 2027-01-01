@@ -103,10 +103,12 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
         grab.snapYawAccum = 0.0;
         grab.snapPitchAccum = 0.0;
         grab.wasSnapRotating = false;
-        Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
-        grab.anchorGlobalOrigin.set(currentActualPivotPos);
-        if (!ServerConfig.INSTANCE.ignoreCollisionsRotationEverything) {
-            GrabPhysicsController.rebuildConstraint(grab);
+        if (!clientPrefersCenter && !grab.usingComConstraint) {
+            Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+            grab.anchorGlobalOrigin.set(currentActualPivotPos);
+            if (!ServerConfig.INSTANCE.ignoreCollisionsRotationEverything) {
+                GrabPhysicsController.rebuildConstraint(grab);
+            }
         }
     }
 

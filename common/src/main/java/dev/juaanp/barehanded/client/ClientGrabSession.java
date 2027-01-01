@@ -82,16 +82,53 @@ public static void syncFromServer(int entityId, double mass, UUID subLevelId, Ve
     Minecraft mc = Minecraft.getInstance();
     if (mc == null || mc.player == null || mc.level == null) return;
 
+    boolean sameActiveGrab = isHoldingGrab
+            && !isWaitingForGrabSync
+            && grabbedSubLevelId != null
+            && grabbedSubLevelId.equals(subLevelId);
     isHoldingGrab = true;
     isWaitingForGrabSync = false;
     waitingTicks = 0;
-    ClientInputTracker.awaitingInitialUseRelease = true;
     grabbedMass = Double.isFinite(mass) ? Math.max(0.0, mass) : 0.0;
     grabbedSubLevelId = subLevelId;
     ClientGrabSession.localGrabPivot = (localPivot != null && Double.isFinite(localPivot.x) && Double.isFinite(localPivot.y) && Double.isFinite(localPivot.z)) ? new Vector3d(localPivot) : null;
     grabRestDistance = Double.isFinite(distance) ? Math.max(0.0, distance) : 0.0;
-    currentTetherStrain = 0.0;
-    resetEffortTracking();
+    if (!sameActiveGrab) {
+        ClientInputTracker.awaitingInitialUseRelease = true;
+        currentTetherStrain = 0.0;
+        resetEffortTracking();
+    }
+}
+
+public static boolean isLargeGrabbedSubLevel() {
+    if (!isHoldingGrab || grabbedSubLevelId == null) return false;
+    Minecraft mc = Minecraft.getInstance();
+    if (mc == null || mc.level == null) return false;
+    SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
+    if (container == null) return false;
+    SubLevel subLevel = container.getSubLevel(grabbedSubLevelId);
+    if (subLevel == null || subLevel.isRemoved()) return false;
+    if (subLevel.getPlot() != null && subLevel.getPlot().getBoundingBox() != null) {
+        var b = subLevel.getPlot().getBoundingBox();
+        if (b.minX() <= b.maxX() && b.minY() <= b.maxY() && b.minZ() <= b.maxZ()) {
+            double dx = (b.maxX() - b.minX()) + 1.0;
+            double dy = (b.maxY() - b.minY()) + 1.0;
+            double dz = (b.maxZ() - b.minZ()) + 1.0;
+            return 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) >= 2.0;
+        }
+    }
+    var bb = subLevel.boundingBox();
+    if (bb != null) {
+        double dx = bb.maxX() - bb.minX();
+        double dy = bb.maxY() - bb.minY();
+        double dz = bb.maxZ() - bb.minZ();
+        return 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) >= 2.0;
+    }
+    return false;
+}
+
+public static boolean isEffectiveCenterPivot(boolean isAltDown) {
+    return (dev.juaanp.barehanded.config.ClientConfig.INSTANCE.rotateAroundCenter || isLargeGrabbedSubLevel()) ^ isAltDown;
 }
 
 public static void reset() {
@@ -124,6 +161,7 @@ public static void forceResetAndNotify() {
 public static net.minecraft.world.phys.Vec3 constrainGrabTetherInput(LocalPlayer player, net.minecraft.world.phys.Vec3 movementInput) {
 if (!isHoldingGrab || grabbedSubLevelId == null || player == null || movementInput == null) return movementInput;
 if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player.isSpectator()) return movementInput;
+if (KeyBindings.ROTATE_KEY != null && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY)) return movementInput;
 Minecraft mc = Minecraft.getInstance();
 if (mc == null || mc.level == null) return movementInput;
 SubLevelContainer container = SubLevelContainer.getContainer(mc.level);
@@ -209,14 +247,18 @@ public static void tickTetherStrain(Player player) {
         double currentDist = toPivot.length();
 
         if (ServerConfig.INSTANCE.enablePhysicalTether) {
-            double stretchBeyondRest = currentDist - grabRestDistance;
-            if (!Double.isFinite(stretchBeyondRest)) {
-                currentTetherStrain = 0.0;
-            } else if (stretchBeyondRest > ServerConfig.INSTANCE.armStretchTolerance) {
-                double activeStretch = stretchBeyondRest - ServerConfig.INSTANCE.armStretchTolerance;
-                currentTetherStrain = Mth.clamp(activeStretch / 2.0, 0.0, 1.0);
-            } else {
+            if (KeyBindings.ROTATE_KEY != null && ClientTickOrchestrator.isActionDown(KeyBindings.ROTATE_KEY)) {
                 currentTetherStrain *= 0.85;
+            } else {
+                double stretchBeyondRest = currentDist - grabRestDistance;
+                if (!Double.isFinite(stretchBeyondRest)) {
+                    currentTetherStrain = 0.0;
+                } else if (stretchBeyondRest > ServerConfig.INSTANCE.armStretchTolerance) {
+                    double activeStretch = stretchBeyondRest - ServerConfig.INSTANCE.armStretchTolerance;
+                    currentTetherStrain = Mth.clamp(activeStretch / 2.0, 0.0, 1.0);
+                } else {
+                    currentTetherStrain *= 0.85;
+                }
             }
         } else {
             currentTetherStrain = 0.0;

@@ -22,6 +22,13 @@ public final Vector3d localCenterOfMass;
 public boolean isRotating = false;
 public int rotationTicksLeft = 0;
 public boolean rotateAroundCenter = false;
+public boolean usingComConstraint = false;
+public float comDistance = 0.0f;
+public final Vector3d comAnchorOffset = new Vector3d();
+public int regripCooldownTicks = 0;
+public int rotationSettleTicks = 0;
+public int rotationOverlapGraceTicks = 0;
+public boolean isActivelyRotationSlewing = false;
 public double snapYawAccum = 0.0;
 public double snapPitchAccum = 0.0;
 public boolean wasSnapRotating = false;
@@ -272,6 +279,10 @@ vel.mul(30.0 / Math.sqrt(lenSq));
 }
 }
 return vel;
+}
+
+public boolean isRotationProtectionActive() {
+    return isRotating || isActivelyRotationSlewing || rotationSettleTicks > 0;
 }
 
 public static boolean hasSuperStrength(net.minecraft.world.entity.player.Player player) {

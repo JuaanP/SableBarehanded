@@ -62,7 +62,7 @@ cleanup(subLevelId);
 return false;
 }
 
-if (grab.isRotating || player.isShiftKeyDown() || player.containerMenu != player.inventoryMenu) {
+if (grab.isRotationProtectionActive() || player.isShiftKeyDown() || player.containerMenu != player.inventoryMenu) {
 previousPositions.put(subLevelId, new Vector3d(currentPosition));
 calculatedVelocities.remove(subLevelId);
 return false;

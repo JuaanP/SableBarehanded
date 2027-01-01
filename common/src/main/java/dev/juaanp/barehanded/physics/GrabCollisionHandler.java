@@ -95,7 +95,10 @@ return true;
 
  for (Map.Entry<UUID, ClientGhostState> entry : CLIENT_GHOST_STATES.entrySet()) {
      ClientGhostState state = entry.getValue();
-     if (state != null && subLevelId.equals(state.subLevelId)) {
+     if (state == null || state.subLevelId == null) {
+         continue;
+     }
+     if (subLevelId.equals(state.subLevelId)) {
          if (state.ignoreEverything) {
              return true;
          }
@@ -109,6 +112,17 @@ return true;
          } else if (state.ignoreEntities) {
              return true;
          }
+     } else if (state.isRotating && state.ignoreSelf && config.ignoreCollisionsRotationSelf && entity instanceof Player player) {
+         UUID grabberId = entry.getKey();
+         if (grabberId != null && grabberId.equals(player.getUUID())) {
+             dev.ryanhcode.sable.api.sublevel.SubLevelContainer container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(subLevel.getLevel());
+             if (container != null) {
+                 SubLevel grabbed = container.getSubLevel(state.subLevelId);
+                 if (isAttachedRotatingPart(subLevel, grabbed, player)) {
+                     return true;
+                 }
+             }
+         }
      }
  }
  return false;
@@ -117,9 +131,20 @@ return true;
 
 for (Map.Entry<UUID, GrabSession> entry : ServerGrabManager.getActiveGrabs().entrySet()) {
 GrabSession session = entry.getValue();
-if (session != null && subLevel.equals(session.subLevel)) {
+if (session == null || session.subLevel == null) {
+    continue;
+}
 UUID grabberId = entry.getKey();
-boolean isRotating = session.isRotating;
+boolean isRotating = session.isRotationProtectionActive();
+
+if (!subLevel.equals(session.subLevel)) {
+    if (isRotating && config.ignoreCollisionsRotationSelf && entity instanceof Player player
+            && grabberId != null && grabberId.equals(player.getUUID())
+            && isAttachedRotatingPart(subLevel, session.subLevel, player)) {
+        return true;
+    }
+    continue;
+}
 
      boolean ignoreEverything = isRotating
              ? config.ignoreCollisionsRotationEverything
@@ -153,10 +178,45 @@ boolean isRotating = session.isRotating;
              : config.ignoreCollisionsGrabEntities) {
          return true;
      }
- }
 
 }
 return false;
+}
+
+private static boolean isAttachedRotatingPart(SubLevel candidate, SubLevel grabbed, Player player) {
+    if (candidate == null || grabbed == null || player == null || candidate.equals(grabbed)) {
+        return false;
+    }
+    if (dev.ryanhcode.sable.Sable.HELPER != null
+            && candidate.equals(dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player))) {
+        return false;
+    }
+    dev.ryanhcode.sable.companion.math.BoundingBox3dc candBox = candidate.boundingBox();
+    dev.ryanhcode.sable.companion.math.BoundingBox3dc grabBox = grabbed.boundingBox();
+    if (candBox == null || grabBox == null) {
+        return false;
+    }
+    if (candBox.maxY() <= player.getY() + 0.15) {
+        return false;
+    }
+    boolean intersectsInflated = candBox.maxX() >= grabBox.minX() - 1.0
+            && candBox.minX() <= grabBox.maxX() + 1.0
+            && candBox.maxY() >= grabBox.minY() - 1.0
+            && candBox.minY() <= grabBox.maxY() + 1.0
+            && candBox.maxZ() >= grabBox.minZ() - 1.0
+            && candBox.minZ() <= grabBox.maxZ() + 1.0;
+    if (!intersectsInflated) {
+        return false;
+    }
+    double cdx = candBox.maxX() - candBox.minX();
+    double cdy = candBox.maxY() - candBox.minY();
+    double cdz = candBox.maxZ() - candBox.minZ();
+    double gdx = grabBox.maxX() - grabBox.minX();
+    double gdy = grabBox.maxY() - grabBox.minY();
+    double gdz = grabBox.maxZ() - grabBox.minZ();
+    double candDiagSq = cdx * cdx + cdy * cdy + cdz * cdz;
+    double grabDiagSq = gdx * gdx + gdy * gdy + gdz * gdz;
+    return Double.isFinite(candDiagSq) && Double.isFinite(grabDiagSq) && candDiagSq <= grabDiagSq * 1.25;
 }
 
 private static boolean isWithinSelfIgnoreDistance(SubLevel subLevel, Vector3d localPivot, Entity entity, double maxDistSq) {
@@ -191,10 +251,13 @@ private static final class ClientCollisionHelper {
 private static boolean shouldIgnoreLocalPlayerCollision(SubLevel subLevel, Entity entity, ServerConfig config) {
 if (entity instanceof net.minecraft.client.player.LocalPlayer
 && dev.juaanp.barehanded.client.ClientGrabSession.isHoldingGrab
-&& dev.juaanp.barehanded.client.ClientGrabSession.grabbedSubLevelId != null
-&& dev.juaanp.barehanded.client.ClientGrabSession.grabbedSubLevelId.equals(subLevel.getUniqueId())) {
-boolean isRotating = dev.juaanp.barehanded.client.KeyBindings.ROTATE_KEY != null
-&& dev.juaanp.barehanded.client.KeyBindings.ROTATE_KEY.isDown();
+&& dev.juaanp.barehanded.client.ClientGrabSession.grabbedSubLevelId != null) {
+UUID grabbedId = dev.juaanp.barehanded.client.ClientGrabSession.grabbedSubLevelId;
+ClientGhostState ghostState = CLIENT_GHOST_STATES.get(entity.getUUID());
+boolean isRotating = (dev.juaanp.barehanded.client.KeyBindings.ROTATE_KEY != null
+&& dev.juaanp.barehanded.client.KeyBindings.ROTATE_KEY.isDown())
+|| (ghostState != null && grabbedId.equals(ghostState.subLevelId) && ghostState.isRotating);
+if (grabbedId.equals(subLevel.getUniqueId())) {
 boolean ignoreEverything = isRotating
 ? config.ignoreCollisionsRotationEverything
 : config.ignoreCollisionsGrabEverything;
@@ -215,6 +278,16 @@ return true;
              entity,
              config.selfCollisionIgnoreDistanceSq
      );
+}
+if (isRotating && config.ignoreCollisionsRotationSelf && entity instanceof Player player && subLevel.getLevel() != null) {
+dev.ryanhcode.sable.api.sublevel.SubLevelContainer container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(subLevel.getLevel());
+if (container != null) {
+SubLevel grabbed = container.getSubLevel(grabbedId);
+if (isAttachedRotatingPart(subLevel, grabbed, player)) {
+return true;
+}
+}
+}
  }
  return false;
 

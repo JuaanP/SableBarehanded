@@ -18,6 +18,7 @@ if (grab.subLevel.getMassTracker() == null || grab.subLevel.logicalPose() == nul
 return;
 }
 if (!ServerConfig.INSTANCE.enablePhysicalTether || player.isCreative() || player.isSpectator()) return;
+if (grab.isRotationProtectionActive()) return;
 
 
 

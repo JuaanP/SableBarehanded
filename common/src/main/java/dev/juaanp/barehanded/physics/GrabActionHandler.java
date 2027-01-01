@@ -589,7 +589,7 @@ private static boolean isDependentBlock(ServerLevel level, BlockPos pos, BlockSt
     return !state.isCollisionShapeFullBlock(level, pos);
 }
 
-private static Vector3d computeBlockShapeCenter(Level level, BlockPos pos) {
+public static Vector3d computeBlockShapeCenter(Level level, BlockPos pos) {
     if (level != null) {
         BlockState state = level.getBlockState(pos);
         VoxelShape shape = state.getShape(level, pos);

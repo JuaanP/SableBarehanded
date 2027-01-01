@@ -10,12 +10,14 @@ public class ClientGhostState {
     public static final byte MASK_SELF = 2;
     public static final byte MASK_OTHERS = 4;
     public static final byte MASK_ENTITIES = 8;
+    public static final byte MASK_ROTATING = 16;
 
     public final UUID subLevelId;
     public final boolean ignoreEverything;
     public final boolean ignoreSelf;
     public final boolean ignoreOthers;
     public final boolean ignoreEntities;
+    public final boolean isRotating;
 
     /**
      * Constructs a ghost collision state from a sub-level ID and bitmask.
@@ -30,5 +32,6 @@ public class ClientGhostState {
         this.ignoreSelf = (mask & MASK_SELF) != 0;
         this.ignoreOthers = (mask & MASK_OTHERS) != 0;
         this.ignoreEntities = (mask & MASK_ENTITIES) != 0;
+        this.isRotating = (mask & MASK_ROTATING) != 0;
     }
 }

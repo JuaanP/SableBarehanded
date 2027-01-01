@@ -71,7 +71,7 @@ if (ServerConfig.INSTANCE.enableRotation) {
         }
     } else {
         boolean isKeyDown = KeyBindings.PIVOT_KEY != null && KeyBindings.PIVOT_KEY.isDown();
-        boolean isCenter = ClientConfig.INSTANCE.rotateAroundCenter ^ isKeyDown;
+        boolean isCenter = ClientGrabSession.isEffectiveCenterPivot(isKeyDown);
 
         if (ClientConfig.INSTANCE.showRotationPivotBox) {
             Component pivotTarget = Component.translatable(isCenter ? "hud.barehanded.pivot.center_of_mass" : "hud.barehanded.pivot.grab_point");

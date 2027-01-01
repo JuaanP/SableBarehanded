@@ -47,9 +47,10 @@ public static void rebuildConstraint(GrabSession grab) {
     if (grab.constraintHandle != null) {
         grab.constraintHandle.remove();
     }
+    Vector3d anchorLocal = grab.usingComConstraint ? grab.localCenterOfMass : grab.localPivot;
     grab.constraintHandle = grab.pipeline.addConstraint(
             null, grab.subLevel,
-            new FreeConstraintConfiguration(grab.anchorGlobalOrigin, grab.localPivot, grab.baseOrientation)
+            new FreeConstraintConfiguration(grab.anchorGlobalOrigin, anchorLocal, grab.baseOrientation)
     );
 }
 
@@ -183,7 +184,15 @@ actualMaxForce *= (1.0 + (lifters - 1) * ServerConfig.INSTANCE.cooperativeForceB
 }
 }
 
+    float prevDist = grab.distance;
     updateTargetDistance(player, grab, hasSuperStrength, strengthMultiplier);
+    if (grab.usingComConstraint && Math.abs(grab.distance - prevDist) > 1.0e-5f) {
+        grab.comDistance = (float) Mth.clamp(
+                grab.comDistance + (grab.distance - prevDist),
+                ServerConfig.INSTANCE.scrollMinDistance,
+                getMaxScrollDistance(player)
+        );
+    }
 
 Vector3d currentEyePos = JOMLConversion.toJOML(player.getEyePosition());
 Vector3d playerEyeDelta = new Vector3d();
@@ -250,6 +259,37 @@ boolean wasRotating = grab.isRotating;
 grab.isRotating = grab.rotationTicksLeft > 0;
 grab.rotationTicksLeft = Math.max(0, grab.rotationTicksLeft - 1);
 
+if (grab.snapLockedToGrid && grab.hasDesiredGridOrientation && grab.subLevel.logicalPose() != null && grab.subLevel.logicalPose().orientation() != null) {
+    org.joml.Quaterniondc curOrientForSlew = grab.subLevel.logicalPose().orientation();
+    double slewDot = Mth.clamp(Math.abs(curOrientForSlew.dot(grab.targetGlobalOrientation)), 0.0, 1.0);
+    double orientErrRad = 2.0 * Math.acos(slewDot);
+    grab.isActivelyRotationSlewing = orientErrRad > 0.05;
+} else {
+    grab.isActivelyRotationSlewing = false;
+}
+if (grab.isRotating || grab.isActivelyRotationSlewing) {
+    grab.rotationSettleTicks = 10;
+    grab.rotationOverlapGraceTicks = 0;
+} else if (grab.rotationSettleTicks > 0) {
+    boolean overlapping = false;
+    var subBox = grab.subLevel.boundingBox();
+    if (subBox != null) {
+        net.minecraft.world.phys.AABB playerBox = player.getBoundingBox().inflate(0.25);
+        overlapping = playerBox.maxX >= subBox.minX() && playerBox.minX <= subBox.maxX()
+                && playerBox.maxY >= subBox.minY() && playerBox.minY <= subBox.maxY()
+                && playerBox.maxZ >= subBox.minZ() && playerBox.minZ <= subBox.maxZ();
+    }
+    if (overlapping && grab.rotationOverlapGraceTicks < 40) {
+        grab.rotationOverlapGraceTicks++;
+        grab.rotationSettleTicks = Math.max(grab.rotationSettleTicks, 3);
+    } else {
+        grab.rotationSettleTicks--;
+        if (!overlapping) {
+            grab.rotationOverlapGraceTicks = 0;
+        }
+    }
+}
+
 
 
 if (grab.rotationSwooshCooldownTicks > 0) {
@@ -284,6 +324,19 @@ grab.smoothedAngularSpeed = 0.0;
 
 
     boolean isGhostEverything = grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationEverything : ServerConfig.INSTANCE.ignoreCollisionsGrabEverything;
+    boolean wasUsingComConstraint = grab.usingComConstraint;
+    boolean wantComConstraint = grab.isRotating && grab.rotateAroundCenter && !isGhostEverything;
+    if (wantComConstraint && !grab.usingComConstraint) {
+        enterComTurntableMode(player, grab);
+    } else if (!wantComConstraint && grab.usingComConstraint) {
+        exitComTurntableMode(player, grab, isGhostEverything);
+    } else if (grab.usingComConstraint) {
+        if (grab.regripCooldownTicks > 0) {
+            grab.regripCooldownTicks--;
+        } else {
+            tryDynamicFrontSurfaceRegrip(player, grab, false);
+        }
+    }
     double encumbranceForLock = hasSuperStrength ? 0.0 : dev.juaanp.barehanded.util.EncumbranceHelper.getEncumbranceRatio(mass, player);
 double sizeLockStart = 1.35 + (strengthBoostRatio * 1.4);
 double sizeLockFactor = 1.0 - Mth.clamp((grab.approxRadius - sizeLockStart) / 0.85, 0.0, 1.0);
@@ -323,7 +376,7 @@ boolean isCameraLocked = configCameraLocked && cameraLockAuthority > 0.05;
     }
 
     if (!grab.isRotating && wasRotating) {
-        if (grab.rotateAroundCenter) {
+        if (grab.rotateAroundCenter && !wasUsingComConstraint) {
             Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
             Vector3d originalCOM = new Vector3d(vectorToCOM).rotate(grab.baseOrientation);
             Vector3d targetCOM = new Vector3d(vectorToCOM).rotate(grab.targetGlobalOrientation);
@@ -335,8 +388,10 @@ boolean isCameraLocked = configCameraLocked && cameraLockAuthority > 0.05;
         grab.snapPitchAccum = 0.0;
         grab.wasSnapRotating = false;
 
-        Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
-        grab.anchorGlobalOrigin.set(currentActualPivotPos);
+        if (!wasUsingComConstraint) {
+            Vector3d currentActualPivotPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+            grab.anchorGlobalOrigin.set(currentActualPivotPos);
+        }
         if (grab.snapLockedToGrid) {
             grab.baseOrientation.set(grab.targetGlobalOrientation);
             grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
@@ -348,7 +403,7 @@ boolean isCameraLocked = configCameraLocked && cameraLockAuthority > 0.05;
             grab.syncRelativeOrientation(player, grab.baseOrientation);
         }
         lastPitchMap.put(playerId, player.getXRot());
-        if (grab.constraintHandle != null && !isGhostEverything) {
+        if (!wasUsingComConstraint && grab.constraintHandle != null && !isGhostEverything) {
             rebuildConstraint(grab);
         }
     }
@@ -402,7 +457,7 @@ grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
             relativeRot.set(grab.baseOrientation).invert().mul(grab.targetGlobalOrientation);
         } else if (grab.isRotating || isCameraLocked || grab.snapLockedToGrid) {
             if (relativeRot.angle() > 1.0E-3) {
-                if (grab.isRotating && grab.rotateAroundCenter) {
+                if (!grab.usingComConstraint && grab.isRotating && grab.rotateAroundCenter) {
                     Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
                     Vector3d originalCOM = new Vector3d(vectorToCOM).rotate(grab.baseOrientation);
                     Vector3d targetCOM = new Vector3d(vectorToCOM).rotate(grab.targetGlobalOrientation);
@@ -413,7 +468,7 @@ grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
                 relativeRot.identity();
             }
         } else if (relativeRot.angle() > ServerConfig.INSTANCE.rotationRebuildThreshold) {
-            if (grab.rotateAroundCenter) {
+            if (!grab.usingComConstraint && grab.rotateAroundCenter) {
                 Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
                 Vector3d originalCOM = new Vector3d(vectorToCOM).rotate(grab.baseOrientation);
                 Vector3d targetCOM = new Vector3d(vectorToCOM).rotate(grab.targetGlobalOrientation);
@@ -425,16 +480,34 @@ grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
         }
     }
 
-    Vector3d targetAnchor = new Vector3d(grab.smoothedTargetAnchor).add(grab.accumulatedPivotOffset);
-
-    if (grab.rotateAroundCenter) {
-        Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
-        Vector3d originalCOM = new Vector3d(vectorToCOM).rotate(grab.baseOrientation);
-        Vector3d targetCOM = new Vector3d(vectorToCOM).rotate(grab.targetGlobalOrientation);
-        targetAnchor.add(new Vector3d(originalCOM).sub(targetCOM));
+    if (!grab.isRotating && !grab.usingComConstraint && grab.accumulatedPivotOffset.lengthSquared() > 1.0e-6) {
+        grab.accumulatedPivotOffset.mul(0.90);
+        if (grab.accumulatedPivotOffset.lengthSquared() <= 1.0e-6) {
+            grab.accumulatedPivotOffset.zero();
+        }
     }
 
-    Vector3d currentActualGrabBlockPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+    Vector3d targetAnchor;
+    Vector3d currentActualGrabBlockPos;
+    Vector3d desiredTensionTarget;
+    if (grab.usingComConstraint) {
+        Vector3d comCamTarget = JOMLConversion.toJOML(player.getEyePosition().add(player.getLookAngle().scale(Math.max(ServerConfig.INSTANCE.minDistance, grab.comDistance))));
+        targetAnchor = new Vector3d(comCamTarget).add(grab.comAnchorOffset);
+        currentActualGrabBlockPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localCenterOfMass));
+        desiredTensionTarget = targetAnchor;
+    } else {
+        targetAnchor = new Vector3d(grab.smoothedTargetAnchor).add(grab.accumulatedPivotOffset);
+
+        if (grab.rotateAroundCenter) {
+            Vector3d vectorToCOM = new Vector3d(grab.localCenterOfMass).sub(grab.localPivot);
+            Vector3d originalCOM = new Vector3d(vectorToCOM).rotate(grab.baseOrientation);
+            Vector3d targetCOM = new Vector3d(vectorToCOM).rotate(grab.targetGlobalOrientation);
+            targetAnchor.add(new Vector3d(originalCOM).sub(targetCOM));
+        }
+
+        currentActualGrabBlockPos = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+        desiredTensionTarget = new Vector3d(currentCameraTarget).add(grab.accumulatedPivotOffset);
+    }
 
     if (ServerConfig.INSTANCE.preventPropSurfing) {
         Vector3dc com = grab.subLevel.getMassTracker().getCenterOfMass();
@@ -485,11 +558,12 @@ grab.syncRelativeOrientation(player, grab.targetGlobalOrientation);
 double eyeSusDistSq = ServerConfig.INSTANCE.grabProximityEyeSuspendDistance * ServerConfig.INSTANCE.grabProximityEyeSuspendDistance;
 double bodySusDistSq = ServerConfig.INSTANCE.grabProximityBodySuspendDistance * ServerConfig.INSTANCE.grabProximityBodySuspendDistance;
 
-    if (eyeDistSq < eyeSusDistSq || bodyDistSq < bodySusDistSq) {
+    if (!(grab.isRotationProtectionActive() && ServerConfig.INSTANCE.ignoreCollisionsRotationSelf)
+            && (eyeDistSq < eyeSusDistSq || bodyDistSq < bodySusDistSq)) {
         suspendPhysics = true;
     }
 
-    double tension = currentActualGrabBlockPos.distance(currentCameraTarget);
+    double tension = currentActualGrabBlockPos.distance(desiredTensionTarget);
     double suspendThresh = hasSuperStrength ? ServerConfig.INSTANCE.creativeTensionSuspendThreshold : ServerConfig.INSTANCE.tensionSuspendThreshold;
     double breakThresh = hasSuperStrength ? ServerConfig.INSTANCE.creativeTensionBreakThreshold : ServerConfig.INSTANCE.tensionBreakThreshold;
     if (!hasSuperStrength && strengthBoostRatio > 0.0) {
@@ -703,21 +777,29 @@ grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_X, localOffset.x, curr
 grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Y, localOffset.y, currentLinearStiffness, currentLinearDamping, true, maxForceY);
 grab.constraintHandle.setMotor(ConstraintJointAxis.LINEAR_Z, localOffset.z, currentLinearStiffness, currentLinearDamping, true, maxForceZ);
 if (grab.isRotating || grab.snapLockedToGrid || isCameraLocked) {
-            double angularStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.rotatingAngularStiffnessBase + (ServerConfig.INSTANCE.rotatingAngularStiffnessRange * rotStable));
-            double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((effectiveAngularForce - baseAngularForce) * rotStable)));
+            boolean isActivelyRotating = grab.isRotating || grab.snapLockedToGrid;
+            double activeRadiusLever = Mth.clamp(grab.approxRadius, 0.5, 4.0);
+            double activeTorqueCap = Math.max(ServerConfig.INSTANCE.minAngularForceForSmallObjects, leveragedMaxForce * activeRadiusLever * (1.0 + massCurve * ServerConfig.INSTANCE.heavyObjectMaxForceFactor));
+            double activeEffectiveAngular = hasSuperStrength ? Math.max(stableAngularForce, ServerConfig.INSTANCE.minAngularForceForSmallObjects) : Math.min(Math.max(stableAngularForce, ServerConfig.INSTANCE.minAngularForceForSmallObjects), activeTorqueCap);
+            double activeRotAuthority = hasSuperStrength ? 1.0 : Mth.lerp(rotStable, 0.72, 1.0);
+            double chosenRotAuthority = isActivelyRotating ? activeRotAuthority : rotStable;
+            double chosenEffectiveAngular = isActivelyRotating ? activeEffectiveAngular : effectiveAngularForce;
+            double chosenTorqueCap = isActivelyRotating ? activeTorqueCap : honestTorqueCap;
+            double angularStiffness = disableMotors ? 0.0 : baseStiffness * (ServerConfig.INSTANCE.rotatingAngularStiffnessBase + (ServerConfig.INSTANCE.rotatingAngularStiffnessRange * chosenRotAuthority));
+            double angularMaxForce = disableMotors ? 0.0 : (hasSuperStrength ? ServerConfig.INSTANCE.creativeMaxMotorForce : (baseAngularForce + ((chosenEffectiveAngular - baseAngularForce) * chosenRotAuthority)));
             double currentAngularDamping = disableMotors ? 0.0 : angularDamping;
-            if ((grab.isRotating || grab.snapLockedToGrid) && !disableMotors) {
+            if (isActivelyRotating && !disableMotors) {
                 double inertiaProxy = Math.max(1.0, (mass * grab.approxRadius * grab.approxRadius) / Math.max(1.0, leveragedMaxForce / ServerConfig.INSTANCE.physicsGravity));
                 double inertiaSqrt = Math.sqrt(inertiaProxy);
                 double logMass = Math.log1p(Math.max(0.0, mass));
-                currentAngularDamping *= Mth.clamp((0.35 + logMass * 0.25) * Mth.clamp(inertiaSqrt, 1.0, 2.2), 0.35, 2.5);
-                angularStiffness *= Mth.clamp((1.4 - logMass * 0.12) / Mth.clamp(inertiaSqrt, 1.0, 2.5), 0.4, 1.4);
+                currentAngularDamping *= Mth.clamp((0.35 + logMass * 0.25) * Mth.clamp(inertiaSqrt, 1.0, 2.2), 0.35, 1.8);
+                angularStiffness *= Mth.clamp((1.4 - logMass * 0.12) / Mth.clamp(inertiaSqrt, 1.0, 2.5), 0.65, 1.4);
             }
 
             if ((isCameraLocked || grab.snapLockedToGrid) && !disableMotors) {
 double lockBoost = (grab.snapLockedToGrid || hasSuperStrength) ? (hasSuperStrength ? 3.0 : 1.5) : Mth.lerp(cameraLockAuthority, 0.25, 1.5);
 angularStiffness *= lockBoost;
-angularMaxForce = hasSuperStrength ? angularMaxForce * 3.0 : Math.min(angularMaxForce * lockBoost, honestTorqueCap * Math.max(1.0, lockBoost));
+angularMaxForce = hasSuperStrength ? angularMaxForce * 3.0 : Math.min(angularMaxForce * lockBoost, chosenTorqueCap * Math.max(1.0, lockBoost));
 }
 
             for (ConstraintJointAxis angularAxis : ConstraintJointAxis.ANGULAR) {
@@ -819,12 +901,250 @@ private static void updateTargetDistance(Player player, GrabSession grab, boolea
     }
 }
 
+private static void enterComTurntableMode(Player player, GrabSession grab) {
+    if (player == null || grab == null || grab.subLevel == null || grab.subLevel.isRemoved() || grab.subLevel.logicalPose() == null) {
+        return;
+    }
+    Vector3d currentComWorld = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localCenterOfMass));
+    if (!currentComWorld.isFinite()) {
+        return;
+    }
+    Vec3 eyePos = player.getEyePosition();
+    double comDist = Mth.clamp(
+            eyePos.distanceTo(new Vec3(currentComWorld.x, currentComWorld.y, currentComWorld.z)),
+            ServerConfig.INSTANCE.scrollMinDistance,
+            getMaxScrollDistance(player)
+    );
+    Vector3d comCamTarget = JOMLConversion.toJOML(eyePos.add(player.getLookAngle().scale(Math.max(ServerConfig.INSTANCE.minDistance, comDist))));
+    grab.comDistance = (float) comDist;
+    grab.comAnchorOffset.set(currentComWorld).sub(comCamTarget);
+    grab.anchorGlobalOrigin.set(currentComWorld);
+    grab.baseOrientation.set(grab.targetGlobalOrientation);
+    grab.usingComConstraint = true;
+    grab.regripCooldownTicks = 2;
+    rebuildConstraint(grab);
+}
+
+private static void exitComTurntableMode(Player player, GrabSession grab, boolean isGhostEverything) {
+    if (grab == null) {
+        return;
+    }
+    if (player != null && grab.subLevel != null && !grab.subLevel.isRemoved()) {
+        tryDynamicFrontSurfaceRegrip(player, grab, true);
+        if (grab.subLevel.logicalPose() != null) {
+            Vector3d newPivotWorld = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+            if (newPivotWorld.isFinite()) {
+                Vec3 eyePos = player.getEyePosition();
+                double newDist = Mth.clamp(
+                        eyePos.distanceTo(new Vec3(newPivotWorld.x, newPivotWorld.y, newPivotWorld.z)),
+                        ServerConfig.INSTANCE.scrollMinDistance,
+                        getMaxScrollDistance(player)
+                );
+                Vector3d newCamTarget = JOMLConversion.toJOML(eyePos.add(player.getLookAngle().scale(Math.max(ServerConfig.INSTANCE.minDistance, newDist))));
+                grab.distance = (float) newDist;
+                grab.targetDistance = (float) newDist;
+                grab.smoothedTargetAnchor.set(newCamTarget);
+                grab.accumulatedPivotOffset.set(newPivotWorld).sub(newCamTarget);
+                grab.anchorGlobalOrigin.set(newPivotWorld);
+            }
+        }
+    }
+    grab.usingComConstraint = false;
+    if (!isGhostEverything && grab.subLevel != null && !grab.subLevel.isRemoved() && grab.subLevel.logicalPose() != null) {
+        grab.baseOrientation.set((grab.snapLockedToGrid || grab.isRotating)
+                ? grab.targetGlobalOrientation
+                : grab.subLevel.logicalPose().orientation());
+        rebuildConstraint(grab);
+    }
+    if (player != null && grab.subLevel != null && !grab.subLevel.isRemoved()) {
+        syncGrabPivotToClient(player, grab);
+    }
+}
+
+private static double scoreFrontSurfaceCandidate(Vector3d point, Vector3d localEye, Vector3d localLook, Vector3d localCom) {
+    double dx = point.x - localEye.x;
+    double dy = point.y - localEye.y;
+    double dz = point.z - localEye.z;
+    double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    double along = dx * localLook.x + dy * localLook.y + dz * localLook.z;
+    double px = dx - localLook.x * along;
+    double py = dy - localLook.y * along;
+    double pz = dz - localLook.z * along;
+    double perp = Math.sqrt(px * px + py * py + pz * pz);
+    double depthBehindCom = (point.x - localCom.x) * localLook.x
+            + (point.y - localCom.y) * localLook.y
+            + (point.z - localCom.z) * localLook.z;
+    double score = dist + 0.55 * perp + Math.max(0.0, depthBehindCom) * 0.85;
+    if (along < 0.25) {
+        score += (0.25 - along) * 4.0;
+    }
+    return score;
+}
+
+private static boolean hasExposedFace(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+    if (!state.isCollisionShapeFullBlock(level, pos)) {
+        return true;
+    }
+    net.minecraft.core.BlockPos.MutableBlockPos neighbor = new net.minecraft.core.BlockPos.MutableBlockPos();
+    for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+        neighbor.setWithOffset(pos, dir);
+        net.minecraft.world.level.block.state.BlockState ns = level.getBlockState(neighbor);
+        if (ns.isAir() || !ns.isCollisionShapeFullBlock(level, neighbor)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+private static void tryDynamicFrontSurfaceRegrip(Player player, GrabSession grab, boolean forceFinal) {
+    if (player == null || grab == null || grab.subLevel == null || grab.subLevel.isRemoved()) {
+        return;
+    }
+    var pose = grab.subLevel.logicalPose();
+    var plot = grab.subLevel.getPlot();
+    net.minecraft.server.level.ServerLevel subWorld = grab.subLevel.getLevel();
+    if (pose == null || pose.orientation() == null || plot == null || subWorld == null) {
+        return;
+    }
+    Vec3 invEye = pose.transformPositionInverse(player.getEyePosition());
+    if (invEye == null || !Double.isFinite(invEye.x) || !Double.isFinite(invEye.y) || !Double.isFinite(invEye.z)) {
+        return;
+    }
+    Vector3d localEye = new Vector3d(invEye.x, invEye.y, invEye.z);
+    Vec3 lookVec = player.getLookAngle();
+    Vector3d localLook = new Vector3d(lookVec.x, lookVec.y, lookVec.z);
+    new Quaterniond(pose.orientation()).invert().transform(localLook);
+    double lookLenSq = localLook.lengthSquared();
+    if (!Double.isFinite(lookLenSq) || lookLenSq < 1.0e-8) {
+        return;
+    }
+    localLook.div(Math.sqrt(lookLenSq));
+    Vector3d localCom = grab.localCenterOfMass;
+
+    net.minecraft.core.BlockPos currentBlockPos = net.minecraft.core.BlockPos.containing(grab.localPivot.x, grab.localPivot.y, grab.localPivot.z);
+    boolean currentAir = subWorld.getBlockState(currentBlockPos).isAir();
+    double currentScore = currentAir ? Double.POSITIVE_INFINITY : scoreFrontSurfaceCandidate(grab.localPivot, localEye, localLook, localCom);
+    double currentDepthBehindCom = (grab.localPivot.x - localCom.x) * localLook.x
+            + (grab.localPivot.y - localCom.y) * localLook.y
+            + (grab.localPivot.z - localCom.z) * localLook.z;
+    boolean currentBehindCom = currentDepthBehindCom > 0.20;
+
+    java.util.List<dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder> sortedChunks = new java.util.ArrayList<>();
+    for (dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder chunk : plot.getLoadedChunks()) {
+        if (chunk != null && chunk.getBoundingBox() != null) {
+            sortedChunks.add(chunk);
+        }
+    }
+    if (sortedChunks.isEmpty()) {
+        return;
+    }
+    sortedChunks.sort(java.util.Comparator.comparingDouble(chunk -> {
+        var b = chunk.getBoundingBox();
+        int bx = chunk.getPos().getMinBlockX();
+        int bz = chunk.getPos().getMinBlockZ();
+        double cx = Mth.clamp(localEye.x, bx + b.minX(), bx + b.maxX() + 1.0);
+        double cy = Mth.clamp(localEye.y, b.minY(), b.maxY() + 1.0);
+        double cz = Mth.clamp(localEye.z, bz + b.minZ(), bz + b.maxZ() + 1.0);
+        double dx = cx - localEye.x;
+        double dy = cy - localEye.y;
+        double dz = cz - localEye.z;
+        return dx * dx + dy * dy + dz * dz;
+    }));
+
+    net.minecraft.core.BlockPos bestBlockPos = null;
+    double bestScore = Double.POSITIVE_INFINITY;
+    net.minecraft.core.BlockPos.MutableBlockPos cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+    Vector3d candPoint = new Vector3d();
+    int visited = 0;
+
+    outerLoop:
+    for (dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder chunk : sortedChunks) {
+        var b = chunk.getBoundingBox();
+        if (b == null || b.minX() > b.maxX() || b.minY() > b.maxY() || b.minZ() > b.maxZ()) {
+            continue;
+        }
+        int bx = chunk.getPos().getMinBlockX();
+        int bz = chunk.getPos().getMinBlockZ();
+        double cx = Mth.clamp(localEye.x, bx + b.minX(), bx + b.maxX() + 1.0);
+        double cy = Mth.clamp(localEye.y, b.minY(), b.maxY() + 1.0);
+        double cz = Mth.clamp(localEye.z, bz + b.minZ(), bz + b.maxZ() + 1.0);
+        double chunkMinDist = Math.sqrt((cx - localEye.x) * (cx - localEye.x) + (cy - localEye.y) * (cy - localEye.y) + (cz - localEye.z) * (cz - localEye.z));
+        if (chunkMinDist >= bestScore) {
+            continue;
+        }
+        for (int x = b.minX(); x <= b.maxX(); x++) {
+            for (int y = b.minY(); y <= b.maxY(); y++) {
+                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+                    if (++visited > 2048) {
+                        break outerLoop;
+                    }
+                    cursor.set(bx + x, y, bz + z);
+                    net.minecraft.world.level.block.state.BlockState state = subWorld.getBlockState(cursor);
+                    if (state.isAir() || !hasExposedFace(subWorld, cursor, state)) {
+                        continue;
+                    }
+                    candPoint.set(cursor.getX() + 0.5, cursor.getY() + 0.5, cursor.getZ() + 0.5);
+                    double score = scoreFrontSurfaceCandidate(candPoint, localEye, localLook, localCom);
+                    if (score < bestScore) {
+                        bestScore = score;
+                        bestBlockPos = cursor.immutable();
+                    }
+                }
+            }
+        }
+    }
+
+    if (bestBlockPos == null) {
+        return;
+    }
+    if (bestBlockPos.equals(currentBlockPos)) {
+        grab.regripCooldownTicks = 5;
+        return;
+    }
+    boolean shouldSwitch = forceFinal
+            ? (currentScore - bestScore > 0.25 || currentBehindCom)
+            : (currentScore - bestScore > 0.40 || (currentBehindCom && currentScore - bestScore > 0.15));
+    if (shouldSwitch) {
+        Vector3d newPivot = GrabActionHandler.computeBlockShapeCenter(subWorld, bestBlockPos);
+        if (newPivot.isFinite()) {
+            grab.localPivot.set(newPivot);
+            grab.regripCooldownTicks = 5;
+            syncGrabPivotToClient(player, grab);
+        }
+    } else {
+        grab.regripCooldownTicks = 5;
+    }
+}
+
+private static void syncGrabPivotToClient(Player player, GrabSession grab) {
+    if (player == null || grab == null || grab.subLevel == null || grab.subLevel.isRemoved() || grab.subLevel.logicalPose() == null) {
+        return;
+    }
+    double rawMass = grab.subLevel.getMassTracker() != null ? grab.subLevel.getMassTracker().getMass() : 0.0;
+    double syncedMass = rawMass;
+    if (ServerConfig.INSTANCE.enableCooperativeLifting) {
+        int lifters = ServerGrabManager.getLifterCount(grab.subLevel.getUniqueId());
+        if (lifters > 1) {
+            double coopDivisor = 1.0 + (lifters - 1) * (1.0 + ServerConfig.INSTANCE.cooperativeForceBonusPerExtraPlayer);
+            syncedMass = rawMass / Math.max(1.0, coopDivisor);
+        }
+    }
+    Vector3d pivotWorld = grab.subLevel.logicalPose().transformPosition(new Vector3d(grab.localPivot));
+    double syncDist = Math.max(
+            ServerConfig.INSTANCE.scrollMinDistance,
+            player.getEyePosition().distanceTo(new Vec3(pivotWorld.x, pivotWorld.y, pivotWorld.z))
+    );
+    Services.NETWORK.sendSyncGrabState(player, syncedMass, grab.subLevel.getUniqueId(), grab.localPivot, syncDist);
+}
+
 private static void syncGhostState(UUID playerId, GrabSession grab, boolean isGhostEverything) {
+    boolean rotationMode = grab.isRotationProtectionActive();
     byte currentMask = 0;
-    if (isGhostEverything) currentMask |= 1;
-    if (grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationSelf : ServerConfig.INSTANCE.ignoreCollisionsGrabSelf) currentMask |= 2;
-    if (grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationOtherPlayers : ServerConfig.INSTANCE.ignoreCollisionsGrabOtherPlayers) currentMask |= 4;
-    if (grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationEntities : ServerConfig.INSTANCE.ignoreCollisionsGrabEntities) currentMask |= 8;
+    if (isGhostEverything) currentMask |= ClientGhostState.MASK_EVERYTHING;
+    if (rotationMode ? ServerConfig.INSTANCE.ignoreCollisionsRotationSelf : ServerConfig.INSTANCE.ignoreCollisionsGrabSelf) currentMask |= ClientGhostState.MASK_SELF;
+    if (rotationMode ? ServerConfig.INSTANCE.ignoreCollisionsRotationOtherPlayers : ServerConfig.INSTANCE.ignoreCollisionsGrabOtherPlayers) currentMask |= ClientGhostState.MASK_OTHERS;
+    if (rotationMode ? ServerConfig.INSTANCE.ignoreCollisionsRotationEntities : ServerConfig.INSTANCE.ignoreCollisionsGrabEntities) currentMask |= ClientGhostState.MASK_ENTITIES;
+    if (rotationMode) currentMask |= ClientGhostState.MASK_ROTATING;
 
     if (!grab.hasSyncedGhostState || grab.lastCollisionMask != currentMask) {
         grab.lastCollisionMask = currentMask;
