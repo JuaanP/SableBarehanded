@@ -24,7 +24,7 @@ All notable changes to this project will be documented in this file.
 - **Land-Claim Protection:** Checks vanilla world border, spawn protection, mayInteract, and optional FTB Chunks, Flan, and Cadmus claims before assembling (enableLandClaimProtection).
 - **Entity Attributes:** Registered barehanded:grab_strength, barehanded:grab_reach, and barehanded:max_disassemble_blocks on players via MixinPlayer.createAttributes.
 - **Admin & Utility Commands:** Added /barehanded reload, /barehanded drop <targets>, /barehanded superstrength <targets> [enabled], and /barehanded inspect [target].
-- **Quick Config Presets:** Added VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, and SMP_SAFE presets at the top of Server Settings, with automatic config migrations for barehanded-server.json (v22 -> v23) and barehanded-client.json (v13 -> v14).
+- **Quick Config Presets:** Added VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, and SMP_SAFE presets at the top of Server Settings, with automatic config migrations for barehanded-server.json (v22 -> v24) and barehanded-client.json (v13 -> v14).
 - **Material-Aware Audio, Sticky Blocks & Fluid Splashes:** Samples held block SoundType with randomized pitch, volume, and sound-event variation for grab, set-down, and slam cues with restrained dust bursts; plays subtle, varied rattle cues when jolting non-empty chests, barrels, or shulker boxes; makes slime and honey blocks stick to your hands on throw attempts with squelch audio and particles; and triggers water splash or lava sizzle audio, particles, and underwater drag.
 - **Fragile Block Shattering on Hard Throws:** High-speed thrown impacts can shatter glass, glass panes, ice, decorated pots, and flower pots with loud shatter audio and full break particle bursts, and slamming decorated or flower pots also shatters them so Q keybind disassembly is required to set them down safely (enableFragileThrowShatter).
 - **Carryable Ambient Particles & Fatigue Cues:** Carried lit campfires, torches, soul torches/lanterns, candles, furnaces, and crying obsidian emit trailing particles; carrying near max capacity adds weighty walk bob and subtle low-hunger effort cues.
@@ -35,6 +35,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - **Expanded Fast-Lifting:** Barrels (vanilla and modded c:barrels), beehives, bee nests, shulker boxes, jukeboxes, flower pots, lanterns, cakes, pumpkins, melons, TNT, hay bales, composters, note blocks, slime blocks, and honey blocks now fast-lift just like chests instead of requiring full break-time charging.
 - **Walking Carry Feel:** Held objects now stay at a steady distance while walking without lunging on small steps or jumps.
+- **Strength Potion Heavy-Lifting Rebalance:** Raised default `strengthLevelMultiplier` from `1.5` to `7.0` (with preset tuning and v23 -> v24 auto-migration) and scaled spring stiffness/damping, tension limits, size-lock range, and manual rotation damping with Strength (while dampening Strength's world-block pull speed boost), letting Strength I/II lift small-to-medium vehicles without altering baseline grabs.
 
 ### Fixed
 - **First-Person Hand Darkening:** Fixed first-person hands turning pitch black when carrying or pressing against solid blocks while preserving cave, night, and shader lighting.

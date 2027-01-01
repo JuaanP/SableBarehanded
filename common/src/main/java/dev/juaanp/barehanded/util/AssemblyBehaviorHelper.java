@@ -299,7 +299,10 @@ net.minecraft.world.effect.MobEffectInstance fatigue = player.getEffect(net.mine
 if (fatigue != null) {
 speedMulti *= Math.max(0.25, 1.0 - ((Math.max(0, fatigue.getAmplifier()) + 1) * 0.20));
 }
-double scaled = (totalTicks / strengthMulti) / speedMulti;
+double assemblyStrengthMulti = strengthMulti > 1.0
+        ? (1.0 + Math.sqrt(strengthMulti - 1.0))
+        : strengthMulti;
+double scaled = (totalTicks / assemblyStrengthMulti) / speedMulti;
     int result = (!Double.isFinite(scaled) || scaled >= Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(1L, Math.round(scaled));
 
     if (blocks.size() == 1 && dev.juaanp.barehanded.compat.TreeModCompatHelper.isLogBlock(level.getBlockState(blocks.get(0)))) {

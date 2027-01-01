@@ -14,6 +14,7 @@ public void applyTo(ServerConfig cfg) {
     switch (this) {
         case VANILLA_BALANCED -> {
             cfg.maxForce = 90.0;
+            cfg.strengthLevelMultiplier = 7.0;
             cfg.enableEncumbrance = true;
             cfg.enableExhaustion = true;
             cfg.enablePhysicalTether = true;
@@ -35,6 +36,7 @@ public void applyTo(ServerConfig cfg) {
         }
         case REALISTIC_HEAVY -> {
             cfg.maxForce = 65.0;
+            cfg.strengthLevelMultiplier = 4.5;
             cfg.enableEncumbrance = true;
             cfg.weightPenaltyMultiplier = 0.55;
             cfg.maxMovementPenalty = 0.90;
@@ -55,6 +57,7 @@ public void applyTo(ServerConfig cfg) {
         }
         case SANDBOX_FUN -> {
             cfg.maxForce = 280.0;
+            cfg.strengthLevelMultiplier = 10.0;
             cfg.enableEncumbrance = false;
             cfg.enableExhaustion = false;
             cfg.enablePhysicalTether = false;
@@ -73,6 +76,7 @@ public void applyTo(ServerConfig cfg) {
         }
         case SMP_SAFE -> {
             cfg.maxForce = 85.0;
+            cfg.strengthLevelMultiplier = 5.5;
             cfg.enableEncumbrance = true;
             cfg.enableExhaustion = true;
             cfg.enablePhysicalTether = true;

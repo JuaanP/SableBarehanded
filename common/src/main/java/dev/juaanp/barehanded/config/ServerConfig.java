@@ -19,7 +19,7 @@ private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 private static final File FILE = Paths.get("config", Constants.MOD_ID + "-server.json").toFile();
 
 
-public static final int CONFIG_VERSION = 23;
+public static final int CONFIG_VERSION = 24;
 
 public int configVersion = CONFIG_VERSION;
 
@@ -29,7 +29,7 @@ public double grabReachBonus = 0.0;
 public double grabStabilization = 0.05;
 public boolean creativeSuperStrength = true;
 public boolean spectatorSuperStrength = true;
-public double strengthLevelMultiplier = 1.5;
+public double strengthLevelMultiplier = 7.0;
 public boolean enableHealthHungerStrengthScaling = false;
 public double minHealthHungerStrengthFactor = 0.25;
 
@@ -255,7 +255,7 @@ public void sanitize() {
     minDistance = sanitizeDouble(minDistance, 1.5, 0.1, 1024.0);
     grabReachBonus = sanitizeDouble(grabReachBonus, 0.0, 0.0, 1024.0);
     grabStabilization = sanitizeDouble(grabStabilization, 0.05, 0.0, 1.0);
-    strengthLevelMultiplier = sanitizeDouble(strengthLevelMultiplier, 1.5, 0.0, 100.0);
+    strengthLevelMultiplier = sanitizeDouble(strengthLevelMultiplier, 7.0, 0.0, 100.0);
     minHealthHungerStrengthFactor = sanitizeDouble(minHealthHungerStrengthFactor, 0.25, 0.05, 1.0);
 
     if (surfMechanicalBlocks == null) {
@@ -437,7 +437,7 @@ public static void load() {
                     loaded.treeAssemblyMode = TreeAssemblyMode.AUTO;
                 }
 if (loaded.configVersion < CONFIG_VERSION) {
-if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20 || loaded.configVersion == 21 || loaded.configVersion == 22) {
+if (loaded.configVersion == 13 || loaded.configVersion == 14 || loaded.configVersion == 15 || loaded.configVersion == 16 || loaded.configVersion == 17 || loaded.configVersion == 18 || loaded.configVersion == 19 || loaded.configVersion == 20 || loaded.configVersion == 21 || loaded.configVersion == 22 || loaded.configVersion == 23) {
 int oldVersion = loaded.configVersion;
 if (oldVersion == 13) {
 loaded.enableHealthHungerStrengthScaling = false;
@@ -541,6 +541,11 @@ loaded.throwDamageMax = 14.0;
 loaded.throwDamageWindowTicks = 60;
 loaded.shoveImpulseMultiplier = 1.0;
 loaded.enableTactileAudioAndParticles = true;
+}
+if (oldVersion <= 23) {
+if (Math.abs(loaded.strengthLevelMultiplier - 1.5) < 1e-6) {
+loaded.strengthLevelMultiplier = 7.0;
+}
 }
 loaded.configVersion = CONFIG_VERSION;
 loaded.sanitize();

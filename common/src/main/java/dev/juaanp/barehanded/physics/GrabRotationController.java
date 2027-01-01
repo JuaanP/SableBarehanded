@@ -115,7 +115,9 @@ public static void applyRotation(Player player, double yaw, double pitch, boolea
     boolean hasSuperStrength = GrabSession.hasSuperStrength(player);
     double mass = grab.subLevel.getMassTracker().getMass();
     double inertiaRadiusSq = Math.max(0.75, grab.approxRadius * grab.approxRadius);
-    double massFactor = hasSuperStrength ? 1.0 : Math.max(0.12, 1.0 / (1.0 + mass * inertiaRadiusSq * ServerConfig.INSTANCE.rotationMassDampingFactor));
+    double rotStrength = Math.max(1.0, dev.juaanp.barehanded.util.EncumbranceHelper.getStrengthMultiplier(player));
+    double effectiveRotMass = mass / rotStrength;
+    double massFactor = hasSuperStrength ? 1.0 : Math.max(0.12, 1.0 / (1.0 + effectiveRotMass * inertiaRadiusSq * ServerConfig.INSTANCE.rotationMassDampingFactor));
 
     double yawDelta = yaw * massFactor;
     double pitchDelta = pitch * massFactor;

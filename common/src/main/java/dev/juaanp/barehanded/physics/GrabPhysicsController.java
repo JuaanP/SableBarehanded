@@ -172,6 +172,9 @@ return;
     boolean hasSuperStrength = GrabSession.hasSuperStrength(player);
 
     double strengthMultiplier = calculateStrengthMultiplier(player);
+    double strengthBoostRatio = (!hasSuperStrength && strengthMultiplier > 1.0)
+            ? Mth.clamp((strengthMultiplier - 1.0) / 14.0, 0.0, 1.5)
+            : 0.0;
     double actualMaxForce = ServerConfig.INSTANCE.maxForce * strengthMultiplier;
 if (ServerConfig.INSTANCE.enableCooperativeLifting && grab.subLevel != null) {
 int lifters = ServerGrabManager.getLifterCount(grab.subLevel.getUniqueId());
@@ -282,7 +285,8 @@ grab.smoothedAngularSpeed = 0.0;
 
     boolean isGhostEverything = grab.isRotating ? ServerConfig.INSTANCE.ignoreCollisionsRotationEverything : ServerConfig.INSTANCE.ignoreCollisionsGrabEverything;
     double encumbranceForLock = hasSuperStrength ? 0.0 : dev.juaanp.barehanded.util.EncumbranceHelper.getEncumbranceRatio(mass, player);
-double sizeLockFactor = 1.0 - Mth.clamp((grab.approxRadius - 1.35) / 0.85, 0.0, 1.0);
+double sizeLockStart = 1.35 + (strengthBoostRatio * 1.4);
+double sizeLockFactor = 1.0 - Mth.clamp((grab.approxRadius - sizeLockStart) / 0.85, 0.0, 1.0);
 double weightLockFactor = 1.0 - Mth.clamp((encumbranceForLock - 0.45) / 0.35, 0.0, 1.0);
 double cameraLockAuthority = hasSuperStrength ? 1.0 : (sizeLockFactor * weightLockFactor);
 boolean configCameraLocked = ServerConfig.INSTANCE.cameraLockedRotationX || ServerConfig.INSTANCE.cameraLockedRotationY;
@@ -488,6 +492,10 @@ double bodySusDistSq = ServerConfig.INSTANCE.grabProximityBodySuspendDistance * 
     double tension = currentActualGrabBlockPos.distance(currentCameraTarget);
     double suspendThresh = hasSuperStrength ? ServerConfig.INSTANCE.creativeTensionSuspendThreshold : ServerConfig.INSTANCE.tensionSuspendThreshold;
     double breakThresh = hasSuperStrength ? ServerConfig.INSTANCE.creativeTensionBreakThreshold : ServerConfig.INSTANCE.tensionBreakThreshold;
+    if (!hasSuperStrength && strengthBoostRatio > 0.0) {
+        suspendThresh += strengthBoostRatio * 3.5;
+        breakThresh = Math.max(breakThresh + strengthBoostRatio * 4.0, suspendThresh + 1.5);
+    }
 
     GrabTetherSystem.applyPhysicalTether(player, grab, tension, actualMaxForce);
 
@@ -530,9 +538,12 @@ double playerSpeed = pVel.length();
         double speedMultiplier = 1.0 + (effectiveSpeed * ServerConfig.INSTANCE.speedStiffnessMultiplierFactor);
         speedMultiplier = Math.min(speedMultiplier, ServerConfig.INSTANCE.maxSpeedStiffnessMultiplier);
 
-        double baseStiffness = hasSuperStrength ? ServerConfig.INSTANCE.stiffness * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.stiffness;
-        double linearDamping = hasSuperStrength ? ServerConfig.INSTANCE.damping * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.damping;
-        double angularDamping = hasSuperStrength ? ServerConfig.INSTANCE.angularDamping * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.angularDamping;
+        double strengthSpringScale = (!hasSuperStrength && strengthMultiplier > 1.0)
+                ? Mth.clamp(1.0 + (strengthMultiplier - 1.0) * 0.45, 1.0, ServerConfig.INSTANCE.creativeStrengthMultiplier)
+                : 1.0;
+        double baseStiffness = hasSuperStrength ? ServerConfig.INSTANCE.stiffness * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.stiffness * strengthSpringScale;
+        double linearDamping = hasSuperStrength ? ServerConfig.INSTANCE.damping * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.damping * strengthSpringScale;
+        double angularDamping = hasSuperStrength ? ServerConfig.INSTANCE.angularDamping * ServerConfig.INSTANCE.creativeStrengthMultiplier : ServerConfig.INSTANCE.angularDamping * strengthSpringScale;
 
         double minCarryDist = Math.max(ServerConfig.INSTANCE.scrollMinDistance, ServerConfig.INSTANCE.minDistance);
         double maxCarryDist = Math.max(minCarryDist + 0.5, getGrabReach(player));
