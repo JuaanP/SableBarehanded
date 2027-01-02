@@ -2,47 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.0.0] - 2026-12-28
+## [2.0.0] - 2027-01-01
 
-> **Highlights**
-> - **Immersive Hand Grabbing:** New default two-handed dynamic hand animation system where your hands track held objects, pull back to charge throws, shake under heavy loads, and physically interact with levers, cranks, and buttons.
-> - **Ghost Block Disassembly Preview:** Optional real-time translucent ghost preview of the actual grabbed block(s) at the exact snapped position and cardinal rotation where they will place (green when valid, red when blocked or misaligned).
-> - **Chargeable Throw (Z), Cooperative Lifting & Kinetic Damage:** Hold Z to charge throws scaled by weight, energy, and hunger, lift heavy sub-levels together with other players, and deal configurable mass/velocity impact damage.
-> - **SMP Protection, Entity Attributes, Commands & Presets:** Land-claim checks (FTB Chunks, Flan, Cadmus, spawn/border), barehanded:grab_strength / barehanded:grab_reach / barehanded:max_disassemble_blocks, /barehanded commands, and one-click Quick Presets.
-> - **Smoother Carrying & Lighting:** Eliminated held-object lag while walking, fixed first-person hands turning pitch black near solid blocks, and made barrels fast-lift like chests.
+### Animations & Visuals
+- **Immersive Hand Animations:** New default procedural two-handed grab animations that track surfaces, adjust naturally during rotation, strain under heavy loads, wind up throws, and interact with levers, buttons, and cranks. Added a Legacy Hand Animations toggle.
+- **Ghost Disassembly Preview:** Optional translucent preview showing where grabbed blocks will snap into the world (OFF by default).
+- **Smooth Dynamic FOV:** Smoother FOV transitions while grabbing, plus a `dynamicFovStrength` slider (`0-200%`).
+- **Particles & Trails:** Added synced seam particles while pulling blocks and trailing particles for carried light sources (torches, lanterns, campfires, candles, furnaces, crying obsidian).
 
-### Added
-- **Immersive Hands:** Dynamic first-person and third-person two-handed grab animations are now the default, featuring surface-contact tracking, action impulses (throws, slams, disassembling, distance scrolling), and fine-tuning options under Client > Immersive Hands.
-- **Diegetic Hand Animations (Throw Charge & Heavy Strain):** Holding Z visually pulls both hands back with building tension tremor and thrusts them forward proportionally on release. Carrying heavy loads or high tether strain above visualShakeThreshold subtly shakes and weighs down your hands as a diegetic force cue.
-- **Legacy Hand Animations Toggle:** Added a Legacy Hand Animations option in Client Config to switch back to the classic outstretched pose anytime.
-- **Immersive HUD Mode & Optional Crosshair Bars:** Added Immersive Mode under Client > HUD (OFF by default) to hide all mod HUD overlays and alerts, individual toggles for every permanent reminder and brief actionbar alert, optional vanilla-style crosshair bars for weight/strain (showDiegeticWeightCue, OFF by default) and throw charge (showThrowChargeBar, OFF by default), and a one-time first-grab chat tip (showFirstGrabHint).
-- **Interactive Hand Anchors:** Your closer hand physically flips levers, turns rotary cranks and valves (such as Create hand cranks), and presses buttons on held objects.
-- **Ghost Block Disassembly Preview:** Renders a translucent ghost of the actual grabbed block(s) (up to 256 blocks) at the exact world-grid position and orthogonal rotation where they will place on both Fabric and NeoForge (showDisassembleGhostPreview, OFF by default).
-- **Chargeable Throw / Shove (Z) & Kinetic Throw Damage:** Added ThrownSubLevelTracker, ShoveGrabPacket, and rebindable SHOVE_KEY (Z). Holding Z charges the throw slower for heavier objects and low hunger (faster with super strength); releasing applies velocity scaled by weight, energy, and charge, adds hunger exhaustion (throwBaseExhaustion, throwChargeExhaustion), applies recoil on heavy throws, and deals configurable impact damage.
-- **Cooperative Multi-Player Lifting:** Pools maxForce and splits encumbrance, exhaustion, and throw load across all players holding the same sub-level (enableCooperativeLifting, cooperativeForceBonusPerExtraPlayer).
-- **Velocity-Gated Wind Swoosh & Tactile Feedback:** Plays a subtle wind swoosh sound when rotating a held object fast (angular speed >= 3.2 rad/s, staying silent for slow-rotating heavy objects), plus charge-scaled throw audio and impact crit feedback (enableTactileAudioAndParticles).
-- **Land-Claim Protection:** Checks vanilla world border, spawn protection, mayInteract, and optional FTB Chunks, Flan, and Cadmus claims before assembling (enableLandClaimProtection).
-- **Entity Attributes:** Registered barehanded:grab_strength, barehanded:grab_reach, and barehanded:max_disassemble_blocks on players via MixinPlayer.createAttributes.
-- **Admin & Utility Commands:** Added /barehanded reload, /barehanded drop <targets>, /barehanded superstrength <targets> [enabled], and /barehanded inspect [target].
-- **Quick Config Presets:** Added VANILLA_BALANCED, REALISTIC_HEAVY, SANDBOX_FUN, and SMP_SAFE presets at the top of Server Settings, with automatic config migrations for barehanded-server.json (v22 -> v24) and barehanded-client.json (v13 -> v17).
-- **Material-Aware Audio, Sticky Blocks & Fluid Splashes:** Samples held block SoundType with randomized pitch, volume, and sound-event variation for grab, set-down, and slam cues with restrained dust bursts; plays subtle, varied rattle cues when jolting non-empty chests, barrels, or shulker boxes; makes slime and honey blocks stick to your hands on throw attempts with squelch audio and particles; and triggers water splash or lava sizzle audio, particles, and underwater drag.
-- **Fragile Block Shattering on Hard Throws:** High-speed thrown impacts can shatter glass, glass panes, ice, decorated pots, and flower pots with loud shatter audio and full break particle bursts, and slamming decorated or flower pots also shatters them so Q keybind disassembly is required to set them down safely (enableFragileThrowShatter).
-- **Carryable Ambient Particles & Fatigue Cues:** Carried lit campfires, torches, soul torches/lanterns, candles, furnaces, and crying obsidian emit trailing particles; carrying near max capacity adds weighty walk bob and subtle low-hunger effort cues.
-- **Survival Potion Effects & Surface-Rest Assist:** Weakness reduces lifting strength, Haste and Mining Fatigue scale assembly speed, and gentle floor-proximity damping helps crates and furniture settle smoothly without bouncing.
-- **Cooperative Latch Feedback & Safety Cleanup:** Co-lifters trigger a tactile latch cue and immediately re-sync reduced effective mass so hand-shake strain eases; teleports, dimension/portal changes, sleeping, and heavy ladder climbing release grabs cleanly, and underwater throws have realistic drag.
-- **Config UI & Localization:** Exposed all new server and client options in BarehandedConfigScreen and synced translation keys across all 31 locales.
+### Physics, Rotation & Controls
+- **Rotation Overhaul:** Center of Mass is now the default pivot with dynamic front-surface re-gripping so heavy builds rotate smoothly without shoving you.
+- **Rotation Controls:** `[Alt]` now toggles the rotation pivot by default (shown while rotating), added an optional `[R]` rotation toggle mode, and inverted default rotation mouse axes for natural movement.
+- **Balanced Snap Rotation (`V`):** Survival snap rotation now matches normal rotation torque and speed limits while keeping Creative snapping instant.
+- **Chargeable Throws (`Z`):** Hold `Z` to charge throws with recoil, hunger cost, and configurable kinetic impact damage.
+- **Fragile & Sticky Blocks:** Hard throws shatter glass, ice, and pots (slamming pots shatters them too); slime and honey blocks stick to your hands on throw attempts.
+- **Potion Scaling:** Buffed Strength potions so Strength I/II can lift small-to-medium vehicles without changing normal grabs. Weakness reduces lifting power; Haste and Mining Fatigue affect pull speed.
+- **Carry & Placement Feel:** Removed walking carry lunge, improved hanging/tethering feel, added floor-rest damping, subtle collider shrinking for tight spaces, water/lava splashes with underwater drag, and clean drops on teleports, portals, sleeping, or heavy ladder climbing.
+- **Disassembly & Fast-Lifting:** Improved block-shape matching when disassembling/merging (matching the ghost preview), and expanded fast-lifting to barrels, beehives, shulkers, jukeboxes, pots, lanterns, cakes, pumpkins, melons, TNT, hay bales, composters, note blocks, slime, and honey blocks.
 
-### Changed
-- **Expanded Fast-Lifting:** Barrels (vanilla and modded c:barrels), beehives, bee nests, shulker boxes, jukeboxes, flower pots, lanterns, cakes, pumpkins, melons, TNT, hay bales, composters, note blocks, slime blocks, and honey blocks now fast-lift just like chests instead of requiring full break-time charging.
-- **Walking Carry Feel:** Held objects now stay at a steady distance while walking without lunging on small steps or jumps.
-- **Strength Potion Heavy-Lifting Rebalance:** Raised default `strengthLevelMultiplier` from `1.5` to `7.0` (with preset tuning and v23 -> v24 auto-migration) and scaled spring stiffness/damping, tension limits, size-lock range, and manual rotation damping with Strength (while dampening Strength's world-block pull speed boost), letting Strength I/II lift small-to-medium vehicles without altering baseline grabs.
-- **Turntable Center-of-Mass Rotation & Pushback Fixes:** Anchored Center-of-Mass `[R]` rotation directly at the object's center of mass with dynamic front-surface hand re-grip (`SyncGrabStatePacket`), made Center of Mass the default pivot (`rotateAroundCenter = true`, removing automatic size-based pivot switching), made `[Alt]` toggle rotation pivot by default (`toggleRotationPivot = true`, with persistent indicators shown strictly during rotation mode), added optional `toggleRotationMode` (`false` by default, v15 -> v16 auto-migration) to make `[R]` toggleable instead of hold, paused rotation tether/impact-disassemble during rotation and settle grace (including snap slew and attached vehicle sub-levels), and gave active `[R]` / snap rotation higher torque authority while keeping turn speeds weighty.
-- **Fluid Bimanual Hand Re-Grip Animations:** Upgraded immersive hands to grip across exposed adjacent blocks on multi-block structures, smoothly glide the local pivot instead of stepping between blocks, alternate hand-over-hand re-grips with staggered timing and continuous discomfort scoring (receding hand lifts first while the opposite hand stays planted), add curved 3D peel/plant arcs with wrist articulation and landing settle, and introduce subtle independent per-hand tempo, smoothing, breathing micro-sway, and rotational torque-lead.
-- **Smooth Dynamic FOV & Strength Slider:** Replaced abrupt grab FOV changes with a critically damped FOV zoom transition on grab, effort changes, and release (respecting vanilla `fovEffectScale` and spyglass zoom), tightened first-person hand FOV projection sync, and added `dynamicFovStrength` (`0–200%`, default `100%`, v16 -> v17 auto-migration) under Client > Animation & Rendering.
-- **Survival Snap Rotation Parity:** Balanced survival snap rotation to match non-snapped active torque and speed limits, added heavy/obstruction slew scaling and anti-windup step gating, and released grid-lock on heavy/large builds when exiting `[R]` while keeping Creative / Super Strength and light-block disassembly alignment unchanged.
+### Multiplayer, Audio & Config
+- **Cooperative Lifting:** Multiple players can grab the same object together to share lifting force and weight.
+- **SMP Tools:** Added land-claim checks (spawn/border, FTB Chunks, Flan, Cadmus), player attributes (`grab_strength`, `grab_reach`, `max_disassemble_blocks`), and `/barehanded` commands (`reload`, `drop`, `superstrength`, `inspect`).
+- **Material Audio:** Material-based grab/drop/slam sounds and dust, rattling full containers, and fast-rotation wind swooshes.
+- **HUD & Presets:** Added Immersive HUD mode, per-hint toggles, optional crosshair weight/throw bars, first-grab chat tip, one-click Server Quick Presets (`VANILLA_BALANCED`, `REALISTIC_HEAVY`, `SANDBOX_FUN`, `SMP_SAFE`), automatic config migration from `1.7.2`, and 31 updated languages.
 
 ### Fixed
-- **First-Person Hand Darkening:** Fixed first-person hands turning pitch black when carrying or pressing against solid blocks while preserving cave, night, and shader lighting.
+- Fixed first-person hands turning pitch black near solid blocks.
+- Fixed heavy builds and multi-part vehicles shoving players or accidentally disassembling while rotating.
+- Fixed ModMenu and NeoForge metadata links.
 
 ## [1.7.2] - 2026-12-26
 
